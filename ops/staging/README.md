@@ -1,5 +1,7 @@
 # Préproduction isolée
 
+> **Accès SSH : un seul essai.** Si la clé d'exploitation est refusée (elle expire au bout de 7 jours), ne pas réessayer : fail2ban bannit l'IP après 5 échecs en 10 minutes. Demander à Florian de lancer `ops/production/renew-ops-ssh-access.ps1` et attendre son retour. Voir la règle en tête de `AGENTS.md`.
+
 Cette pile déploie le candidat IceForge sur le VPS sans modifier la production.
 Elle utilise le projet Compose `iceforge_staging`, des volumes et réseaux dédiés,
 et publie le frontend uniquement sur `127.0.0.1:19088`. PostgreSQL, RabbitMQ et

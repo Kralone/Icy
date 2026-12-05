@@ -1,5 +1,7 @@
 # Déploiement de production
 
+> **Accès SSH : un seul essai.** Si la clé d'exploitation est refusée (elle expire au bout de 7 jours), ne pas réessayer : fail2ban bannit l'IP après 5 échecs en 10 minutes. Demander à Florian de lancer `ops/production/renew-ops-ssh-access.ps1` et attendre son retour. Voir la règle en tête de `AGENTS.md`.
+
 `deploy-application-release.sh` promeut uniquement les images immuables du
 backend, du bot et du frontend. Il ne recrée jamais PostgreSQL, RabbitMQ ou
 Vault et n'utilise ni `build` ni `pull` sur le serveur.
