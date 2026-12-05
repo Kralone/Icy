@@ -26,6 +26,7 @@ import java.util.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /** Droits, calcul du solde et annulation des mouvements de la banque de guilde. */
@@ -33,6 +34,8 @@ class BankServiceTest {
     static final UUID KRALONE = new UUID(0, 1);
     static final UUID VEXA = new UUID(0, 2);
     static final UUID TORIN = new UUID(0, 3);
+    static final UUID ORIK = new UUID(0, 4);
+    static final UUID SELA = new UUID(0, 5);
     static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 10, 12, 0);
 
     private final BankEntryRepository entryRepository = mock(BankEntryRepository.class);
@@ -69,6 +72,7 @@ class BankServiceTest {
             return entry;
         });
         when(entryRepository.findById(any())).thenAnswer(invocation -> entries.stream().filter(entry -> entry.getId().equals(invocation.getArgument(0))).findFirst());
+        when(entryRepository.findByIdForUpdate(any())).thenAnswer(invocation -> entries.stream().filter(entry -> entry.getId().equals(invocation.getArgument(0))).findFirst());
         when(projectRepository.findAllByOrderByCreatedAtDesc()).thenAnswer(invocation -> List.copyOf(projects));
         when(projectRepository.save(any(BankProject.class))).thenAnswer(invocation -> {
             BankProject project = invocation.getArgument(0);
@@ -86,6 +90,8 @@ class BankServiceTest {
         rolesByUser.put(KRALONE, Set.of("ASSOCIE", "TRESORIER"));
         rolesByUser.put(VEXA, Set.of("ASSOCIE"));
         rolesByUser.put(TORIN, Set.of("SPECIALISTE"));
+        rolesByUser.put(ORIK, Set.of("OFFICIER"));
+        rolesByUser.put(SELA, Set.of("OFFICIER"));
     }
 
     @AfterEach
@@ -140,7 +146,7 @@ class BankServiceTest {
 
         BankDtos.Overview overview = service.overview();
 
-        assertThat(overview.access()).isEqualTo(new BankDtos.Access(false, false));
+        assertThat(overview.access()).isEqualTo(new BankDtos.Access(false, false, false, 0, VEXA));
         assertThat(overview.totals().balance()).isEqualTo(500_000L);
         assertThat(overview.totals().donors()).isEqualTo(2);
         assertThat(overview.mine().given()).isEqualTo(300_000L);
@@ -152,9 +158,9 @@ class BankServiceTest {
     @Test
     void balanceCountsDepositsMinusExpensesAndPayoutsPlusSignedAdjustments() {
         deposit(VEXA, 1_000_000L, null);
-        service.record(new BankDtos.EntryRequest("EXPENSE", 250_000L, null, null, "Carburant", null));
-        service.record(new BankDtos.EntryRequest("PAYOUT", 100_000L, TORIN, null, null, null));
-        service.record(new BankDtos.EntryRequest("ADJUSTMENT", -5_000L, null, null, "Écart constaté en jeu", null));
+        approved(new BankDtos.EntryRequest("EXPENSE", 250_000L, null, null, "Carburant", null));
+        approved(new BankDtos.EntryRequest("PAYOUT", 100_000L, TORIN, null, null, null));
+        approved(new BankDtos.EntryRequest("ADJUSTMENT", -5_000L, null, null, "Écart constaté en jeu", null));
 
         BankDtos.Totals totals = service.overview().totals();
 
@@ -193,7 +199,7 @@ class BankServiceTest {
         deposit(VEXA, 800_000L, carrack.id());
         deposit(TORIN, 400_000L, carrack.id());
         deposit(VEXA, 100_000L, null);
-        service.record(new BankDtos.EntryRequest("EXPENSE", 300_000L, null, carrack.id(), null, null));
+        approved(new BankDtos.EntryRequest("EXPENSE", 300_000L, null, carrack.id(), null, null));
 
         BankDtos.Project view = service.overview().projects().getFirst();
 
@@ -231,7 +237,7 @@ class BankServiceTest {
     @Test
     void opposedAdjustmentsInTheSameMonthAreBothCounted() {
         service.record(new BankDtos.EntryRequest("ADJUSTMENT", 100_000L, null, null, "Oubli", null));
-        service.record(new BankDtos.EntryRequest("ADJUSTMENT", -100_000L, null, null, "Correction", null));
+        approved(new BankDtos.EntryRequest("ADJUSTMENT", -100_000L, null, null, "Correction", null));
 
         assertThat(service.overview().months().getLast())
                 .extracting(BankDtos.MonthPoint::adjustmentsIn, BankDtos.MonthPoint::adjustmentsOut).containsExactly(100_000L, 100_000L);
@@ -261,12 +267,136 @@ class BankServiceTest {
     void playersAreRankedByWhatTheyGave() {
         deposit(VEXA, 100L, null);
         deposit(TORIN, 300L, null);
-        service.record(new BankDtos.EntryRequest("PAYOUT", 40L, VEXA, null, null, null));
+        approved(new BankDtos.EntryRequest("PAYOUT", 40L, VEXA, null, null, null));
 
         List<BankDtos.Player> players = service.details().players();
 
         assertThat(players).extracting(BankDtos.Player::userName).containsExactly("Torin", "Vexa");
         assertThat(players.get(1).received()).isEqualTo(40L);
+    }
+
+    // ----- Approbation des sorties -----
+
+    @Test
+    void outflowsWaitForApprovalAndDoNotCountMeanwhile() {
+        deposit(VEXA, 1_000_000L, null);
+
+        BankDtos.Entry expense = service.record(new BankDtos.EntryRequest("EXPENSE", 300_000L, null, null, "Carburant", null));
+        BankDtos.Entry payout = service.record(new BankDtos.EntryRequest("PAYOUT", 50_000L, TORIN, null, null, null));
+        BankDtos.Entry adjustment = service.record(new BankDtos.EntryRequest("ADJUSTMENT", -1_000L, null, null, "Écart", null));
+        BankDtos.Entry raise = service.record(new BankDtos.EntryRequest("ADJUSTMENT", 1_000L, null, null, "Oubli", null));
+
+        assertThat(List.of(expense, payout, adjustment)).extracting(BankDtos.Entry::status).containsOnly("PENDING");
+        assertThat(raise.status()).isEqualTo("CONFIRMED");
+        BankDtos.Overview overview = service.overview();
+        assertThat(overview.totals().balance()).isEqualTo(1_001_000L);
+        assertThat(overview.access().pending()).isEqualTo(3);
+        assertThat(overview.recent()).hasSize(2);
+        assertThat(service.details().entries()).extracting(BankDtos.Entry::status).containsOnly("CONFIRMED");
+        assertThat(service.details().requests()).hasSize(3);
+        verify(events, times(3)).withdrawalRequested(eq(KRALONE), any(), any());
+    }
+
+    @Test
+    void anotherOfficerApprovesAndTheMoneyLeavesOnThatDay() {
+        deposit(VEXA, 1_000_000L, null);
+        BankDtos.Entry request = service.record(new BankDtos.EntryRequest("EXPENSE", 300_000L, null, null, "Carburant", NOW.toLocalDate().minusDays(10)));
+        service.setClock(Clock.fixed(NOW.plusDays(2).atZone(ZoneId.of("Europe/Paris")).toInstant(), ZoneId.of("Europe/Paris")));
+        actor = ORIK;
+
+        BankDtos.Entry approved = service.approve(request.id(), new BankDtos.DecisionRequest("Vu en jeu"));
+
+        assertThat(approved.status()).isEqualTo("CONFIRMED");
+        assertThat(approved.decidedByName()).isEqualTo("Orik");
+        assertThat(approved.decisionNote()).isEqualTo("Vu en jeu");
+        assertThat(approved.occurredOn()).isEqualTo(NOW.toLocalDate().plusDays(2));
+        assertThat(service.overview().totals().balance()).isEqualTo(700_000L);
+        verify(events).withdrawalDecided(eq(KRALONE), any(), any());
+    }
+
+    @Test
+    void nobodyApprovesTheirOwnRequest() {
+        actor = ORIK;
+        BankDtos.Entry request = service.record(new BankDtos.EntryRequest("EXPENSE", 10L, null, null, "Achat", null));
+
+        assertThatThrownBy(() -> service.approve(request.id(), null)).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.reject(request.id(), new BankDtos.DecisionRequest("Non"))).isInstanceOf(ForbiddenException.class);
+        assertThat(entries.getFirst().getStatus()).isEqualTo(BankEntry.Status.PENDING);
+    }
+
+    @Test
+    void beneficiaryCannotApproveMoneySentToThem() {
+        BankDtos.Entry request = service.record(new BankDtos.EntryRequest("PAYOUT", 10L, ORIK, null, null, null));
+        actor = ORIK;
+
+        assertThatThrownBy(() -> service.approve(request.id(), null)).isInstanceOf(ForbiddenException.class);
+        actor = SELA;
+        assertThat(service.approve(request.id(), null).status()).isEqualTo("CONFIRMED");
+    }
+
+    @Test
+    void treasurerAndSpecialistCannotApprove() {
+        actor = ORIK;
+        BankDtos.Entry request = service.record(new BankDtos.EntryRequest("EXPENSE", 10L, null, null, "Achat", null));
+
+        actor = KRALONE;
+        assertThatThrownBy(() -> service.approve(request.id(), null)).isInstanceOf(ForbiddenException.class);
+        actor = TORIN;
+        assertThatThrownBy(() -> service.approve(request.id(), null)).isInstanceOf(ForbiddenException.class);
+        actor = VEXA;
+        assertThatThrownBy(() -> service.reject(request.id(), new BankDtos.DecisionRequest("Non"))).isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void rejectionNeedsAReasonAndADecisionHappensOnce() {
+        BankDtos.Entry request = service.record(new BankDtos.EntryRequest("EXPENSE", 10L, null, null, "Achat", null));
+        actor = ORIK;
+
+        assertThatThrownBy(() -> service.reject(request.id(), new BankDtos.DecisionRequest(" "))).isInstanceOf(BadRequestException.class);
+        BankDtos.Entry rejected = service.reject(request.id(), new BankDtos.DecisionRequest("Pas prévu au budget"));
+        assertThat(rejected.status()).isEqualTo("REJECTED");
+        actor = SELA;
+        assertThatThrownBy(() -> service.approve(request.id(), null)).isInstanceOf(BadRequestException.class);
+        assertThat(service.overview().totals().balance()).isZero();
+    }
+
+    @Test
+    void onlyTheDeclarerWithdrawsAPendingRequest() {
+        BankDtos.Entry request = service.record(new BankDtos.EntryRequest("EXPENSE", 10L, null, null, "Achat", null));
+        actor = ORIK;
+        assertThatThrownBy(() -> service.withdraw(request.id())).isInstanceOf(ForbiddenException.class);
+
+        actor = KRALONE;
+        assertThat(service.withdraw(request.id()).status()).isEqualTo("WITHDRAWN");
+        actor = ORIK;
+        assertThatThrownBy(() -> service.approve(request.id(), null)).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void aPendingRequestCannotBeCancelledLikeAConfirmedEntry() {
+        BankDtos.Entry request = service.record(new BankDtos.EntryRequest("EXPENSE", 10L, null, null, "Achat", null));
+
+        assertThatThrownBy(() -> service.cancel(request.id(), new BankDtos.CancelRequest("x"))).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void approvalOfAnExpenseForACancelledProjectIsRefused() {
+        BankDtos.Project project = service.createProject(new BankDtos.ProjectRequest("Idris", null, null, null, null));
+        BankDtos.Entry request = service.record(new BankDtos.EntryRequest("EXPENSE", 10L, null, project.id(), null, null));
+        service.updateProject(project.id(), new BankDtos.ProjectRequest("Idris", null, null, null, "CANCELLED"));
+        actor = ORIK;
+
+        assertThatThrownBy(() -> service.approve(request.id(), null)).isInstanceOf(BadRequestException.class);
+    }
+
+    /** Saisie par le trésorier puis approbation par un officier. */
+    private BankDtos.Entry approved(BankDtos.EntryRequest request) {
+        UUID declarer = actor;
+        BankDtos.Entry pending = service.record(request);
+        actor = ORIK;
+        BankDtos.Entry entry = service.approve(pending.id(), null);
+        actor = declarer;
+        return entry;
     }
 
     private BankDtos.Entry deposit(UUID player, long amount, UUID projectId) {
@@ -280,7 +410,7 @@ class BankServiceTest {
     private static User user(UUID id) {
         User user = new User();
         user.setId(id);
-        user.setUsername(id.equals(KRALONE) ? "Kralone" : id.equals(VEXA) ? "Vexa" : id.equals(TORIN) ? "Torin" : "Autre");
+        user.setUsername(id.equals(KRALONE) ? "Kralone" : id.equals(VEXA) ? "Vexa" : id.equals(TORIN) ? "Torin" : id.equals(ORIK) ? "Orik" : id.equals(SELA) ? "Sela" : "Autre");
         return user;
     }
 }

@@ -45,6 +45,22 @@ public class BankController {
         return bank.cancel(id, request);
     }
 
+    /** Sorties d'argent : approuvées ou refusées par un officier autre que le déclarant, retirées par le déclarant. */
+    @PostMapping("/entries/{id}/approve")
+    public BankDtos.Entry approve(@PathVariable UUID id, @RequestBody(required = false) BankDtos.DecisionRequest request) {
+        return bank.approve(id, request);
+    }
+
+    @PostMapping("/entries/{id}/reject")
+    public BankDtos.Entry reject(@PathVariable UUID id, @RequestBody BankDtos.DecisionRequest request) {
+        return bank.reject(id, request);
+    }
+
+    @PostMapping("/entries/{id}/withdraw")
+    public BankDtos.Entry withdraw(@PathVariable UUID id) {
+        return bank.withdraw(id);
+    }
+
     @PostMapping("/projects")
     public ResponseEntity<BankDtos.Project> createProject(@RequestBody BankDtos.ProjectRequest request) {
         return ResponseEntity.status(201).body(bank.createProject(request));
