@@ -1,5 +1,9 @@
 # Déploiement de production
 
+> **Accès SSH** : une clé refusée ne se retente jamais (fail2ban bannit l'adresse au bout de
+> 5 échecs). Au premier refus, demander le renouvellement à Florian avec la commande donnée
+> dans `AGENTS.md`, puis attendre sa confirmation.
+
 `deploy-application-release.sh` promeut uniquement les images immuables du
 backend, du bot et du frontend. Il ne recrée jamais PostgreSQL, RabbitMQ ou
 Vault et n'utilise ni `build` ni `pull` sur le serveur.

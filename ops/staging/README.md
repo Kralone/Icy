@@ -1,5 +1,9 @@
 # Préproduction isolée
 
+> **Accès SSH** : une clé refusée ne se retente jamais (fail2ban bannit l'adresse au bout de
+> 5 échecs). Au premier refus, demander le renouvellement à Florian avec la commande donnée
+> dans `AGENTS.md`, puis attendre sa confirmation.
+
 Cette pile déploie le candidat IceForge sur le VPS sans modifier la production.
 Elle utilise le projet Compose `iceforge_staging`, des volumes et réseaux dédiés,
 et publie le frontend uniquement sur `127.0.0.1:19088`. PostgreSQL, RabbitMQ et
