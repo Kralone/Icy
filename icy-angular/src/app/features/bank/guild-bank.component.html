@@ -31,6 +31,9 @@
           @if (change30() > 0) { <b>▲ +{{ formatAuec(change30()) }}</b> } @else if (change30() < 0) { <b>▼ −{{ formatAuec(-change30()) }}</b> } @else { <b>= 0</b> }
           <span class="muted">&nbsp;sur 30 jours</span>
         </span>
+        @if (pendingTotal()) {
+          <span class="kpi__pending">−{{ formatAuec(pendingTotal()) }} aUEC en attente d’approbation</span>
+        }
       </article>
       <article class="kpi">
         <span class="kpi__label">Dons reçus</span>
@@ -48,6 +51,11 @@
         <span class="muted">rendus aux joueurs</span>
       </article>
     </section>
+
+    <!-- Sorties d'argent : déclarées, puis approuvées par un officier -->
+    @if (access().details && details(); as details) {
+      <app-bank-approvals [requests]="details.requests" [access]="access()" [balance]="totals.balance" [(tab)]="requestTab" (changed)="load(false)" />
+    }
 
     <!-- Graphiques -->
     <div class="charts">
@@ -197,7 +205,7 @@
                   <span><span class="kind" [attr.data-kind]="entry.kind">{{ kindLabels[entry.kind] }}</span>
                     @if (entry.projectName) { {{ entry.projectName }} } @else { <span class="muted">Banque</span> }</span>
                   <span class="num">{{ formatAuec(entry.amount) }}</span>
-                  <span class="sub">{{ dayLabel(entry.occurredOn) }}@if (entry.cancelled) { · annulé : {{ entry.cancelReason }} }</span>
+                  <span class="sub">{{ dayLabel(entry.occurredOn) }}@if (entry.status === 'PENDING') { · en attente d’approbation }@if (entry.cancelled) { · annulé : {{ entry.cancelReason }} }</span>
                 </div>
               }
             </div>
@@ -293,7 +301,7 @@
                   <span role="cell" class="what">@if (entry.projectName) { <b>{{ entry.projectName }}</b> }@if (entry.projectName && entry.note) { · }{{ entry.note }}
                     @if (entry.cancelled) { <span class="cancel-note">Annulé par {{ entry.cancelledByName }} : {{ entry.cancelReason }}</span> }</span>
                   <span role="cell" class="num right amount" [class.pos]="entry.signedAmount > 0" [class.neg]="entry.signedAmount < 0">{{ entry.signedAmount > 0 ? '+' : '−' }}{{ formatAuec(entry.signedAmount < 0 ? -entry.signedAmount : entry.signedAmount) }}</span>
-                  <span role="cell" class="muted small">{{ entry.recordedByName }}</span>
+                  <span role="cell" class="muted small">{{ entry.recordedByName }}@if (entry.decidedByName) { <span class="approved-by">approuvé par {{ entry.decidedByName }}</span> }</span>
                   <span role="cell" class="right">
                     @if (access().write && !entry.cancelled) { <button type="button" class="btn small danger" (click)="askCancel(entry)" [attr.aria-label]="'Annuler le mouvement du ' + dayLabel(entry.occurredOn)">Annuler</button> }
                   </span>
@@ -354,12 +362,18 @@
             @case ('ADJUSTMENT') { Correction pour coller au solde réel en jeu : un montant négatif le diminue. }
           }
         </p>
+        @if (isOutflowForm()) {
+          <p class="outflow-note" role="note"><b>Sortie d’argent :</b> elle sera en attente jusqu’à l’accord d’un officier qui ne l’a pas déclarée.
+            Ne donnez pas l’argent en jeu avant l’approbation.</p>
+        }
         <div class="fields">
           <label class="field">Montant (aUEC)
             <input name="amount" class="big" [(ngModel)]="entryForm.amount" inputmode="decimal" autocomplete="off" placeholder="250k, 1,5M ou 250000" required>
             <small>{{ entryAmountPreview() }}</small>
           </label>
-          <label class="field">Date en jeu<input name="occurredOn" type="date" [(ngModel)]="entryForm.occurredOn" [max]="today()"></label>
+          @if (!isOutflowForm()) {
+            <label class="field">Date en jeu<input name="occurredOn" type="date" [(ngModel)]="entryForm.occurredOn" [max]="today()"></label>
+          }
         </div>
         @if (entryForm.kind !== 'ADJUSTMENT') {
           <label class="field">
@@ -379,7 +393,7 @@
         @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
         <div class="dialog-actions">
           <button type="button" class="btn" (click)="closeDialogs()">Fermer</button>
-          <button type="submit" class="btn primary" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+          <button type="submit" class="btn primary" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : isOutflowForm() ? 'Demander l’approbation' : 'Enregistrer' }}</button>
         </div>
       </form>
     </div>
@@ -432,4 +446,5 @@
       </form>
     </div>
   }
+
 </main>

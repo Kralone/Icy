@@ -23,6 +23,7 @@ public class BankAccess {
     public static final String TREASURER = "TRESORIER";
     static final Set<String> DETAIL_ROLES = Set.of("ADMIN", "OFFICIER", "SPECIALISTE", TREASURER);
     static final Set<String> WRITE_ROLES = Set.of("ADMIN", "OFFICIER", TREASURER);
+    public static final Set<String> APPROVE_ROLES = Set.of("ADMIN", "OFFICIER");
 
     private final UserRoleRepository userRoles;
 
@@ -44,6 +45,16 @@ public class BankAccess {
 
     public boolean canWrite(Set<String> roles) {
         return roles.stream().anyMatch(WRITE_ROLES::contains);
+    }
+
+    public boolean canApprove(Set<String> roles) {
+        return roles.stream().anyMatch(APPROVE_ROLES::contains);
+    }
+
+    public void requireApprove() {
+        if (!canApprove(currentRoles())) {
+            throw new ForbiddenException("Seuls les officiers et administrateurs approuvent une sortie d'argent.");
+        }
     }
 
     public void requireDetails() {

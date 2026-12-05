@@ -140,6 +140,13 @@ li:first-child .player__rank { color: var(--gold); font-weight: 700; }
 .pbar--out { background: linear-gradient(90deg, #fb7185, #fda4af); }
 .player__nums { display: grid; justify-items: end; font-size: .88rem; }
 
+
+/* Sorties à approuver (le panneau a son propre composant) */
+.kpi__pending { color: var(--gold); font-size: .84rem; font-family: "Space Mono", ui-monospace, monospace; }
+.approved-by { display: block; color: var(--ok); font-size: .74rem; }
+.outflow-note { margin: 0; padding: .6rem .75rem; border: 1px solid rgba(244, 205, 125, .45); border-radius: .5rem; color: var(--text); background: rgba(244, 205, 125, .08); font-size: .84rem; }
+.outflow-note b { color: var(--gold); }
+
 /* Fenêtre de saisie */
 .segmented { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; padding: .25rem; border: 1px solid var(--line-strong); border-radius: .6rem; background: var(--panel-2); }
 .segmented button { padding: .5rem .3rem; border: 1px solid transparent; border-radius: .45rem; color: var(--muted); background: transparent; font: inherit; font-size: .86rem; cursor: pointer; }

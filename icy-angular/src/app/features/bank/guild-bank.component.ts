@@ -4,11 +4,13 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { debounceTime } from 'rxjs';
 import {
-  BankDetails, BankEntry, BankEntryKind, BankOverview, BankProject, BankProjectStatus, ENTRY_KIND_LABELS, GuildBankService, PROJECT_STATUS_LABELS
+  BankDetails, BankEntry, BankEntryKind, BankOverview, BankProject, BankProjectStatus, ENTRY_KIND_LABELS, GuildBankService,
+  PROJECT_STATUS_LABELS, isOutflow
 } from '../../core/services/bank/guild-bank.service';
 import { formatAuec, serverMessage } from '../../core/services/mining/mining-session.service';
 import { ShipService } from '../../core/services/ship/ship.service';
 import { WebSocketService } from '../../core/services/websocket/websocket.service';
+import { BankApprovalsComponent, RequestTab } from './bank-approvals.component';
 import { AsyncStateComponent } from '../../shared/async-state/async-state.component';
 import { OperationIconComponent } from '../operations/briefing/operation-icon.component';
 import { SearchOption, SearchSelectComponent } from '../utils/mining-sessions/search-select.component';
@@ -23,12 +25,13 @@ interface ProjectForm { id: string | null; name: string; description: string; ta
 /**
  * Banque : le registre de l'argent que le trésorier garde en jeu.
  * Tout membre voit le solde, les graphiques et les projets ; le détail et la saisie dépendent des droits renvoyés par le serveur.
+ * Une sortie d'argent saisie reste une demande jusqu'à l'approbation d'un officier (autre que le déclarant ou le bénéficiaire).
  * La page se relit à chaque signal « la banque a changé » ; l'abonnement se ferme quand on quitte la page.
  */
 @Component({
   selector: 'app-guild-bank',
   standalone: true,
-  imports: [FormsModule, NgTemplateOutlet, AsyncStateComponent, OperationIconComponent, SearchSelectComponent],
+  imports: [FormsModule, NgTemplateOutlet, AsyncStateComponent, BankApprovalsComponent, OperationIconComponent, SearchSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'closeDialogs()' },
   templateUrl: './guild-bank.component.html',
@@ -53,7 +56,7 @@ export class GuildBankComponent {
   readonly pulse = signal(0);
   readonly today = signal(todayIso());
 
-  readonly access = computed(() => this.overview()?.access ?? { details: false, write: false });
+  readonly access = computed(() => this.overview()?.access ?? { details: false, write: false, approve: false, pending: 0, me: '' });
   readonly totals = computed(() => this.overview()?.totals);
   readonly chart = computed(() => balanceChart(this.overview()?.balanceCurve ?? [], this.today()));
   readonly bars = computed(() => monthBars(this.overview()?.months ?? []));
@@ -93,6 +96,11 @@ export class GuildBankComponent {
   readonly playerFilterOptions = computed<SearchOption<string>[]>(() =>
     (this.details()?.players ?? []).map(player => ({ value: player.userId, label: player.userName })));
   readonly topGiven = computed(() => Math.max(1, ...(this.details()?.players ?? []).map(player => Math.max(player.given, player.received))));
+
+  // ----- Sorties à approuver -----
+  readonly requestTab = signal<RequestTab>('pending');
+  readonly pendingTotal = computed(() => (this.details()?.requests ?? []).filter(entry => entry.status === 'PENDING')
+    .reduce((sum, entry) => sum + Math.abs(entry.signedAmount), 0));
 
   // ----- Saisie -----
   readonly entryDialog = signal(false);
@@ -210,9 +218,18 @@ export class GuildBankComponent {
       note: form.note.trim() || null,
       occurredOn: form.occurredOn || null
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.saving.set(false); this.entryDialog.set(false); this.load(false); },
+      next: entry => {
+        this.saving.set(false);
+        this.entryDialog.set(false);
+        if (entry.status === 'PENDING') this.requestTab.set('pending');
+        this.load(false);
+      },
       error: error => { this.saving.set(false); this.formError.set(serverMessage(error, 'Le mouvement n’a pas pu être enregistré.')); }
     });
+  }
+
+  isOutflowForm(): boolean {
+    return isOutflow(this.entryForm.kind, parseAmount(this.entryForm.amount));
   }
 
   askCancel(entry: BankEntry): void {

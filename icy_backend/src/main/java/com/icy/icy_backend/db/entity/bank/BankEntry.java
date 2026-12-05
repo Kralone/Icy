@@ -28,11 +28,33 @@ public class BankEntry {
     @Column(name = "cancelled_at") private LocalDateTime cancelledAt;
     @Column(name = "cancelled_by") private UUID cancelledBy;
     @Column(name = "cancel_reason", length = 300) private String cancelReason;
+    /** Une sortie d'argent attend l'approbation d'un officier ; le reste est confirmé dès la saisie. */
+    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 16) @Builder.Default private Status status = Status.CONFIRMED;
+    /** Officier qui a approuvé ou refusé la demande, ou déclarant qui l'a retirée. Vide pour un mouvement confirmé d'office. */
+    @Column(name = "decided_by") private UUID decidedBy;
+    @Column(name = "decided_at") private LocalDateTime decidedAt;
+    @Column(name = "decision_note", length = 300) private String decisionNote;
 
     public enum Kind { DEPOSIT, EXPENSE, PAYOUT, ADJUSTMENT }
 
+    public enum Status { PENDING, CONFIRMED, REJECTED, WITHDRAWN }
+
     public boolean isCancelled() {
         return cancelledAt != null;
+    }
+
+    /** Ce mouvement entre dans le solde : confirmé et non annulé. */
+    public boolean counts() {
+        return status == Status.CONFIRMED && !isCancelled();
+    }
+
+    /** Sortie d'argent : doit être approuvée avant de compter. */
+    public static boolean isOutflow(Kind kind, long amount) {
+        return kind == Kind.EXPENSE || kind == Kind.PAYOUT || (kind == Kind.ADJUSTMENT && amount < 0);
+    }
+
+    public boolean isOutflow() {
+        return isOutflow(kind, amount);
     }
 
     /** Effet sur le solde : un dépôt l'augmente, une dépense ou un reversement le diminue. */
