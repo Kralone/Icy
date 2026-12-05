@@ -4,20 +4,19 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { debounceTime } from 'rxjs';
 import {
-  BankDetails, BankEntry, BankEntryKind, BankOverview, BankProject, BankProjectStatus, ENTRY_KIND_LABELS, ENTRY_STATUS_LABELS, GuildBankService,
+  BankDetails, BankEntry, BankEntryKind, BankOverview, BankProject, BankProjectStatus, ENTRY_KIND_LABELS, GuildBankService,
   PROJECT_STATUS_LABELS, isOutflow
 } from '../../core/services/bank/guild-bank.service';
 import { formatAuec, serverMessage } from '../../core/services/mining/mining-session.service';
 import { ShipService } from '../../core/services/ship/ship.service';
 import { WebSocketService } from '../../core/services/websocket/websocket.service';
+import { BankApprovalsComponent, RequestTab } from './bank-approvals.component';
 import { AsyncStateComponent } from '../../shared/async-state/async-state.component';
 import { OperationIconComponent } from '../operations/briefing/operation-icon.component';
 import { SearchOption, SearchSelectComponent } from '../utils/mining-sessions/search-select.component';
 import { CurvePoint, balanceChart, compactAuec, dayLabel, monthBars, nearestPoint, parseAmount, todayIso, variation } from './bank-charts';
 
 type DetailTab = 'journal' | 'players';
-type RequestTab = 'pending' | 'history';
-type Decision = { entry: BankEntry; action: 'approve' | 'reject' };
 type Period = 'all' | '30' | '90' | '365';
 
 interface EntryForm { kind: BankEntryKind; amount: string; userId: string | null; projectId: string | null; note: string; occurredOn: string; }
@@ -32,7 +31,7 @@ interface ProjectForm { id: string | null; name: string; description: string; ta
 @Component({
   selector: 'app-guild-bank',
   standalone: true,
-  imports: [FormsModule, NgTemplateOutlet, AsyncStateComponent, OperationIconComponent, SearchSelectComponent],
+  imports: [FormsModule, NgTemplateOutlet, AsyncStateComponent, BankApprovalsComponent, OperationIconComponent, SearchSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'closeDialogs()' },
   templateUrl: './guild-bank.component.html',
@@ -44,12 +43,10 @@ export class GuildBankComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly kindLabels = ENTRY_KIND_LABELS;
-  readonly requestLabels = ENTRY_STATUS_LABELS;
   readonly statusLabels = PROJECT_STATUS_LABELS;
   readonly formatAuec = formatAuec;
   readonly compactAuec = compactAuec;
   readonly dayLabel = dayLabel;
-  readonly dayTime = dayTime;
   readonly kinds: BankEntryKind[] = ['DEPOSIT', 'EXPENSE', 'PAYOUT', 'ADJUSTMENT'];
 
   readonly state = signal<'loading' | 'error' | 'ready'>('loading');
@@ -102,11 +99,8 @@ export class GuildBankComponent {
 
   // ----- Sorties à approuver -----
   readonly requestTab = signal<RequestTab>('pending');
-  readonly pendingRequests = computed(() => (this.details()?.requests ?? []).filter(entry => entry.status === 'PENDING'));
-  readonly decidedRequests = computed(() => (this.details()?.requests ?? []).filter(entry => entry.status !== 'PENDING'));
-  readonly pendingTotal = computed(() => this.pendingRequests().reduce((sum, entry) => sum + Math.abs(entry.signedAmount), 0));
-  readonly decision = signal<Decision | null>(null);
-  decisionNote = '';
+  readonly pendingTotal = computed(() => (this.details()?.requests ?? []).filter(entry => entry.status === 'PENDING')
+    .reduce((sum, entry) => sum + Math.abs(entry.signedAmount), 0));
 
   // ----- Saisie -----
   readonly entryDialog = signal(false);
@@ -234,50 +228,8 @@ export class GuildBankComponent {
     });
   }
 
-  /** Pourquoi le lecteur ne peut pas décider de cette demande ; vide s'il le peut. Le serveur refait ces contrôles. */
-  decisionBlock(entry: BankEntry): string {
-    const access = this.access();
-    if (entry.recordedBy === access.me) return 'Vous avez déclaré cette sortie : un autre officier doit la valider.';
-    if (!access.approve) return 'En attente d’un officier.';
-    if (entry.userId === access.me) return 'Cet argent vous est destiné : un autre officier doit la valider.';
-    return '';
-  }
-
-  /** Solde si la demande était approuvée maintenant. */
-  balanceAfter(entry: BankEntry): number {
-    return (this.totals()?.balance ?? 0) + entry.signedAmount;
-  }
-
   isOutflowForm(): boolean {
     return isOutflow(this.entryForm.kind, parseAmount(this.entryForm.amount));
-  }
-
-  askDecision(entry: BankEntry, action: 'approve' | 'reject'): void {
-    this.decisionNote = '';
-    this.formError.set('');
-    this.decision.set({ entry, action });
-  }
-
-  confirmDecision(): void {
-    const decision = this.decision();
-    if (!decision) return;
-    const note = this.decisionNote.trim();
-    if (decision.action === 'reject' && !note) { this.formError.set('Indiquez le motif du refus.'); return; }
-    this.saving.set(true);
-    this.formError.set('');
-    const call = decision.action === 'approve' ? this.bank.approve(decision.entry.id, note || null) : this.bank.reject(decision.entry.id, note);
-    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.saving.set(false); this.decision.set(null); this.load(false); },
-      error: error => { this.saving.set(false); this.formError.set(serverMessage(error, 'La décision n’a pas pu être enregistrée.')); }
-    });
-  }
-
-  withdraw(entry: BankEntry): void {
-    this.saving.set(true);
-    this.bank.withdraw(entry.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.saving.set(false); this.load(false); },
-      error: () => { this.saving.set(false); this.load(false); }
-    });
   }
 
   askCancel(entry: BankEntry): void {
@@ -327,7 +279,6 @@ export class GuildBankComponent {
     this.entryDialog.set(false);
     this.projectDialog.set(false);
     this.cancelTarget.set(null);
-    this.decision.set(null);
   }
 
   private loadMembers(): void {
@@ -353,13 +304,6 @@ export class GuildBankComponent {
   private emptyProject(): ProjectForm {
     return { id: null, name: '', description: '', target: '', shipId: null, status: 'OPEN' };
   }
-}
-
-/** « 5 déc. 2026, 16:40 » à partir d'une date-heure du serveur. */
-function dayTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function shiftIso(date: string, days: number): string {

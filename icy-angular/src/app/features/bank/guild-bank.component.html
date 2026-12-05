@@ -54,81 +54,7 @@
 
     <!-- Sorties d'argent : déclarées, puis approuvées par un officier -->
     @if (access().details && details(); as details) {
-      <section class="panel approvals" style="--section: var(--gold)" aria-labelledby="bank-approvals" [class.approvals--alert]="pendingRequests().length">
-        <header>
-          <h2 id="bank-approvals"><app-operation-icon name="presence" /> Sorties à approuver
-            @if (pendingRequests().length) { <span class="badge badge--wait">{{ pendingRequests().length }}</span> }</h2>
-          <div class="tabs" role="tablist" aria-label="Sorties d’argent">
-            <button type="button" role="tab" [attr.aria-selected]="requestTab() === 'pending'" (click)="requestTab.set('pending')">En attente</button>
-            <button type="button" role="tab" [attr.aria-selected]="requestTab() === 'history'" (click)="requestTab.set('history')">Historique</button>
-          </div>
-        </header>
-        <p class="note">Toute dépense, tout reversement et tout ajustement à la baisse ne sort de la banque qu’après l’accord d’un officier
-          qui ne l’a pas déclaré et n’en est pas le bénéficiaire.</p>
-        @if (requestTab() === 'pending') {
-          @if (!pendingRequests().length) {
-            <p class="empty">Aucune sortie en attente.</p>
-          } @else {
-            <ul class="requests">
-              @for (entry of pendingRequests(); track entry.id) {
-                <li class="request">
-                  <div class="request__main">
-                    <div class="request__title">
-                      <span class="kind" [attr.data-kind]="entry.kind">{{ kindLabels[entry.kind] }}</span>
-                      <b class="num neg request__amount">−{{ formatAuec(-entry.signedAmount) }} <small>aUEC</small></b>
-                    </div>
-                    <p class="request__what">
-                      @if (entry.kind === 'PAYOUT' && entry.userName) { Pour <b>{{ entry.userName }}</b> }
-                      @if (entry.projectName) { @if (entry.kind === 'PAYOUT' && entry.userName) { · } Projet <b>{{ entry.projectName }}</b> }
-                      @if (entry.note) { @if (entry.projectName || (entry.kind === 'PAYOUT' && entry.userName)) { · } {{ entry.note }} }
-                    </p>
-                    <span class="sub">Déclarée par <b>{{ entry.recordedByName }}</b> · {{ dayTime(entry.recordedAt) }}</span>
-                    <span class="sub">Solde après sortie :
-                      <b class="num" [class.neg]="balanceAfter(entry) < 0">{{ formatAuec(balanceAfter(entry)) }} aUEC</b>
-                      @if (balanceAfter(entry) < 0) { <span class="warn">la banque passerait en négatif</span> }</span>
-                  </div>
-                  <div class="request__actions">
-                    @if (decisionBlock(entry); as reason) {
-                      <span class="request__wait">{{ reason }}</span>
-                      @if (entry.recordedBy === access().me) {
-                        <button type="button" class="btn small" [disabled]="saving()" (click)="withdraw(entry)">Retirer ma demande</button>
-                      }
-                    } @else {
-                      <button type="button" class="btn small danger" (click)="askDecision(entry, 'reject')">Refuser</button>
-                      <button type="button" class="btn small approve" (click)="askDecision(entry, 'approve')">Approuver</button>
-                    }
-                  </div>
-                </li>
-              }
-            </ul>
-          }
-        } @else {
-          @if (!decidedRequests().length) {
-            <p class="empty">Aucune demande traitée pour l’instant.</p>
-          } @else {
-            <div class="hist" role="table" aria-label="Historique des sorties">
-              <div class="hist__row hist__head" role="row">
-                <span role="columnheader">Déclarée</span><span role="columnheader">Type</span><span role="columnheader">Détail</span>
-                <span role="columnheader" class="right">Montant</span><span role="columnheader">Décision</span>
-              </div>
-              @for (entry of decidedRequests(); track entry.id) {
-                <div class="hist__row" role="row">
-                  <span role="cell" class="small"><span class="num">{{ dayLabel(entry.recordedAt.slice(0, 10)) }}</span><br><span class="muted">par {{ entry.recordedByName }}</span></span>
-                  <span role="cell"><span class="kind" [attr.data-kind]="entry.kind">{{ kindLabels[entry.kind] }}</span></span>
-                  <span role="cell" class="what">@if (entry.kind === 'PAYOUT' && entry.userName) { <b>{{ entry.userName }}</b> · }@if (entry.projectName) { <b>{{ entry.projectName }}</b>@if (entry.note) { · } }{{ entry.note }}</span>
-                  <span role="cell" class="num right amount" [class.neg]="entry.status === 'CONFIRMED'" [class.muted]="entry.status !== 'CONFIRMED'">−{{ formatAuec(-entry.signedAmount) }}</span>
-                  <span role="cell" class="decision">
-                    <span class="status" [attr.data-status]="entry.status">{{ requestLabels[entry.status] }}</span>
-                    <span class="sub">@if (entry.status !== 'WITHDRAWN') { par {{ entry.decidedByName }} · }{{ entry.decidedAt ? dayTime(entry.decidedAt) : '' }}</span>
-                    @if (entry.decisionNote) { <span class="sub">« {{ entry.decisionNote }} »</span> }
-                    @if (entry.cancelled) { <span class="cancel-note">Annulée ensuite par {{ entry.cancelledByName }} : {{ entry.cancelReason }}</span> }
-                  </span>
-                </div>
-              }
-            </div>
-          }
-        }
-      </section>
+      <app-bank-approvals [requests]="details.requests" [access]="access()" [balance]="totals.balance" [(tab)]="requestTab" (changed)="load(false)" />
     }
 
     <!-- Graphiques -->
@@ -521,37 +447,4 @@
     </div>
   }
 
-  <!-- Décision sur une sortie -->
-  @if (decision(); as decision) {
-    <div class="dialog-backdrop" (click)="closeDialogs()">
-      <form class="dialog" [style.--section]="decision.action === 'approve' ? 'var(--ok)' : 'var(--rose)'" (click)="$event.stopPropagation()" (ngSubmit)="confirmDecision()" aria-labelledby="decision-title">
-        <h2 id="decision-title">{{ decision.action === 'approve' ? 'Approuver la sortie' : 'Refuser la sortie' }}</h2>
-        <dl class="decision-sum">
-          <div><dt>{{ kindLabels[decision.entry.kind] }}</dt><dd class="num neg">−{{ formatAuec(-decision.entry.signedAmount) }} aUEC</dd></div>
-          @if (decision.entry.userName) { <div><dt>Bénéficiaire</dt><dd>{{ decision.entry.userName }}</dd></div> }
-          @if (decision.entry.projectName) { <div><dt>Projet</dt><dd>{{ decision.entry.projectName }}</dd></div> }
-          @if (decision.entry.note) { <div><dt>Note</dt><dd>{{ decision.entry.note }}</dd></div> }
-          <div><dt>Déclarée par</dt><dd>{{ decision.entry.recordedByName }}</dd></div>
-          @if (decision.action === 'approve') {
-            <div><dt>Solde après</dt><dd class="num" [class.neg]="balanceAfter(decision.entry) < 0">{{ formatAuec(balanceAfter(decision.entry)) }} aUEC</dd></div>
-          }
-        </dl>
-        @if (decision.action === 'approve') {
-          <p class="note">La sortie compte dans le solde dès maintenant, à la date du jour. Le trésorier peut alors donner l’argent en jeu.</p>
-          <label class="field">Note (facultative)<input name="note" [(ngModel)]="decisionNote" maxlength="300" placeholder="Vu avec le trésorier…"></label>
-        } @else {
-          <label class="field">Motif du refus<input name="note" [(ngModel)]="decisionNote" maxlength="300" required placeholder="Pas prévu au budget, montant à revoir…"></label>
-        }
-        @if (formError()) { <p class="alert" role="alert">{{ formError() }}</p> }
-        <div class="dialog-actions">
-          <button type="button" class="btn" (click)="closeDialogs()">Fermer</button>
-          @if (decision.action === 'approve') {
-            <button type="submit" class="btn approve" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Approuver' }}</button>
-          } @else {
-            <button type="submit" class="btn danger" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Refuser' }}</button>
-          }
-        </div>
-      </form>
-    </div>
-  }
 </main>
