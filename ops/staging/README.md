@@ -1,7 +1,7 @@
 # Préproduction isolée
 
-> **Accès SSH** : une clé refusée ne se retente jamais (fail2ban bannit l'adresse au bout de
-> 5 échecs). Au premier refus, demander le renouvellement à Florian avec la commande donnée
+> **Accès SSH** : une clé refusée ne se retente jamais (fail2ban bannit une adresse hors liste
+> blanche au bout de 5 échecs). Au premier refus, demander le renouvellement à Florian avec la commande donnée
 > dans `AGENTS.md`, puis attendre sa confirmation.
 
 Cette pile déploie le candidat IceForge sur le VPS sans modifier la production.

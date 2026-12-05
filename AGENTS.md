@@ -1,6 +1,6 @@
 # Accès SSH au serveur : règle obligatoire
 
-Le VPS applique fail2ban (jail `sshd` : 5 échecs en 10 minutes, bannissement d'1 h, doublé à chaque récidive jusqu'à 4 semaines). Insister avec une clé refusée bannit l'adresse de Florian et le coupe de son propre serveur.
+Une clé refusée ne se force pas. Le VPS applique fail2ban (jail `sshd` : 5 échecs en 10 minutes, bannissement d'1 h, doublé à chaque récidive jusqu'à 4 semaines) : l'adresse d'administration de Florian est en liste blanche, mais une autre adresse serait bannie, et chaque essai inutile fait perdre du temps à Florian.
 
 - Une seule tentative de connexion par clé. Au premier refus (`Permission denied (publickey)`), ne plus rien tenter : ni nouvel essai, ni autre clé, ni autre outil, ni autre compte.
 - S'arrêter immédiatement et demander à Florian de renouveler l'accès, en lui donnant la commande PowerShell exacte à taper :
@@ -10,7 +10,7 @@ Le VPS applique fail2ban (jail `sshd` : 5 échecs en 10 minutes, bannissement d'
   ```
 
 - Attendre qu'il confirme que c'est fait avant toute nouvelle connexion. La clé d'exploitation expire tous les 7 jours : un refus signifie presque toujours qu'elle a expiré.
-- `Connection reset` ou `kex_exchange_identification` au lieu d'un refus de clé : l'adresse est déjà bannie. Ne rien retenter. Florian la débloque depuis la console Hostinger avec `fail2ban-client set sshd unbanip <IP>`.
+- `Connection reset` ou `kex_exchange_identification` au lieu d'un refus de clé : la connexion est coupée avant l'authentification. Ne rien retenter et ne pas annoncer de cause sans preuve : demander à Florian de vérifier depuis la console Hostinger (`fail2ban-client status sshd`, `journalctl -u sshd`, pare-feu hPanel).
 - Ne jamais utiliser la clé administrateur (`iceforge_admin_ed25519`) à la place de Florian.
 
 # Interface IceForge
