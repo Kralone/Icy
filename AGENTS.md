@@ -1,3 +1,16 @@
+# Règle absolue : accès SSH au VPS
+
+Une connexion SSH refusée (clé expirée, « Permission denied (publickey) », timeout, « Connection reset ») = **on s'arrête et on demande. On ne réessaie jamais.**
+
+- Avant un déploiement, un seul test de connexion avec la clé d'exploitation (`iceforge_ops_ed25519`, utilisateur `iceforge-ops`).
+- S'il échoue : plus aucune commande `ssh`/`scp`, ni aucun script qui en lance (`publish-release.ps1`, `configure-*-from-windows.ps1`…). Donner à Florian la commande à taper dans PowerShell et attendre qu'il réponde « fait » :
+  ```powershell
+  cd C:\Users\floga\IdeaProjects\IceForge; .\ops\production\renew-ops-ssh-access.ps1 -AdminIdentityFile "$env:USERPROFILE\.ssh\iceforge_admin_ed25519"
+  ```
+- Après son « fait », un seul nouveau test. S'il échoue encore, on s'arrête et on lui explique.
+
+Pourquoi : la clé d'exploitation expire au bout de 7 jours, et fail2ban bannit l'adresse IP après 5 échecs en 10 minutes (1 h, doublé à chaque récidive jusqu'à 4 semaines). Le 5 décembre 2026, des essais répétés avec une clé expirée ont fait bannir l'IP de Florian, qui ne pouvait même plus renouveler la clé.
+
 # Interface IceForge
 
 - Écrire en français, avec des titres courts et factuels.
