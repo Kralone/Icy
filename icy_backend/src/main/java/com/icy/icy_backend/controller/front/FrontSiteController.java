@@ -14,6 +14,7 @@ import com.icy.icy_backend.controller.dto.response.user.UserOnlineResponseDTO;
 import com.icy.icy_backend.db.entity.item.Item;
 import com.icy.icy_backend.service.catalog.CatalogVehicleMarketService;
 import com.icy.icy_backend.service.catalog.CatalogBrowseService;
+import com.icy.icy_backend.service.catalog.CatalogMiningFractureService;
 import com.icy.icy_backend.service.catalog.CatalogMiningService;
 import com.icy.icy_backend.service.event.EventService;
 import com.icy.icy_backend.service.item.ItemCatalogService;
@@ -44,6 +45,7 @@ public class FrontSiteController {
     private final CatalogVehicleMarketService catalogVehicleMarketService;
     private final CatalogBrowseService catalogBrowseService;
     private final CatalogMiningService catalogMiningService;
+    private final CatalogMiningFractureService catalogMiningFractureService;
 
     public FrontSiteController(
             UserService userService,
@@ -55,7 +57,8 @@ public class FrontSiteController {
             ItemCatalogService itemCatalogService,
             CatalogVehicleMarketService catalogVehicleMarketService,
             CatalogBrowseService catalogBrowseService,
-            CatalogMiningService catalogMiningService
+            CatalogMiningService catalogMiningService,
+            CatalogMiningFractureService catalogMiningFractureService
     ) {
         this.userService = userService;
         this.eventService = eventService;
@@ -67,6 +70,7 @@ public class FrontSiteController {
         this.catalogVehicleMarketService = catalogVehicleMarketService;
         this.catalogBrowseService = catalogBrowseService;
         this.catalogMiningService = catalogMiningService;
+        this.catalogMiningFractureService = catalogMiningFractureService;
     }
 
     @GetMapping("/members")
@@ -98,6 +102,12 @@ public class FrontSiteController {
     @GetMapping("/resources/mining-equipment")
     public ResponseEntity<?> getMiningEquipment() {
         return ResponseEntity.ok(java.util.Map.of("data", catalogMiningService.list()));
+    }
+
+    /** Têtes, modules et gadgets avec leurs caractéristiques de fracture, pour le calculateur (lecture publique). */
+    @GetMapping("/resources/mining-fracture")
+    public CatalogMiningFractureService.Equipment getMiningFractureEquipment() {
+        return catalogMiningFractureService.equipment();
     }
 
     @GetMapping("/resources/refineries")
