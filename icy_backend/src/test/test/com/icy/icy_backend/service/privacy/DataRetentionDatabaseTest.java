@@ -63,6 +63,7 @@ class DataRetentionDatabaseTest {
                 """, UUID.class, name, "discord-" + name);
         jdbc.update("INSERT INTO core.user_params(user_id) VALUES (?)", id);
         jdbc.update("INSERT INTO core.user_availability(user_id, day_of_week, period) VALUES (?, 2, 'EVENING')", id);
+        jdbc.update("INSERT INTO core.mining_fits(user_id, name, fit, created_at, updated_at) VALUES (?, 'Prospector', '{\"ships\":[]}', NOW(), NOW())", id);
         if (!active) {
             jdbc.update("UPDATE core.users SET active = FALSE WHERE id = ?", id);
             jdbc.update("UPDATE core.users SET deactivated_at = NOW() - CAST(? AS INTERVAL) WHERE id = ?", deactivatedAgo, id);
@@ -114,6 +115,7 @@ class DataRetentionDatabaseTest {
         assertThat(count("SELECT COUNT(*) FROM core.users WHERE id = ? AND description IS NULL AND specialty IS NULL", gone)).isEqualTo(1);
         assertThat(count("SELECT COUNT(*) FROM core.user_availability WHERE user_id = ?", gone)).isZero();
         assertThat(count("SELECT COUNT(*) FROM core.user_params WHERE user_id = ?", gone)).isZero();
+        assertThat(count("SELECT COUNT(*) FROM core.mining_fits WHERE user_id = ?", gone)).isZero();
         assertThat(count("SELECT COUNT(*) FROM bank.entries WHERE user_id = ?", gone)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT issued_by_name FROM core.member_warnings WHERE user_id = ?", String.class, active)).isEqualTo("Ancien membre");
         verify(avatars).deleteAvatarOf(gone);
@@ -121,6 +123,7 @@ class DataRetentionDatabaseTest {
         assertThat(jdbc.queryForObject("SELECT username FROM core.users WHERE id = ?", String.class, recent)).isEqualTo("Retention Recent");
         assertThat(count("SELECT COUNT(*) FROM core.user_params WHERE user_id = ?", recent)).isEqualTo(1);
         assertThat(count("SELECT COUNT(*) FROM core.user_availability WHERE user_id = ?", active)).isEqualTo(1);
+        assertThat(count("SELECT COUNT(*) FROM core.mining_fits WHERE user_id = ?", active)).isEqualTo(1);
         assertThat(service.purge(true).anonymizedUsers()).isEmpty();
     }
 

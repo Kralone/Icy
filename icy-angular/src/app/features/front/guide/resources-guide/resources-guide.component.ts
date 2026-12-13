@@ -7,6 +7,7 @@ import { ResourcesMiningPanelComponent } from './components/resources-mining-pan
 import { ResourcesRefiningPanelComponent } from './components/resources-refining-panel/resources-refining-panel.component';
 import { ResourcesSalesPanelComponent } from './components/resources-sales-panel/resources-sales-panel.component';
 import { ResourcesFitPanelComponent } from './components/resources-fit-panel/resources-fit-panel.component';
+import { ResourcesFracturePanelComponent } from './components/resources-fracture-panel/resources-fracture-panel.component';
 import {
   FitTabId,
   ModuleFilterId,
@@ -27,7 +28,7 @@ interface ResourceLine {
 @Component({
   selector: 'front-resources-guide',
   standalone: true,
-  imports: [ResourcesSalesPanelComponent, ResourcesMiningPanelComponent, ResourcesRefiningPanelComponent, ResourcesFitPanelComponent, CatalogIconComponent],
+  imports: [ResourcesSalesPanelComponent, ResourcesMiningPanelComponent, ResourcesRefiningPanelComponent, ResourcesFitPanelComponent, ResourcesFracturePanelComponent, CatalogIconComponent],
   templateUrl: './resources-guide.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './resources-guide.component.css'
@@ -57,6 +58,12 @@ export class ResourcesGuideComponent implements OnInit, OnDestroy {
       icon: 'pickaxe',
       title: 'Équipement',
       hint: 'Vaisseaux, têtes, modules'
+    },
+    {
+      id: 'fracture',
+      icon: 'drill',
+      title: 'Fracture',
+      hint: 'Caillou cassable ou non'
     }
   ];
 

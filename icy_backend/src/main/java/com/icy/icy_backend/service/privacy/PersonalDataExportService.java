@@ -25,6 +25,7 @@ public class PersonalDataExportService {
                     "id, username, discord_id, description, status, specialty, avatar_url, favorite_ship_id, active, created_at, last_seen_at, deactivated_at"),
             new Source("core.user_params", "user_id", "*"),
             new Source("core.user_availability", "user_id", "*"),
+            new Source("core.mining_fits", "user_id", "*"),
             new Source("core.user_tutorials", "user_id", "*"),
             new Source("core.notification_subscriptions", "user_id", "id, user_agent, created_at, updated_at"),
             new Source("core.member_follow_up", "user_id", "*"),

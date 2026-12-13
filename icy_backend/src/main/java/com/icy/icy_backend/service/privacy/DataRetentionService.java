@@ -33,6 +33,7 @@ public class DataRetentionService {
             "core.refresh_tokens",
             "core.notification_subscriptions",
             "core.user_availability",
+            "core.mining_fits",
             "core.user_tutorials",
             "core.user_roles",
             "core.member_follow_up",

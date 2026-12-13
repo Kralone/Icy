@@ -4,7 +4,7 @@
     <div class="resources-hero__content">
       <p class="resources-hero__eyebrow">Utilitaires · Minage</p>
       <h1 id="resources-title">Ressources minage</h1>
-      <p class="resources-hero__lead">Où trouver chaque minerai, où le vendre, où le raffiner et avec quel équipement.</p>
+      <p class="resources-hero__lead">Où trouver chaque minerai, où le vendre, où le raffiner, avec quel équipement et quel caillou il casse.</p>
     </div>
   </header>
 
@@ -40,6 +40,7 @@
         @case ('fit') {
           <front-resources-fit-panel [requestedTab]="fitRequestedTab" [requestedModuleFilter]="fitRequestedModuleFilter" />
         }
+        @case ('fracture') { <front-resources-fracture-panel /> }
       }
     </section>
   }

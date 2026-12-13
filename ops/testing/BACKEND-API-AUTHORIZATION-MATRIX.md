@@ -42,6 +42,7 @@ un JWT valide avec n'importe quel rôle. `STAFF` signifie `ADMIN` ou `OFFICIER`.
 | Mining sheets | `GET /api/mining-sheets` | Auth | Le DTO masque les détails selon utilisateur/admin. |
 | Mining sheets | `GET /sale-locations`; `POST /`; `PUT /{sheetId}`; lock/unlock/finalize | ADMIN | Cycle de vie global. |
 | Mining sheets | mutations `/{sheetId}/jobs/**`, `/ships/**`, `/sales` | Auth | Service: fiche ouverte, membre assigné, propriété des jobs/vaisseaux; admin peut outrepasser. |
+| Mining fits | `GET/PUT /api/mining-fits`, `DELETE /{id}` | Auth | Fits de minage personnels du calculateur de fracture. UUID dérivé du jeton; le service lit, remplace et supprime avec `(id,userId)`. Le catalogue du calculateur (`GET /api/front/resources/mining-fracture`) est public. |
 | Images | tous les `GET /api/images/**` | Auth | Contrairement au commentaire `PUBLIC`, ces routes ne sont pas dans la liste publique de `SecurityConfig`. Résolution de chemin normalisée et confinée au répertoire image. |
 | Images | mutations catégories, sous-catégories, tags, upload, metadata et suppression | ADMIN | Écriture disque et catalogue. |
 | News | `GET /api/news`, `/types` | Auth | Lecture. |

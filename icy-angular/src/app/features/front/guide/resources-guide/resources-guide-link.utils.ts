@@ -1,4 +1,4 @@
-export type ResourceLineId = 'planning' | 'refining' | 'locations' | 'fit';
+export type ResourceLineId = 'planning' | 'refining' | 'locations' | 'fit' | 'fracture';
 export type FitTabId = 'ships' | 'modules' | 'tools';
 export type ModuleFilterId = 'all' | 'mining_laser' | 'cargo_pod';
 
@@ -8,7 +8,7 @@ export interface ResourcesGuideLinkState {
   fitFilter?: ModuleFilterId | null;
 }
 
-const RESOURCE_LINE_IDS: readonly ResourceLineId[] = ['planning', 'refining', 'locations', 'fit'];
+const RESOURCE_LINE_IDS: readonly ResourceLineId[] = ['planning', 'refining', 'locations', 'fit', 'fracture'];
 const FIT_TAB_IDS: readonly FitTabId[] = ['ships', 'modules', 'tools'];
 const MODULE_FILTER_IDS: readonly ModuleFilterId[] = ['all', 'mining_laser', 'cargo_pod'];
 

@@ -1,0 +1,410 @@
+@if (loading()) {
+  <app-async-state kind="loading" title="Chargement des têtes, modules et gadgets…" />
+} @else if (loadError()) {
+  <app-async-state kind="error" title="Impossible de charger l'équipement de minage" actionLabel="Réessayer" (action)="load()" />
+} @else if (!catalog()?.lasers?.length) {
+  <app-async-state kind="empty" title="Aucune tête de minage dans le catalogue"
+    description="Le calcul a besoin des têtes du catalogue Star Citizen : relancez sa synchronisation depuis l'administration." />
+} @else {
+  <div class="fracture">
+    <div class="fracture__column">
+      <section class="card rock" aria-labelledby="fracture-rock-title">
+        <header class="card__head">
+          <h2 id="fracture-rock-title">Caillou</h2>
+          <p>Valeurs lues au scanner.</p>
+        </header>
+        <div class="rock__fields">
+          <label class="field" [class.field--invalid]="massInvalid()">
+            <span class="field__label">Masse</span>
+            <span class="field__control">
+              <input type="text" inputmode="decimal" autocomplete="off" placeholder="15 000"
+                [value]="massInput()" (input)="setMass($any($event.target).value)"
+                [attr.aria-invalid]="massInvalid()" aria-describedby="fracture-mass-error" />
+              <span class="field__unit">kg</span>
+            </span>
+            @if (massInvalid()) { <span class="field__error" id="fracture-mass-error">Masse en kg, supérieure à zéro.</span> }
+          </label>
+          <label class="field" [class.field--invalid]="resistanceInvalid()">
+            <span class="field__label">Résistance</span>
+            <span class="field__control">
+              <input type="text" inputmode="decimal" autocomplete="off" placeholder="45"
+                [value]="resistanceInput()" (input)="setResistance($any($event.target).value)"
+                [attr.aria-invalid]="resistanceInvalid()" aria-describedby="fracture-resistance-error" />
+              <span class="field__unit">%</span>
+            </span>
+            @if (resistanceInvalid()) { <span class="field__error" id="fracture-resistance-error">Résistance entre 0 et 100 %.</span> }
+          </label>
+        </div>
+      </section>
+
+      <section class="card equipment" aria-labelledby="fracture-fit-title">
+        <header class="card__head">
+          <h2 id="fracture-fit-title">Équipement</h2>
+          <p>Toutes les têtes qui tirent sur le caillou.</p>
+        </header>
+
+        @for (ship of ships(); track $index; let shipIndex = $index) {
+          <article class="ship">
+            <header class="ship__head">
+              @if (ship.imageUrl) { <img class="ship__image" [src]="ship.imageUrl" alt="" loading="lazy" decoding="async" /> }
+              <h3>{{ ship.preset.label }}</h3>
+              <button type="button" class="link-button link-button--danger" (click)="removeShip(shipIndex)"
+                [attr.aria-label]="'Retirer le ' + ship.preset.label + ' du fit'">Retirer</button>
+            </header>
+
+            @for (head of ship.heads; track $index; let headIndex = $index) {
+              <div class="head">
+                <label class="select-field">
+                  <span class="select-field__label">{{ head.label }}</span>
+                  @if (head.slot.fixed) {
+                    @if (head.laser; as laser) {
+                      <span class="select-field__fixed">{{ shortName(laser.name) }} <small>tête fixe</small></span>
+                    } @else {
+                      <span class="select-field__fixed select-field__fixed--missing">Tête absente du catalogue</span>
+                    }
+                  } @else {
+                    <select [value]="head.laser?.key ?? ''" (change)="setLaser(shipIndex, headIndex, $any($event.target).value)">
+                      <option value="" [selected]="!head.laser">Aucune tête</option>
+                      @for (option of head.options; track option.key) {
+                        <option [value]="option.key" [selected]="option.key === head.laser?.key">{{ laserOption(option) }}</option>
+                      }
+                    </select>
+                  }
+                </label>
+
+                @if (head.stats.length) {
+                  <dl class="stats">
+                    @for (stat of head.stats; track stat.label) {
+                      <div><dt>{{ stat.label }}</dt><dd>{{ stat.value }}</dd></div>
+                    }
+                  </dl>
+                }
+
+                @if (head.laser && !head.modules.length) {
+                  <p class="head__note">Cette tête n'a pas d'emplacement de module.</p>
+                }
+                @if (head.modules.length) {
+                  <div class="modules">
+                    @for (module of head.modules; track $index; let slotIndex = $index) {
+                      <label class="select-field">
+                        <span class="select-field__label">Module {{ slotIndex + 1 }}
+                          @if (module?.active) { <span class="tag tag--active">Actif</span> }
+                        </span>
+                        <select [value]="module?.key ?? ''" (change)="setModule(shipIndex, headIndex, slotIndex, $any($event.target).value)">
+                          <option value="" [selected]="!module">Aucun module</option>
+                          <optgroup label="Passifs">
+                            @for (option of passiveModules(); track option.key) {
+                              <option [value]="option.key" [selected]="option.key === module?.key">{{ moduleOption(option) }}</option>
+                            }
+                          </optgroup>
+                          <optgroup label="Actifs (effet limité dans le temps)">
+                            @for (option of activeModules(); track option.key) {
+                              <option [value]="option.key" [selected]="option.key === module?.key">{{ moduleOption(option) }}</option>
+                            }
+                          </optgroup>
+                        </select>
+                      </label>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </article>
+        } @empty {
+          <p class="empty-note">Aucun vaisseau dans le fit.</p>
+        }
+
+        <div class="add-ship">
+          <span class="add-ship__label">Ajouter un vaisseau</span>
+          @for (preset of presets; track preset.id) {
+            <button type="button" class="chip-button" [disabled]="!canAddShip()" (click)="addShip(preset.id)">{{ preset.label }}</button>
+          }
+          @if (!canAddShip()) { <span class="add-ship__limit">{{ maxShips }} vaisseaux au plus.</span> }
+        </div>
+
+        <label class="select-field gadget">
+          <span class="select-field__label">Gadget posé sur le caillou</span>
+          <select [value]="draft().gadget ?? ''" (change)="setGadget($any($event.target).value)">
+            <option value="" [selected]="!draft().gadget">Aucun gadget</option>
+            @for (gadget of catalog()!.gadgets; track gadget.key) {
+              <option [value]="gadget.key" [selected]="gadget.key === draft().gadget">{{ gadgetOption(gadget) }}</option>
+            }
+          </select>
+        </label>
+      </section>
+
+      <section class="card fits" aria-labelledby="fracture-fits-title">
+        <header class="card__head">
+          <h2 id="fracture-fits-title">Mes fits</h2>
+        </header>
+        @if (!loggedIn()) {
+          <p class="fits__guest">
+            Le fit en cours reste dans ce navigateur.
+            <a routerLink="/login">Connectez-vous</a> pour enregistrer plusieurs fits et les retrouver sur tous vos appareils.
+          </p>
+        } @else {
+          <form class="fits__save" (submit)="$event.preventDefault(); saveFit()">
+            <label class="select-field">
+              <span class="select-field__label">Nom du fit en cours</span>
+              <input type="text" [attr.maxlength]="maxFitName" placeholder="Prospector Helix" autocomplete="off"
+                [value]="fitName()" (input)="setFitName($any($event.target).value)" />
+            </label>
+            <button type="submit" class="primary-button" [disabled]="saving() || !fitName().trim() || !draft().ships.length">
+              {{ saving() ? 'Enregistrement…' : (replacedFit() ? 'Remplacer' : 'Enregistrer') }}
+            </button>
+          </form>
+          @if (replacedFit(); as replaced) {
+            <p class="fits__hint">Un fit « {{ replaced.name }} » existe déjà : il sera remplacé.</p>
+          }
+          @if (fitMessage(); as message) {
+            <p class="fits__message" [class.fits__message--error]="message.kind === 'error'" role="status">{{ message.text }}</p>
+          }
+          @if (fitsError()) { <p class="fits__message fits__message--error" role="alert">{{ fitsError() }}</p> }
+
+          @if (savedFits().length) {
+            <ul class="fits__list">
+              @for (saved of savedFits(); track saved.id) {
+                <li class="fits__item">
+                  <div class="fits__name">
+                    <strong>{{ saved.name }}</strong>
+                    <span>{{ fitSummary(saved) }}</span>
+                  </div>
+                  @if (pendingDeleteId() === saved.id) {
+                    <button type="button" class="link-button link-button--danger" (click)="deleteFit(saved)">Confirmer la suppression</button>
+                    <button type="button" class="link-button" (click)="cancelDelete()">Annuler</button>
+                  } @else {
+                    <button type="button" class="chip-button" (click)="applyFit(saved)">Charger</button>
+                    <button type="button" class="link-button link-button--danger" (click)="deleteFit(saved)"
+                      [attr.aria-label]="'Supprimer le fit ' + saved.name">Supprimer</button>
+                  }
+                </li>
+              }
+            </ul>
+          } @else if (!fitsError()) {
+            <p class="empty-note">Aucun fit enregistré.</p>
+          }
+        }
+      </section>
+    </div>
+
+    <div class="fracture__column fracture__column--result">
+      <section class="card verdict" aria-labelledby="fracture-verdict-title" aria-live="polite"
+        [class.verdict--ok]="assessment()?.status === 'breakable'"
+        [class.verdict--active]="assessment()?.status === 'breakable-active'"
+        [class.verdict--ko]="assessment()?.status === 'not-breakable'">
+        <h2 id="fracture-verdict-title" class="sr-only">Verdict</h2>
+        @if (!hasHeads()) {
+          <p class="verdict__title">Aucune tête équipée</p>
+          <p class="verdict__text">Ajoutez un vaisseau et choisissez sa tête de minage.</p>
+        } @else if (assessment(); as result) {
+          @switch (result.status) {
+            @case ('breakable') {
+              <p class="verdict__title"><span class="verdict__icon" aria-hidden="true">✓</span> Cassable</p>
+            }
+            @case ('breakable-active') {
+              <p class="verdict__title"><span class="verdict__icon" aria-hidden="true">!</span> Cassable avec les modules actifs</p>
+            }
+            @default {
+              <p class="verdict__title"><span class="verdict__icon" aria-hidden="true">✕</span> Pas cassable</p>
+            }
+          }
+
+          <div class="usage">
+            <div class="usage__head">
+              <span>Puissance utilisée</span>
+              <strong>{{ usage(result.decisive.usage) }}</strong>
+            </div>
+            <div class="usage__bar" role="img" [attr.aria-label]="'Puissance utilisée : ' + usage(result.decisive.usage)">
+              <span [style.width.%]="meter(result.decisive.usage)"></span>
+            </div>
+            <p class="usage__detail">
+              Il faut {{ number(result.decisive.requiredPower) }} de puissance, le fit en fournit {{ number(result.decisive.power) }}@if (result.status !== 'breakable' && result.hasActiveModules) {, modules actifs allumés}.
+            </p>
+          </div>
+
+          @if (result.status === 'breakable-active') {
+            <p class="verdict__text">
+              À allumer :
+              @for (module of result.activeModules; track module.key; let last = $last) {
+                <strong>{{ activeModuleLabel(module) }}</strong>@if (!last) {, }
+              }.
+              Sans eux, le caillou demande {{ usage(result.passive.usage) }} de la puissance.
+            </p>
+          }
+          @if (result.tight) {
+            <p class="verdict__text verdict__text--warn">Marge faible : la charge montera lentement.</p>
+          }
+          @if (result.status === 'not-breakable') {
+            @if (gadgetHints().length) {
+              <p class="verdict__text">
+                Cassable avec le gadget
+                @for (hint of gadgetHints(); track hint.gadget.key; let last = $last) {
+                  <strong>{{ hint.gadget.name }}</strong>@if (hint.needsActiveModules) { (modules actifs allumés)}@if (!last) { ou }
+                }.
+              </p>
+            } @else {
+              <p class="verdict__text">Aucun gadget ne suffit avec ce fit : il faut plus de têtes ou de puissance.</p>
+            }
+          }
+
+          <dl class="facts">
+            <div>
+              <dt>Masse max à {{ number(resistance() ?? 0, 1) }} % de résistance</dt>
+              <dd>{{ number(result.decisive.maxMass) }} kg</dd>
+            </div>
+            <div>
+              <dt>Résistance une fois le fit appliqué</dt>
+              <dd>{{ number(result.decisive.effectiveResistance * 100, 1) }} %</dd>
+            </div>
+            <div>
+              <dt>Résistance max à {{ number(mass() ?? 0) }} kg</dt>
+              <dd>
+                @if (resistanceCeiling(); as ceiling) { {{ number(ceiling, 1) }} % } @else { aucune }
+              </dd>
+            </div>
+          </dl>
+        } @else {
+          <p class="verdict__title">Caillou à saisir</p>
+          <p class="verdict__text">Indiquez la masse et la résistance lues au scanner.</p>
+        }
+
+        @if (hasHeads()) {
+          <dl class="facts facts--fit">
+            <div>
+              <dt>Puissance du fit</dt>
+              <dd>{{ number(passive().power) }}@if (hasActiveModules()) { <small>{{ number(boosted().power) }} modules actifs allumés</small> }</dd>
+            </div>
+            <div>
+              <dt>Effet sur la résistance</dt>
+              <dd>{{ factor(passive().resistanceFactor) }}@if (hasActiveModules() && boosted().resistanceFactor !== passive().resistanceFactor) { <small>{{ factor(boosted().resistanceFactor) }} modules actifs allumés</small> }</dd>
+            </div>
+            <div>
+              <dt>Effet sur l'instabilité</dt>
+              <dd>{{ factor(passive().instabilityFactor) }}</dd>
+            </div>
+            <div>
+              <dt>Effet sur la fenêtre optimale</dt>
+              <dd>{{ factor(passive().windowFactor) }}</dd>
+            </div>
+          </dl>
+        }
+      </section>
+
+      @if (chart(); as chart) {
+        <section class="card abacus" aria-labelledby="fracture-chart-title">
+          <header class="card__head">
+            <h2 id="fracture-chart-title">Abaque</h2>
+            <p>Masse la plus lourde que le fit casse, selon la résistance du caillou.</p>
+          </header>
+
+          @if (chart.boosted) {
+            <ul class="legend" aria-label="Légende">
+              <li><span class="legend__swatch legend__swatch--passive" aria-hidden="true"></span>Modules passifs seuls</li>
+              <li><span class="legend__swatch legend__swatch--boosted" aria-hidden="true"></span>Modules actifs allumés</li>
+              @if (chart.rock) { <li><span class="legend__dot" aria-hidden="true"></span>Caillou saisi</li> }
+            </ul>
+          }
+
+          <p class="readout" aria-live="off">
+            @if (hover(); as point) {
+              <strong>{{ point.resistance }} % de résistance</strong>
+              <span><i class="readout__key readout__key--passive" aria-hidden="true"></i>{{ number(point.passive) }} kg</span>
+              @if (chart.boosted) {
+                <span><i class="readout__key readout__key--boosted" aria-hidden="true"></i>{{ number(point.boosted) }} kg modules actifs allumés</span>
+              }
+            } @else {
+              <span class="readout__idle">Pointez l'abaque pour lire la masse max à une résistance.</span>
+            }
+          </p>
+
+          <div class="plot-frame">
+            <div class="plot-frame__y" aria-hidden="true">
+              @for (tick of chart.massTicks; track tick.value) {
+                <span [style.top.%]="chartY(tick.y)">{{ number(tick.value) }}</span>
+              }
+            </div>
+            <div #plot class="plot" tabindex="0" role="img"
+              [attr.aria-label]="'Abaque de fracture : masse max de 0 à 100 % de résistance. Les valeurs sont dans le tableau ci-dessous.'"
+              (pointermove)="onChartMove($event)" (pointerdown)="onChartMove($event)" (pointerleave)="onChartLeave()"
+              (keydown)="onChartKey($event)" (blur)="onChartLeave()">
+              <svg [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" preserveAspectRatio="none" aria-hidden="true">
+                @for (tick of chart.massTicks; track tick.value) {
+                  <line class="grid" x1="0" [attr.x2]="chartWidth" [attr.y1]="tick.y" [attr.y2]="tick.y" />
+                }
+                @if (chart.boosted; as boosted) {
+                  <path class="area area--boosted" [attr.d]="boosted.area" />
+                }
+                @if (chart.passive; as passive) {
+                  <path class="area area--passive" [attr.d]="passive.area" />
+                }
+                @if (chart.boosted; as boosted) {
+                  <path class="limit limit--boosted" [attr.d]="boosted.line" />
+                }
+                @if (chart.passive; as passive) {
+                  <path class="limit limit--passive" [attr.d]="passive.line" />
+                }
+                @if (hover(); as point) {
+                  <line class="crosshair" [attr.x1]="point.x" [attr.x2]="point.x" y1="0" [attr.y2]="chartHeight" />
+                }
+              </svg>
+              @if (chart.rock; as rock) {
+                <span class="rock-dot" [class.rock-dot--clipped]="rock.clipped" [style.left.%]="chartX(rock.x)" [style.top.%]="chartY(rock.y)">
+                  <span class="rock-dot__label">Caillou</span>
+                </span>
+              }
+            </div>
+            <div class="plot-frame__x" aria-hidden="true">
+              @for (tick of chart.resistanceTicks; track tick.value) {
+                <span [style.left.%]="chartX(tick.x)">{{ tick.value }} %</span>
+              }
+            </div>
+          </div>
+          <p class="axis-title">Résistance du caillou · masse en kg</p>
+
+          <details class="table-view">
+            <summary>Tableau des masses max</summary>
+            <div class="table-view__scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Résistance</th>
+                    <th scope="col">{{ chart.boosted ? 'Passifs seuls' : 'Masse max' }}</th>
+                    @if (chart.boosted) { <th scope="col">Actifs allumés</th> }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of table(); track row.resistance) {
+                    <tr>
+                      <th scope="row">{{ row.resistance }} %</th>
+                      <td>{{ number(row.passive) }} kg</td>
+                      @if (chart.boosted) { <td>{{ number(row.boosted) }} kg</td> }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+      }
+    </div>
+  </div>
+
+  <details class="method">
+    <summary>Méthode de calcul</summary>
+    <ul>
+      <li>Puissance : somme des têtes, chacune multipliée par les bonus de puissance de ses modules.</li>
+      <li>Résistance : celle du caillou, multipliée par les modificateurs des têtes, des modules et du gadget.</li>
+      <li>Masse max : 5 × puissance × (1 − résistance). Le caillou se charge si sa masse est en dessous.</li>
+      <li>Le calcul vaut à portée optimale. Plus loin, la puissance d'une tête baisse jusqu'à zéro à sa portée maximale.</li>
+      <li>Un module actif ne compte que pendant sa durée d'effet.</li>
+      <li>
+        Avec plusieurs têtes, leurs modificateurs de résistance se multiplient. Cette règle vient du client du jeu ;
+        nos essais en jeu ne l'ont pas encore confirmée.
+      </li>
+      <li>Minage vaisseau seulement : le ROC et l'outil à main suivent d'autres valeurs.</li>
+    </ul>
+    @if (catalog()?.gameVersion; as version) {
+      <p class="method__version">Équipement du catalogue Star Citizen Wiki, version {{ version }}.</p>
+    }
+  </details>
+}
