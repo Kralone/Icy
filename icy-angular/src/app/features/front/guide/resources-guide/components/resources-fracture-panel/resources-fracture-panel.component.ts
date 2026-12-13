@@ -5,13 +5,13 @@ import { AuthService } from '../../../../../../core/services/auth/auth.service';
 import { MiningFractureService, SavedMiningFit } from '../../../../../../core/services/mining/mining-fracture.service';
 import { AsyncStateComponent } from '../../../../../../shared/async-state/async-state.component';
 import {
-  FractureGadget, FractureLaser, FractureModifiers, FractureModule,
-  assess, fitState, gadgetsThatBreak, maxResistanceAt
+  FractureGadget, FractureLaser, FractureModifiers, FractureModule, ModuleUse,
+  activeStates, assess, bestState, fitState, gadgetsThatBreak, maxResistanceAmong
 } from './fracture';
 import { CHART_HEIGHT, CHART_WIDTH, fractureChart, limitsAt } from './fracture-chart';
 import {
   FitDraft, FractureCatalog, MAX_SHIPS, PresetHead, SHIP_PRESETS, ShipDraft, ShipPreset,
-  defaultDraft, describeShips, lasersFor, newShip, normalizeDraft, presetById, resolveFit, withLaser
+  defaultDraft, describeShips, headLabels, lasersFor, newShip, normalizeDraft, presetById, resolveFit, withLaser
 } from './fracture-fit';
 
 interface HeadView {
@@ -89,9 +89,11 @@ export class ResourcesFracturePanelComponent implements OnInit {
     return catalog ? resolveFit(this.draft(), catalog) : { heads: [], gadget: null };
   });
   readonly passive = computed(() => fitState(this.fit(), false));
-  readonly boosted = computed(() => fitState(this.fit(), true));
+  /** États atteints en allumant des modules actifs : le meilleur dépend de la résistance du caillou. */
+  readonly states = computed(() => activeStates(this.fit()));
+  /** Meilleure combinaison de modules actifs à la résistance saisie (à 0 % tant qu'elle manque). */
+  readonly boosted = computed(() => bestState(this.resistance() ?? 0, this.states()));
   readonly hasHeads = computed(() => this.fit().heads.some(head => head.laser !== null));
-  readonly hasActiveModules = computed(() => this.fit().heads.some(head => head.modules.some(module => module?.active)));
   readonly assessment = computed(() => {
     const rock = this.rock();
     return rock ? assess(rock, this.fit()) : null;
@@ -106,15 +108,25 @@ export class ResourcesFracturePanelComponent implements OnInit {
   /** Résistance la plus haute que le fit charge à la masse saisie, modules actifs compris. */
   readonly resistanceCeiling = computed(() => {
     const rock = this.rock();
-    return rock ? maxResistanceAt(rock.mass, this.boosted()) : null;
+    return rock ? maxResistanceAmong(rock.mass, this.states()) : null;
+  });
+  /** Consigne quand le verdict dépend des modules actifs : lesquels allumer, lesquels laisser éteints. */
+  readonly activation = computed(() => {
+    const result = this.assessment();
+    if (!result || result.status !== 'breakable-active') return null;
+    const labels = headLabels(this.draft());
+    return {
+      on: describeUses(result.toActivate, result.toKeepOff, labels, module => this.activeModuleLabel(module)),
+      off: describeUses(result.toKeepOff, result.toActivate, labels, module => this.shortName(module.name))
+    };
   });
 
-  readonly chart = computed(() => fractureChart({ passive: this.passive(), boosted: this.boosted(), rock: this.rock() }));
+  readonly chart = computed(() => fractureChart({ passive: this.passive(), boosted: this.states(), rock: this.rock() }));
   readonly hover = computed(() => {
     const resistance = this.hoverResistance();
-    return resistance === null ? null : { resistance, x: (resistance / 100) * CHART_WIDTH, ...limitsAt(resistance, this.passive(), this.boosted()) };
+    return resistance === null ? null : { resistance, x: (resistance / 100) * CHART_WIDTH, ...limitsAt(resistance, this.passive(), this.states()) };
   });
-  readonly table = computed(() => this.tableResistances.map(resistance => ({ resistance, ...limitsAt(resistance, this.passive(), this.boosted()) })));
+  readonly table = computed(() => this.tableResistances.map(resistance => ({ resistance, ...limitsAt(resistance, this.passive(), this.states()) })));
 
   readonly ships = computed<ShipView[]>(() => {
     const catalog = this.catalog();
@@ -389,6 +401,20 @@ export function modifierEffects(modifiers: FractureModifiers): string {
   if (modifiers.laser_instability) parts.push(`instabilité ${signed(modifiers.laser_instability)}`);
   if (modifiers.optimal_charge_window_size) parts.push(`fenêtre ${signed(modifiers.optimal_charge_window_size)}`);
   return parts.join(', ');
+}
+
+/**
+ * « Surge (15 s) », ou « Brandt (60 s) sur tête 1 » quand le même module doit rester éteint ailleurs (`others`).
+ * Un module à allumer partout où il est monté est cité une seule fois, sans tête.
+ */
+export function describeUses(uses: ModuleUse[], others: ModuleUse[], labels: string[], name: (module: FractureModule) => string): string[] {
+  const keys = [...new Set(uses.map(use => use.module.key))];
+  return keys.map(key => {
+    const same = uses.filter(use => use.module.key === key);
+    const split = others.some(use => use.module.key === key);
+    const heads = [...new Set(same.map(use => labels[use.headIndex]).filter(Boolean))];
+    return `${name(same[0].module)}${split && heads.length ? ` sur ${heads.join(' et ')}` : ''}`;
+  });
 }
 
 export function moduleEffects(module: FractureModule): string {

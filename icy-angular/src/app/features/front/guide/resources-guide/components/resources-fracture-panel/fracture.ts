@@ -7,6 +7,8 @@
  *   masse max      = (1 − résistance eff.) × puissance ÷ decayPerMass
  * Le caillou se charge si sa masse est sous la masse max ; au-delà il perd sa charge plus vite qu'il ne la reçoit.
  * Les modificateurs de toutes les têtes qui tirent sur le caillou et du gadget posé dessus se multiplient.
+ * Un module actif n'aide pas toujours : s'il augmente la résistance ou baisse la puissance, il peut valoir mieux
+ * le laisser éteint. Le verdict retient donc la meilleure combinaison de modules actifs pour le caillou.
  * Le calcul vaut à portée optimale : au-delà, la puissance d'une tête baisse jusqu'à zéro à sa portée maximale.
  */
 
@@ -90,6 +92,18 @@ export interface FitState {
   windowFactor: number;
 }
 
+/** Un module actif à son emplacement : `headIndex` désigne la tête dans `fit.heads`, `slotIndex` son emplacement. */
+export interface ModuleUse {
+  headIndex: number;
+  slotIndex: number;
+  module: FractureModule;
+}
+
+/** État du fit avec certains modules actifs allumés (`on`), les autres restant éteints. */
+export interface ActiveState extends FitState {
+  on: ModuleUse[];
+}
+
 export interface FractureOutcome extends FitState {
   /** Résistance du caillou une fois le fit appliqué, de 0 à 1. */
   effectiveResistance: number;
@@ -108,14 +122,16 @@ export interface FractureAssessment {
   status: FractureStatus;
   /** Modules passifs seuls. */
   passive: FractureOutcome;
-  /** Tous les modules actifs allumés en même temps. */
+  /** Meilleure combinaison de modules actifs pour ce caillou : celle qui charge la masse la plus lourde. */
   boosted: FractureOutcome;
-  /** L'état qui porte le verdict : passif si cela suffit, sinon modules actifs allumés. */
+  /** L'état qui porte le verdict : passif si cela suffit, sinon la meilleure combinaison de modules actifs. */
   decisive: FractureOutcome;
   /** Le fit contient au moins un module actif. */
   hasActiveModules: boolean;
   /** Modules actifs à allumer quand le verdict en dépend. */
-  activeModules: FractureModule[];
+  toActivate: ModuleUse[];
+  /** Modules actifs à laisser éteints dans ce cas : allumés, ils feraient perdre plus qu'ils n'apportent. */
+  toKeepOff: ModuleUse[];
   /** Marge faible : le caillou se charge, mais lentement. */
   tight: boolean;
 }
@@ -155,6 +171,75 @@ export function fitState(fit: Fit, withActiveModules: boolean): FitState {
   return { power, resistanceFactor, instabilityFactor, windowFactor };
 }
 
+interface Combination { power: number; factor: number; on: ModuleUse[]; }
+
+/**
+ * Ne garde que les combinaisons qu'aucune autre ne bat à la fois en puissance et en résistance.
+ * À égalité, celle qui allume le moins de modules reste.
+ */
+function bestCombinations(combinations: Combination[]): Combination[] {
+  const sorted = [...combinations].sort((a, b) => b.power - a.power || a.factor - b.factor || a.on.length - b.on.length);
+  const kept: Combination[] = [];
+  let lowestFactor = Infinity;
+  for (const combination of sorted) {
+    if (combination.factor < lowestFactor - 1e-12) {
+      kept.push(combination);
+      lowestFactor = combination.factor;
+    }
+  }
+  return kept;
+}
+
+/**
+ * États que le fit atteint en allumant une partie de ses modules actifs, réduits à ceux qui peuvent être
+ * les meilleurs pour un caillou : plus de puissance, ou moins de résistance, qu'aucun autre.
+ * Une combinaison battue sur une tête l'est aussi dans le fit entier, d'où le tri tête par tête.
+ */
+export function activeStates(fit: Fit): ActiveState[] {
+  const base = fitState(fit, false);
+  let combinations: Combination[] = [{ power: 0, factor: 1, on: [] }];
+  fit.heads.forEach((head, headIndex) => {
+    if (!head.laser) return;
+    const passivePower = countedModules(head, false).reduce((value, module) => value * module.powerMultiplier, head.laser.power);
+    let options: Combination[] = [{ power: passivePower, factor: 1, on: [] }];
+    head.modules.forEach((module, slotIndex) => {
+      if (!module?.active) return;
+      options = bestCombinations(options.flatMap(option => [option, {
+        power: option.power * module.powerMultiplier,
+        factor: option.factor * factor(module.modifiers.resistance),
+        on: [...option.on, { headIndex, slotIndex, module }]
+      }]));
+    });
+    combinations = bestCombinations(combinations.flatMap(combination => options.map(option => ({
+      power: combination.power + option.power,
+      factor: combination.factor * option.factor,
+      on: [...combination.on, ...option.on]
+    }))));
+  });
+  return combinations.map(combination => ({
+    power: combination.power,
+    resistanceFactor: base.resistanceFactor * combination.factor,
+    instabilityFactor: combination.on.reduce((value, use) => value * factor(use.module.modifiers.laser_instability), base.instabilityFactor),
+    windowFactor: combination.on.reduce((value, use) => value * factor(use.module.modifiers.optimal_charge_window_size), base.windowFactor),
+    on: combination.on
+  }));
+}
+
+/** Masse la plus lourde chargée à cette résistance de caillou (en %), toutes combinaisons de modules actifs confondues. */
+export function bestMass(rockResistancePercent: number, states: FitState[]): number {
+  return states.reduce((best, state) =>
+    Math.max(best, maxBreakableMass(state.power, effectiveResistance(rockResistancePercent, state.resistanceFactor))), 0);
+}
+
+/** La combinaison qui charge la masse la plus lourde à cette résistance ; à égalité, celle qui allume le moins de modules. */
+export function bestState(rockResistancePercent: number, states: ActiveState[]): ActiveState {
+  const mass = (state: ActiveState) => maxBreakableMass(state.power, effectiveResistance(rockResistancePercent, state.resistanceFactor));
+  return states.reduce((best, state) => {
+    const gain = mass(state) - mass(best);
+    return gain > 1e-9 || (Math.abs(gain) <= 1e-9 && state.on.length < best.on.length) ? state : best;
+  });
+}
+
 /** Résistance du caillou (en %) une fois le fit appliqué, de 0 à 1. */
 export function effectiveResistance(rockResistancePercent: number, resistanceFactor: number): number {
   return clamp01((rockResistancePercent / 100) * resistanceFactor);
@@ -181,9 +266,13 @@ export function outcome(rock: Rock, state: FitState): FractureOutcome {
 
 export function assess(rock: Rock, fit: Fit): FractureAssessment {
   const passive = outcome(rock, fitState(fit, false));
-  const boosted = outcome(rock, fitState(fit, true));
-  const activeModules = equippedHeads(fit).flatMap(head => head.modules)
-    .filter((module): module is FractureModule => module !== null && module.active);
+  const best = bestState(rock.resistance, activeStates(fit));
+  const boosted = outcome(rock, best);
+  const activeModules: ModuleUse[] = fit.heads.flatMap((head, headIndex) => head.laser === null ? [] : head.modules.flatMap(
+    (module, slotIndex) => (module?.active ? [{ headIndex, slotIndex, module }] : [])));
+  const isOn = (use: ModuleUse) => best.on.some(on => on.headIndex === use.headIndex && on.slotIndex === use.slotIndex);
+  // Un module actif sans effet sur la puissance ni la résistance n'entre pas dans la consigne.
+  const matters = (use: ModuleUse) => use.module.powerMultiplier !== 1 || factor(use.module.modifiers.resistance) !== 1;
   const status: FractureStatus = equippedHeads(fit).length === 0 ? 'no-fit'
     : passive.breakable ? 'breakable'
     : boosted.breakable ? 'breakable-active'
@@ -192,7 +281,8 @@ export function assess(rock: Rock, fit: Fit): FractureAssessment {
   return {
     status, passive, boosted, decisive,
     hasActiveModules: activeModules.length > 0,
-    activeModules: status === 'breakable-active' ? uniqueByKey(activeModules) : [],
+    toActivate: status === 'breakable-active' ? best.on : [],
+    toKeepOff: status === 'breakable-active' ? activeModules.filter(use => !isOn(use) && matters(use)) : [],
     tight: decisive.breakable && decisive.usage > TIGHT_MARGIN_USAGE
   };
 }
@@ -205,6 +295,14 @@ export function maxResistanceAt(mass: number, state: FitState): number | null {
   return state.resistanceFactor <= 0 ? 100 : Math.min(100, (effective / state.resistanceFactor) * 100);
 }
 
+/** Résistance de caillou la plus haute (en %) chargée à cette masse, toutes combinaisons de modules actifs confondues. */
+export function maxResistanceAmong(mass: number, states: FitState[]): number | null {
+  return states.reduce<number | null>((best, state) => {
+    const limit = maxResistanceAt(mass, state);
+    return limit !== null && (best === null || limit > best) ? limit : best;
+  }, null);
+}
+
 /** Gadgets qui, posés sur le caillou à la place de l'actuel, le rendent cassable par ce fit. */
 export function gadgetsThatBreak(rock: Rock, fit: Fit, gadgets: FractureGadget[]): { gadget: FractureGadget; needsActiveModules: boolean }[] {
   return gadgets
@@ -212,8 +310,4 @@ export function gadgetsThatBreak(rock: Rock, fit: Fit, gadgets: FractureGadget[]
     .map(gadget => ({ gadget, status: assess(rock, { ...fit, gadget }).status }))
     .filter(entry => entry.status === 'breakable' || entry.status === 'breakable-active')
     .map(entry => ({ gadget: entry.gadget, needsActiveModules: entry.status === 'breakable-active' }));
-}
-
-function uniqueByKey<T extends { key: string }>(items: T[]): T[] {
-  return items.filter((item, index) => items.findIndex(other => other.key === item.key) === index);
 }

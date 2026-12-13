@@ -218,17 +218,27 @@
               <span [style.width.%]="meter(result.decisive.usage)"></span>
             </div>
             <p class="usage__detail">
-              Il faut {{ number(result.decisive.requiredPower) }} de puissance, le fit en fournit {{ number(result.decisive.power) }}@if (result.status !== 'breakable' && result.hasActiveModules) {, modules actifs allumés}.
+              Il faut {{ number(result.decisive.requiredPower) }} de puissance, le fit en fournit {{ number(result.decisive.power) }}@if (result.status !== 'breakable' && boosted().on.length) {, modules actifs allumés}.
             </p>
           </div>
 
-          @if (result.status === 'breakable-active') {
+          @if (activation(); as plan) {
             <p class="verdict__text">
               À allumer :
-              @for (module of result.activeModules; track module.key; let last = $last) {
-                <strong>{{ activeModuleLabel(module) }}</strong>@if (!last) {, }
+              @for (label of plan.on; track label; let last = $last) {
+                <strong>{{ label }}</strong>@if (!last) {, }
               }.
-              Sans eux, le caillou demande {{ usage(result.passive.usage) }} de la puissance.
+              @if (plan.off.length) {
+                À laisser éteint :
+                @for (label of plan.off; track label; let last = $last) {
+                  <strong>{{ label }}</strong>@if (!last) {, }
+                }.
+              }
+              @if (result.passive.maxMass > 0) {
+                Modules actifs éteints, le caillou demande {{ usage(result.passive.usage) }} de la puissance.
+              } @else {
+                Modules actifs éteints, le fit ne charge rien à cette résistance.
+              }
             </p>
           }
           @if (result.tight) {
@@ -272,11 +282,11 @@
           <dl class="facts facts--fit">
             <div>
               <dt>Puissance du fit</dt>
-              <dd>{{ number(passive().power) }}@if (hasActiveModules()) { <small>{{ number(boosted().power) }} modules actifs allumés</small> }</dd>
+              <dd>{{ number(passive().power) }}@if (boosted().on.length) { <small>{{ number(boosted().power) }} avec les modules actifs</small> }</dd>
             </div>
             <div>
               <dt>Effet sur la résistance</dt>
-              <dd>{{ factor(passive().resistanceFactor) }}@if (hasActiveModules() && boosted().resistanceFactor !== passive().resistanceFactor) { <small>{{ factor(boosted().resistanceFactor) }} modules actifs allumés</small> }</dd>
+              <dd>{{ factor(passive().resistanceFactor) }}@if (boosted().on.length && boosted().resistanceFactor !== passive().resistanceFactor) { <small>{{ factor(boosted().resistanceFactor) }} avec les modules actifs</small> }</dd>
             </div>
             <div>
               <dt>Effet sur l'instabilité</dt>
@@ -396,7 +406,10 @@
       <li>Résistance : celle du caillou, multipliée par les modificateurs des têtes, des modules et du gadget.</li>
       <li>Masse max : 5 × puissance × (1 − résistance). Le caillou se charge si sa masse est en dessous.</li>
       <li>Le calcul vaut à portée optimale. Plus loin, la puissance d'une tête baisse jusqu'à zéro à sa portée maximale.</li>
-      <li>Un module actif ne compte que pendant sa durée d'effet.</li>
+      <li>
+        Un module actif ne compte que pendant sa durée d'effet. Le calcul retient la combinaison qui casse le plus lourd :
+        un module actif qui augmente la résistance reste éteint s'il fait perdre plus qu'il n'apporte.
+      </li>
       <li>
         Avec plusieurs têtes, leurs modificateurs de résistance se multiplient. Cette règle vient du client du jeu ;
         nos essais en jeu ne l'ont pas encore confirmée.

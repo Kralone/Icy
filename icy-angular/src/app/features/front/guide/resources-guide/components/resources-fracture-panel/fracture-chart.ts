@@ -1,4 +1,4 @@
-import { FitState, effectiveResistance, maxBreakableMass } from './fracture';
+import { FitState, bestMass, maxBreakableMass } from './fracture';
 
 /** Repère du tracé : le SVG s'étire, les traits gardent leur épaisseur (vector-effect). */
 export const CHART_WIDTH = 1000;
@@ -14,8 +14,6 @@ export interface LimitCurve {
   line: string;
   /** Surface sous la limite : tout ce que l'état charge. */
   area: string;
-  /** Point d'ancrage de l'étiquette, au tiers de la limite. */
-  label: ChartPoint;
 }
 
 export interface FractureChart {
@@ -24,47 +22,55 @@ export interface FractureChart {
   massTicks: { y: number; value: number }[];
   resistanceTicks: { x: number; value: number }[];
   passive: LimitCurve | null;
-  /** Limite avec les modules actifs, seulement si elle diffère de la limite passive. */
+  /** Limite avec la meilleure combinaison de modules actifs à chaque résistance, seulement si elle diffère de la limite passive. */
   boosted: LimitCurve | null;
   rock: (ChartPoint & { clipped: boolean }) | null;
 }
 
 export interface ChartInput {
   passive: FitState;
-  boosted: FitState;
+  /** États atteints en allumant des modules actifs ; la limite tracée est la meilleure masse à chaque résistance. */
+  boosted: FitState[];
   /** Caillou à situer ; `null` tant que la saisie est incomplète. */
   rock: { mass: number; resistance: number } | null;
 }
 
 const x = (resistance: number) => (resistance / 100) * CHART_WIDTH;
 
-/** Abaque masse / résistance : la limite de fracture d'un état est une droite, de 5 × puissance à zéro. */
+/** Résistances où la limite est mesurée : chaque pour-cent, de quoi suivre le changement de meilleure combinaison. */
+const SAMPLES = Array.from({ length: 101 }, (_, index) => index);
+
+/**
+ * Abaque masse / résistance : la limite de fracture d'un état est une droite, de 5 × puissance à zéro.
+ * Avec des modules actifs, la limite suit la meilleure combinaison à chaque résistance : une ligne brisée.
+ */
 export function fractureChart(input: ChartInput): FractureChart | null {
   const passiveTop = maxBreakableMass(input.passive.power, 0);
-  const boostedTop = maxBreakableMass(input.boosted.power, 0);
+  const boostedTop = bestMass(0, input.boosted);
   if (passiveTop <= 0 && boostedTop <= 0) return null;
-  const differs = Math.abs(boostedTop - passiveTop) > 1e-6
-    || Math.abs(input.boosted.resistanceFactor - input.passive.resistanceFactor) > 1e-9;
+  const differs = SAMPLES.some(resistance => Math.abs(bestMass(resistance, input.boosted) - bestMass(resistance, [input.passive])) > 1e-6);
   const massMax = niceCeiling(Math.max(passiveTop, boostedTop, input.rock ? input.rock.mass * 1.08 : 0));
   const y = (mass: number) => CHART_HEIGHT * (1 - Math.min(mass, massMax) / massMax);
 
-  const curve = (state: FitState): LimitCurve | null => {
-    const topMass = maxBreakableMass(state.power, 0);
+  const curve = (states: FitState[]): LimitCurve | null => {
+    const topMass = bestMass(0, states);
     if (topMass <= 0) return null;
-    const endResistance = state.resistanceFactor > 0 ? Math.min(100, 100 / state.resistanceFactor) : 100;
-    const endMass = maxBreakableMass(state.power, effectiveResistance(endResistance, state.resistanceFactor));
-    const start = { x: 0, y: y(topMass) };
-    const end = { x: x(endResistance), y: y(endMass) };
-    const line = `M${round(start.x)},${round(start.y)} L${round(end.x)},${round(end.y)}`;
+    // La limite s'arrête là où plus aucun état ne charge : résistance effective de 100 %.
+    const endResistance = states.filter(state => state.power > 0)
+      .reduce((end, state) => Math.max(end, state.resistanceFactor > 0 ? Math.min(100, 100 / state.resistanceFactor) : 100), 0);
+    const resistances = [...SAMPLES.filter(resistance => resistance < endResistance), endResistance];
+    const points = straightened(resistances.map(resistance => ({ x: x(resistance), y: y(bestMass(resistance, states)) })));
+    const end = points[points.length - 1];
+    const line = points.map((point, index) => `${index ? 'L' : 'M'}${round(point.x)},${round(point.y)}`).join(' ');
     const area = `${line} L${round(end.x)},${CHART_HEIGHT} L0,${CHART_HEIGHT} Z`;
-    return { topMass, endResistance, line, area, label: { x: start.x + (end.x - start.x) / 3, y: start.y + (end.y - start.y) / 3 } };
+    return { topMass, endResistance, line, area };
   };
 
   return {
     massMax,
     massTicks: [0, 0.25, 0.5, 0.75, 1].map(ratio => ({ value: massMax * ratio, y: y(massMax * ratio) })),
     resistanceTicks: [0, 20, 40, 60, 80, 100].map(value => ({ value, x: x(value) })),
-    passive: curve(input.passive),
+    passive: curve([input.passive]),
     boosted: differs ? curve(input.boosted) : null,
     rock: input.rock
       ? { x: x(Math.min(100, Math.max(0, input.rock.resistance))), y: y(input.rock.mass), clipped: input.rock.mass > massMax }
@@ -72,14 +78,21 @@ export function fractureChart(input: ChartInput): FractureChart | null {
   };
 }
 
-/** Masse max de chaque état aux résistances repères : la vue en tableau de l'abaque, et la lecture au survol. */
-export function limitsAt(resistance: number, passive: FitState, boosted: FitState): { passive: number; boosted: number } {
-  return {
-    passive: maxBreakableMass(passive.power, effectiveResistance(resistance, passive.resistanceFactor)),
-    boosted: maxBreakableMass(boosted.power, effectiveResistance(resistance, boosted.resistanceFactor))
-  };
+/** Retire les points alignés avec leurs voisins : une droite ne garde que ses deux bouts. */
+function straightened(points: ChartPoint[]): ChartPoint[] {
+  return points.filter((point, index) => {
+    if (index === 0 || index === points.length - 1) return true;
+    const before = points[index - 1];
+    const after = points[index + 1];
+    const cross = (point.x - before.x) * (after.y - before.y) - (point.y - before.y) * (after.x - before.x);
+    return Math.abs(cross) > 1e-6;
+  });
 }
 
+/** Masse max aux résistances repères, passifs seuls puis avec la meilleure combinaison de modules actifs : tableau et lecture au pointeur. */
+export function limitsAt(resistance: number, passive: FitState, boosted: FitState[]): { passive: number; boosted: number } {
+  return { passive: bestMass(resistance, [passive]), boosted: bestMass(resistance, boosted) };
+}
 
 /** Arrondit vers le haut à une valeur dont le quart reste lisible (1, 1,2, 1,6, 2, 2,5, 3,2, 4, 5, 6 ou 8 × 10ⁿ), sans laisser l'axe à moitié vide. */
 export function niceCeiling(value: number): number {

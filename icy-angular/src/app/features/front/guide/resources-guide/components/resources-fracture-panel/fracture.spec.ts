@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   Fit, FractureGadget, FractureLaser, FractureModule,
-  assess, effectiveResistance, fitState, gadgetsThatBreak, maxBreakableMass, maxResistanceAt, requiredPower
+  activeStates, assess, bestMass, bestState, effectiveResistance, fitState, gadgetsThatBreak, maxBreakableMass,
+  maxResistanceAmong, maxResistanceAt, requiredPower
 } from './fracture';
 import { fractureChart, limitsAt, niceCeiling } from './fracture-chart';
-import { FractureCatalog, defaultDraft, describeShips, lasersFor, newShip, normalizeDraft, presetById, resolveFit, withLaser } from './fracture-fit';
-import { modifierEffects, moduleEffects, parseNumber } from './resources-fracture-panel.component';
+import { FractureCatalog, defaultDraft, describeShips, headLabels, lasersFor, newShip, normalizeDraft, presetById, resolveFit, withLaser } from './fracture-fit';
+import { describeUses, modifierEffects, moduleEffects, parseNumber } from './resources-fracture-panel.component';
 
 // Valeurs du jeu (4.10.3) : puissances, emplacements et modificateurs des fiches.
 const laser = (key: string, className: string, size: number, power: number, moduleSlots: number, modifiers = {}): FractureLaser =>
@@ -94,7 +95,7 @@ describe('assess', () => {
     expect(result.passive.maxMass).toBeCloseTo(20_871.09, 1);
     expect(result.passive.usage).toBeCloseTo(0.7187, 3);
     expect(result.tight).toBe(false);
-    expect(result.activeModules).toEqual([]);
+    expect(result.toActivate).toEqual([]);
   });
 
   it('flags a thin margin', () => {
@@ -107,8 +108,60 @@ describe('assess', () => {
     expect(result.status).toBe('breakable-active');
     expect(result.passive.breakable).toBe(false);
     expect(result.decisive).toBe(result.boosted);
-    expect(result.activeModules.map(item => item.key)).toEqual(['Surge']);
+    expect(result.toActivate.map(use => [use.headIndex, use.slotIndex, use.module.key])).toEqual([[0, 0, 'Surge'], [0, 1, 'Surge']]);
+    expect(result.toKeepOff).toEqual([]);
     expect(result.hasActiveModules).toBe(true);
+  });
+
+  it('leaves off an active module that costs more resistance than it brings power', () => {
+    // Golem, Surge et Brandt : à 90 % de résistance, tout allumer ou tout éteindre ne charge rien, Surge seul charge 1 444 kg.
+    const golem: Fit = { heads: [{ laser: PITMAN, modules: [SURGE, BRANDT] }], gadget: null };
+    const result = assess({ mass: 1_000, resistance: 90 }, golem);
+
+    expect(maxBreakableMass(fitState(golem, false).power, effectiveResistance(90, fitState(golem, false).resistanceFactor))).toBe(0);
+    expect(maxBreakableMass(fitState(golem, true).power, effectiveResistance(90, fitState(golem, true).resistanceFactor))).toBe(0);
+    expect(result.status).toBe('breakable-active');
+    expect(result.boosted.power).toBeCloseTo(5850);
+    expect(result.boosted.maxMass).toBeCloseTo(1444.22, 1);
+    expect(result.toActivate.map(use => use.module.key)).toEqual(['Surge']);
+    expect(result.toKeepOff.map(use => use.module.key)).toEqual(['Brandt']);
+  });
+
+  it('switches everything on when the rock is soft enough for the extra power to win', () => {
+    const golem: Fit = { heads: [{ laser: PITMAN, modules: [SURGE, BRANDT] }], gadget: null };
+    const result = assess({ mass: 25_000, resistance: 20 }, golem);
+
+    expect(result.status).toBe('breakable-active');
+    expect(result.boosted.power).toBeCloseTo(3900 * 1.5 * 1.35);
+    expect(result.toActivate.map(use => use.module.key)).toEqual(['Surge', 'Brandt']);
+    expect(result.toKeepOff).toEqual([]);
+  });
+
+  it('decides head by head which active modules to use', () => {
+    // Deux têtes avec Brandt : quand la résistance monte, il ne vaut plus la peine sur la petite tête, puis sur aucune.
+    const fit: Fit = { heads: [{ laser: HELIX_2, modules: [BRANDT, null, null] }, { laser: ARBOR_1, modules: [BRANDT] }], gadget: null };
+    const states = activeStates(fit);
+    const exhaustive = (resistance: number) => Math.max(...[[false, false], [true, false], [false, true], [true, true]].map(([big, small]) =>
+      maxBreakableMass(4930 * (big ? 1.35 : 1) + 2340 * (small ? 1.35 : 1),
+        effectiveResistance(resistance, 0.7 * 1.25 * (big ? 1.155 : 1) * (small ? 1.155 : 1)))));
+
+    for (const resistance of [0, 20, 40, 60, 70, 80, 85, 90, 95, 100]) {
+      expect(bestMass(resistance, states)).toBeCloseTo(exhaustive(resistance), 6);
+    }
+    expect(bestState(0, states).on).toHaveLength(2);
+    expect(bestState(50, states).on.map(use => use.headIndex)).toEqual([0]);
+    expect(bestState(90, states).on).toEqual([]);
+  });
+
+  it('keeps one state when no active module is fitted and ignores a module without effect on the fracture', () => {
+    expect(activeStates(prospector())).toEqual([{ ...fitState(prospector(), false), on: [] }]);
+    const torpid = module('Torpid', 1, true, { shatter_damage: 40 });
+    const result = assess({ mass: 20_000, resistance: 45 }, prospector([SURGE, torpid]));
+
+    expect(activeStates(prospector([SURGE, torpid]))).toHaveLength(1);
+    expect(result.toActivate.map(use => use.module.key)).toEqual(['Surge']);
+    expect(result.toKeepOff).toEqual([]);
+    expect(activeStates({ heads: [], gadget: null })).toEqual([{ power: 0, resistanceFactor: 1, instabilityFactor: 1, windowFactor: 1, on: [] }]);
   });
 
   it('refuses a rock the fit cannot charge, even at the limit', () => {
@@ -143,6 +196,8 @@ describe('assess', () => {
     expect(maxResistanceAt(15_000, state)).toBeCloseTo(((1 - (15_000 * 0.2) / 6093.75) / 0.7) * 100);
     expect(maxResistanceAt(1_000, state)).toBe(100);
     expect(maxResistanceAt(40_000, state)).toBeNull();
+    expect(maxResistanceAmong(15_000, [state, fitState(prospector([null, null]), false)])).toBeCloseTo(maxResistanceAt(15_000, state)!);
+    expect(maxResistanceAmong(40_000, [state])).toBeNull();
   });
 });
 
@@ -210,6 +265,9 @@ describe('fit drafts', () => {
     expect(fit.gadget).toBe(SABIR);
     expect(fitState(fit, false).power).toBe(2 * 2340 + 3 * 2900);
     expect(describeShips(draft)).toBe('2 × Prospector, MOLE');
+    expect(headLabels(draft)).toEqual(['Prospector n° 1', 'Prospector n° 2', 'MOLE, tête 1', 'MOLE, tête 2', 'MOLE, tête 3']);
+    expect(headLabels({ ships: [newShip('mole', CATALOG)!], gadget: null })).toEqual(['tête 1', 'tête 2', 'tête 3']);
+    expect(headLabels(defaultDraft(CATALOG))).toEqual(['']);
   });
 });
 
@@ -218,7 +276,7 @@ describe('fractureChart', () => {
   const boosted = fitState(prospector([RIEGER_C3, SURGE]), true);
 
   it('draws a straight limit from five times the power down to the highest resistance', () => {
-    const chart = fractureChart({ passive, boosted: passive, rock: null })!;
+    const chart = fractureChart({ passive, boosted: [passive], rock: null })!;
 
     expect(chart.boosted).toBeNull();
     expect(chart.passive!.topMass).toBeCloseTo(3900 * 1.25 * 5);
@@ -230,7 +288,7 @@ describe('fractureChart', () => {
   });
 
   it('adds the active-modules limit only when it differs', () => {
-    const chart = fractureChart({ passive, boosted, rock: { mass: 15_000, resistance: 45 } })!;
+    const chart = fractureChart({ passive, boosted: [boosted], rock: { mass: 15_000, resistance: 45 } })!;
 
     expect(chart.boosted!.topMass).toBeCloseTo(3900 * 1.25 * 1.5 * 5);
     expect(chart.massMax).toBe(40_000);
@@ -238,25 +296,39 @@ describe('fractureChart', () => {
   });
 
   it('stops the limit where a resistance-raising head saturates', () => {
-    const chart = fractureChart({ passive: fitState({ heads: [{ laser: ARBOR_1, modules: [null] }], gadget: null }, false), boosted, rock: null })!;
+    const chart = fractureChart({ passive: fitState({ heads: [{ laser: ARBOR_1, modules: [null] }], gadget: null }, false), boosted: [boosted], rock: null })!;
 
     expect(chart.passive!.endResistance).toBeCloseTo(80);
     expect(chart.passive!.line.endsWith('L800,400')).toBe(true);
   });
 
   it('keeps a heavy rock inside the frame and returns nothing without power', () => {
-    const chart = fractureChart({ passive, boosted: passive, rock: { mass: 90_000, resistance: 120 } })!;
+    const chart = fractureChart({ passive, boosted: [passive], rock: { mass: 90_000, resistance: 120 } })!;
 
     expect(chart.massMax).toBe(100_000);
     expect(chart.rock).toMatchObject({ x: 1000, clipped: false });
-    expect(fractureChart({ passive: fitState({ heads: [], gadget: null }, false), boosted: fitState({ heads: [], gadget: null }, true), rock: null })).toBeNull();
+    expect(fractureChart({ passive: fitState({ heads: [], gadget: null }, false), boosted: activeStates({ heads: [], gadget: null }), rock: null })).toBeNull();
   });
 
   it('reads both limits at a resistance', () => {
-    const limits = limitsAt(45, passive, boosted);
+    const limits = limitsAt(45, passive, [boosted]);
 
     expect(limits.passive).toBeCloseTo(maxBreakableMass(3900 * 1.25, 0.315));
     expect(limits.boosted).toBeCloseTo(maxBreakableMass(3900 * 1.25 * 1.5, 0.45 * 0.7 * 0.845));
+  });
+
+  it('follows the best combination of active modules, which changes with the resistance', () => {
+    const golem: Fit = { heads: [{ laser: PITMAN, modules: [SURGE, BRANDT] }], gadget: null };
+    const states = activeStates(golem);
+    const chart = fractureChart({ passive: fitState(golem, false), boosted: states, rock: null })!;
+
+    expect(states.map(state => state.on.map(use => use.module.key))).toEqual([['Surge', 'Brandt'], ['Surge']]);
+    // Tout allumé jusqu'à 59 %, Surge seul au-delà : la limite se brise entre 59 et 60 %.
+    expect(chart.boosted!.line.split(' ').map(point => point.split(',')[0])).toEqual(['M0', 'L590', 'L600', 'L946.75']);
+    expect(chart.boosted!.endResistance).toBeCloseTo(100 / (1.25 * 0.845));
+    expect(chart.passive!.endResistance).toBeCloseTo(80);
+    expect(limitsAt(20, fitState(golem, false), states).boosted).toBeCloseTo(5 * 3900 * 1.5 * 1.35 * (1 - 0.2 * 1.25 * 0.845 * 1.155));
+    expect(limitsAt(90, fitState(golem, false), states)).toEqual({ passive: 0, boosted: expect.closeTo(1444.22, 1) });
   });
 
   it('rounds the mass axis up to a readable value', () => {
@@ -285,5 +357,16 @@ describe('display helpers', () => {
     expect(moduleEffects(SURGE)).toBe('puissance +50 %, résistance −15,5 %, instabilité +10 %');
     expect(moduleEffects(module('Torpid', 1, true, { shatter_damage: 40 }))).toBe('');
     expect(modifierEffects(SABIR.modifiers)).toBe('résistance −50 %, instabilité +15 %, fenêtre +50 %');
+  });
+
+  it('names a head only when the same module stays off elsewhere', () => {
+    const use = (headIndex: number, item: FractureModule) => ({ headIndex, slotIndex: 0, module: item });
+    const labels = ['tête 1', 'tête 2', 'tête 3'];
+    const name = (item: FractureModule) => item.key;
+
+    expect(describeUses([use(0, SURGE), use(1, SURGE), use(0, BRANDT)], [use(2, BRANDT)], labels, name)).toEqual(['Surge', 'Brandt sur tête 1']);
+    expect(describeUses([use(2, BRANDT)], [use(0, BRANDT), use(0, SURGE)], labels, name)).toEqual(['Brandt sur tête 3']);
+    expect(describeUses([use(0, BRANDT)], [], [''], name)).toEqual(['Brandt']);
+    expect(describeUses([], [use(0, SURGE)], labels, name)).toEqual([]);
   });
 });

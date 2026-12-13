@@ -126,6 +126,26 @@ export function resolveFit(draft: FitDraft, catalog: FractureCatalog): Fit {
   return { heads, gadget: draft.gadget ? catalog.gadgets.find(gadget => gadget.key === draft.gadget) ?? null : null };
 }
 
+/**
+ * Nom de chaque tête du fit, dans l'ordre de `resolveFit` : « tête 2 » sur un MOLE seul,
+ * « Prospector n° 2 » ou « MOLE, tête 1 » quand plusieurs vaisseaux tirent. Vide s'il n'y a qu'une tête.
+ */
+export function headLabels(draft: FitDraft): string[] {
+  const total = draft.ships.reduce((count, ship) => count + ship.heads.length, 0);
+  const seen = new Map<string, number>();
+  return draft.ships.flatMap(ship => {
+    const rank = (seen.get(ship.preset) ?? 0) + 1;
+    seen.set(ship.preset, rank);
+    const twins = draft.ships.filter(other => other.preset === ship.preset).length > 1;
+    const name = `${presetById(ship.preset)?.label ?? ship.preset}${twins ? ` n° ${rank}` : ''}`;
+    return ship.heads.map((_, index) => {
+      if (total <= 1) return '';
+      const head = ship.heads.length > 1 ? `tête ${index + 1}` : '';
+      return draft.ships.length > 1 ? [name, head].filter(Boolean).join(', ') : head;
+    });
+  });
+}
+
 /** « 2 × Prospector, MOLE » : résumé d'un fit pour une liste. */
 export function describeShips(draft: FitDraft): string {
   const counts = new Map<string, number>();
