@@ -20,6 +20,8 @@ public class GoalDTO {
     private int target;
     private int current;
     private boolean pinned;
+    /** Détails dépliés par défaut sur le tableau de bord, pour l'objectif épinglé. */
+    private boolean dashboardExpanded;
     private boolean completed;
     private LocalDateTime createdAt;
     private Long parentId;

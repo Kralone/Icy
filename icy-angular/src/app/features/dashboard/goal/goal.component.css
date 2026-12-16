@@ -1,0 +1,48 @@
+/* Toute la carte déplie ou replie les détails. */
+.goal-card { cursor: pointer; }
+
+.goal-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  margin: -0.375rem -0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.5rem;
+  color: rgb(110 231 183);
+  font-weight: 600;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+.goal-card:hover .goal-toggle { color: #fff; }
+.goal-toggle:hover { background-color: rgb(255 255 255 / 0.06); }
+.goal-toggle:focus-visible { outline: 2px solid rgb(110 231 183); outline-offset: 2px; }
+
+/* Chevron tracé au centre de sa boîte : il pivote sur lui-même, sans décalage. */
+.goal-chevron {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-origin: center;
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.goal-chevron.open { transform: rotate(180deg); }
+
+/* Les détails s'ouvrent et se referment en hauteur, au même rythme que le chevron. */
+.goal-details { display: grid; grid-template-rows: 1fr; }
+.goal-details-body { min-height: 0; overflow: hidden; padding-top: 1rem; }
+.goal-details-enter { animation: goal-details-open 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.goal-details-leave { animation: goal-details-open 180ms ease-in reverse; }
+@keyframes goal-details-open {
+  from { grid-template-rows: 0fr; opacity: 0; }
+  to { grid-template-rows: 1fr; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal-chevron, .goal-toggle { transition: none; }
+  .goal-details-enter, .goal-details-leave { animation: none; }
+}

@@ -77,6 +77,41 @@ class GoalServiceTest {
     }
 
     @Test
+    void updateGoalStoresDashboardExpandedAndKeepsItWhenAbsent() {
+        GoalRepository goalRepository = Mockito.mock(GoalRepository.class);
+        GoalParticipationRepository participationRepository = Mockito.mock(GoalParticipationRepository.class);
+        GoalMemberRepository memberRepository = Mockito.mock(GoalMemberRepository.class);
+        UserRepository userRepository = Mockito.mock(UserRepository.class);
+        NotificationPushService notificationPushService = Mockito.mock(NotificationPushService.class);
+        GoalWebSocketService goalWebSocketService = Mockito.mock(GoalWebSocketService.class);
+
+        GoalService service = new GoalService(goalRepository, participationRepository, memberRepository, userRepository, notificationPushService, goalWebSocketService);
+
+        Goal goal = new Goal();
+        goal.setId(1L);
+        goal.setName("Objectif");
+        goal.setTarget(10);
+        goal.setPinned(true);
+        when(goalRepository.findById(1L)).thenReturn(Optional.of(goal));
+        when(goalRepository.findFirstByPinnedTrue()).thenReturn(Optional.of(goal));
+
+        CreateGoalDTO expanded = new CreateGoalDTO();
+        expanded.setDashboardExpanded(true);
+        service.updateGoal(1L, expanded);
+        assertThat(goal.isDashboardExpanded()).isTrue();
+        assertThat(service.getPinnedGoal().isDashboardExpanded()).isTrue();
+
+        // Un client qui n'envoie pas le réglage ne le remet pas à zéro.
+        service.updateGoal(1L, new CreateGoalDTO());
+        assertThat(goal.isDashboardExpanded()).isTrue();
+
+        CreateGoalDTO collapsed = new CreateGoalDTO();
+        collapsed.setDashboardExpanded(false);
+        service.updateGoal(1L, collapsed);
+        assertThat(goal.isDashboardExpanded()).isFalse();
+    }
+
+    @Test
     void incrementGoalStoresParticipationAndNotifiesCompletion() {
         GoalRepository goalRepository = Mockito.mock(GoalRepository.class);
         GoalParticipationRepository participationRepository = Mockito.mock(GoalParticipationRepository.class);

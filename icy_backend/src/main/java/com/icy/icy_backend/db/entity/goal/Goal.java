@@ -31,6 +31,10 @@ public class Goal {
 
     private boolean pinned;
 
+    /** Détails dépliés par défaut sur le tableau de bord ; ne sert que pour l'objectif épinglé. */
+    @Column(name = "dashboard_expanded", nullable = false)
+    private boolean dashboardExpanded;
+
     private boolean completed;
 
     private LocalDateTime createdAt;

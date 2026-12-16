@@ -16,7 +16,13 @@
             <label>Pôle<select [disabled]="busy" name="pole" [(ngModel)]="form.pole" data-testid="goal-pole"><option value="">Aucun pôle</option>@for (pole of poles; track pole.key) { <option [value]="pole.key">{{ pole.label }}</option> }</select></label>
           }
           <label>Membre associé<select [disabled]="busy" name="user" [(ngModel)]="form.userId"><option [ngValue]="null">Aucun</option>@for (user of users; track user.id) { <option [ngValue]="user.id">{{ user.username }}</option> }</select></label>
-          @if (editingGoal) { <label class="checkbox"><input [disabled]="busy" name="pinned" type="checkbox" [(ngModel)]="form.pinned" />Épingler sur le tableau de bord</label> }
+          @if (editingGoal) {
+            <fieldset class="pin-options">
+              <label class="checkbox"><input [disabled]="busy" name="pinned" type="checkbox" [(ngModel)]="form.pinned" />Épingler sur le tableau de bord</label>
+              <label class="checkbox pin-suboption" [class.inactive]="!form.pinned"><input [disabled]="busy || !form.pinned" name="dashboardExpanded" type="checkbox" [(ngModel)]="form.dashboardExpanded" />Détails dépliés par défaut</label>
+              <p class="form-hint">Un seul objectif est épinglé à la fois : il remplace l’actuel sur le tableau de bord. Chaque membre peut ensuite déplier ou replier les détails.</p>
+            </fieldset>
+          }
           @if (!isGoalFormValid) { <p class="form-hint">Indiquez un nom et des quantités entières valides. La cible doit être supérieure à zéro.</p> }
           <button class="primary submit" type="submit" [disabled]="busy || !isGoalFormValid || goalForm.invalid">{{ busy ? 'Enregistrement…' : editingGoal ? 'Enregistrer' : 'Créer l’objectif' }}</button>
         </form>

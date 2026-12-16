@@ -12,6 +12,8 @@ export interface Goal {
   target: number;
   current: number;
   pinned: boolean;
+  /** Détails dépliés par défaut sur le tableau de bord, pour l'objectif épinglé. Absent sur une API antérieure au réglage. */
+  dashboardExpanded?: boolean;
   completed: boolean;
   createdAt: string;
   parentId: number | null;

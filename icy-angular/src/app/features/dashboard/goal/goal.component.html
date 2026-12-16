@@ -26,7 +26,7 @@
   }
 
   @for (goal of goals; track trackByGoalId($index, goal)) {
-    <div class="glace-item p-4">
+    <div class="glace-item goal-card p-4" (click)="onCardClick($event, goal)">
       <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
         <h2 class="text-lg sm:text-xl font-semibold text-slate-50 min-w-0 break-words">{{ goal.name }}</h2>
         @if (goal.completed) { <span class="text-sm text-green-400 font-medium">✔ Terminé</span> }
@@ -46,20 +46,21 @@
         @if (goal.subGoals?.length) {
           <span class="text-slate-400">{{ doneSubGoals(goal) }} étape{{ doneSubGoals(goal) > 1 ? 's' : '' }} terminée{{ doneSubGoals(goal) > 1 ? 's' : '' }} sur {{ goal.subGoals!.length }}</span>
         } @else { <span></span> }
+        <!-- Le clic remonte à la carte, qui déplie ou replie : le bouton reste le contrôle clavier et lecteur d'écran. -->
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 text-emerald-300 hover:text-white transition"
+          class="goal-toggle"
           [attr.aria-expanded]="isOpen(goal)"
           [attr.aria-controls]="'pinned-goal-details-' + goal.id"
-          (click)="toggleDetails(goal)"
           >
-          <span aria-hidden="true" class="inline-block transition-transform" [class.rotate-90]="isOpen(goal)">▸</span>
           {{ isOpen(goal) ? 'Masquer les détails' : 'Afficher les détails' }}
+          <svg aria-hidden="true" viewBox="0 0 16 16" class="goal-chevron" [class.open]="isOpen(goal)"><path d="M3.5 6l4.5 4.5L12.5 6" /></svg>
         </button>
       </div>
 
       @if (isOpen(goal)) {
-        <div class="mt-4 space-y-4" [id]="'pinned-goal-details-' + goal.id">
+        <div class="goal-details" [id]="'pinned-goal-details-' + goal.id" animate.enter="goal-details-enter" animate.leave="goal-details-leave">
+        <div class="goal-details-body space-y-4">
           @if (goal.description) { <p class="text-sm text-gray-300 whitespace-pre-line">{{ goal.description }}</p> }
           <p class="text-xs text-gray-400">Créé le {{ goal.createdAt | date:'medium' }}</p>
           @if (goal.subGoals?.length) {
@@ -81,6 +82,7 @@
               }
             </div>
           }
+        </div>
         </div>
       }
     </div>
