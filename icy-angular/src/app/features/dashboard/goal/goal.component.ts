@@ -13,12 +13,16 @@ import { Subscription } from 'rxjs';
   imports: [CommonModule, RouterLink, LoadingOverlayComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './goal.component.html',
+  styleUrl: './goal.component.css',
 })
 export class GoalComponent implements OnInit, OnDestroy {
   goals: Goal[] = [];
   isLoading = true;
-  /** Objectifs dont le membre a déplié les détails ; replié par défaut, l'état survit aux mises à jour en direct. */
-  private readonly openGoalIds = new Set<number>();
+  /**
+   * Choix du membre pendant sa visite (déplié ou replié), par objectif. Sans choix, le réglage de l'admin
+   * (`dashboardExpanded`) décide ; le choix du membre survit aux mises à jour en direct.
+   */
+  private readonly openOverrides = new Map<number, boolean>();
   animatedProgressById: Record<number, number> = {};
   private goalUpdatesSubscription?: Subscription;
 
@@ -116,11 +120,27 @@ export class GoalComponent implements OnInit, OnDestroy {
   }
 
   isOpen(goal: Goal): boolean {
-    return this.openGoalIds.has(goal.id);
+    return this.openOverrides.get(goal.id) ?? !!goal.dashboardExpanded;
   }
 
   toggleDetails(goal: Goal): void {
-    if (!this.openGoalIds.delete(goal.id)) this.openGoalIds.add(goal.id);
+    this.openOverrides.set(goal.id, !this.isOpen(goal));
+  }
+
+  /**
+   * Un clic n'importe où sur la carte déplie ou replie. Un lien garde son action, et le clic qui termine
+   * une sélection de texte à la souris ne replie pas la carte.
+   */
+  onCardClick(event: MouseEvent, goal: Goal): void {
+    const target = event.target as Element | null;
+    const card = event.currentTarget as Element | null;
+    if (!target?.closest('.goal-toggle')) {
+      if (target?.closest('a, input, select, textarea, button')) return;
+      // Le second clic d'un double-clic sélectionne un mot : il doit rouvrir ce que le premier a replié.
+      const selection = event.detail > 1 ? null : globalThis.getSelection?.();
+      if (selection && !selection.isCollapsed && card?.contains(selection.anchorNode)) return;
+    }
+    this.toggleDetails(goal);
   }
 
   getTotalProgress(goal: Goal): { current: number; target: number } {

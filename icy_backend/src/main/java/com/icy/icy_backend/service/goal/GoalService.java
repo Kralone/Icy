@@ -175,6 +175,11 @@ public class GoalService {
             goal.setPinned(wantsPinned);
         }
 
+        // ----- détails dépliés par défaut sur le tableau de bord ; absent, inchangé -----
+        if (dto.getDashboardExpanded() != null) {
+            goal.setDashboardExpanded(dto.getDashboardExpanded());
+        }
+
         // ----- completed recalculé -----
         goal.setCompleted(goal.getCurrent() >= goal.getTarget());
 
@@ -273,6 +278,7 @@ public class GoalService {
                 .target(goal.getTarget())
                 .current(goal.getCurrent())
                 .pinned(goal.isPinned())
+                .dashboardExpanded(goal.isDashboardExpanded())
                 .completed(goal.isCompleted())
                 .createdAt(goal.getCreatedAt())
                 .parentId(goal.getParent() != null ? goal.getParent().getId() : null)

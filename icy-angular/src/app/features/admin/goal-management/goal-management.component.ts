@@ -75,6 +75,8 @@ export class GoalManagementComponent implements OnInit {
     current: 0,
     parentId: null as number | null,
     pinned: false,
+    /** Détails dépliés par défaut sur le tableau de bord ; n'a d'effet que sur l'objectif épinglé. */
+    dashboardExpanded: false,
     userId: null as string | null,
     /** Pôle d'un objectif principal ; vide sans pôle. */
     pole: '',
@@ -276,7 +278,7 @@ export class GoalManagementComponent implements OnInit {
       name,
       description: (this.form.description ?? '').trim(),
       target: Number(this.form.target),
-      ...(this.editingGoal ? {current: Number(this.form.current), pinned: !!this.form.pinned} : {}),
+      ...(this.editingGoal ? {current: Number(this.form.current), pinned: !!this.form.pinned, dashboardExpanded: !!this.form.pinned && !!this.form.dashboardExpanded} : {}),
       parentId: this.form.parentId,
       userId: this.form.userId,
       // Seul un objectif principal porte un pôle ; vide, il est détaché.
@@ -316,6 +318,7 @@ export class GoalManagementComponent implements OnInit {
       current: (goal as any).current ?? 0,
       parentId: goal.parentId ?? null,
       pinned: !!(goal as any).pinned,
+      dashboardExpanded: !!goal.dashboardExpanded,
       userId: (goal as any).userId ?? null,
       pole: goal.pole ?? '',
     };
@@ -425,6 +428,7 @@ export class GoalManagementComponent implements OnInit {
       current: 0,
       parentId: null,
       pinned: false,
+      dashboardExpanded: false,
       userId: null,
       pole: '',
     };

@@ -17,6 +17,9 @@ public class CreateGoalDTO {
     /** Utilisé par l'admin pour update (création forcée à false côté service) */
     private Boolean pinned;
 
+    /** Détails dépliés par défaut sur le tableau de bord, pour l'objectif épinglé. En modification : absent, inchangé. */
+    private Boolean dashboardExpanded;
+
     /** null => root */
     private Long parentId;
 

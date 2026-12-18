@@ -11,9 +11,9 @@ const goal = (id: number, parentId: number | null = null, subGoals: Goal[] = [])
 describe('GoalManagementComponent', () => {
   let component: GoalManagementComponent;
   let fixture: ComponentFixture<GoalManagementComponent>;
-  let service: {getAllGoals: ReturnType<typeof vi.fn>; getAllTemplates: ReturnType<typeof vi.fn>; addGoal: ReturnType<typeof vi.fn>; updateTemplate: ReturnType<typeof vi.fn>; applyTemplate: ReturnType<typeof vi.fn>};
+  let service: {getAllGoals: ReturnType<typeof vi.fn>; getAllTemplates: ReturnType<typeof vi.fn>; addGoal: ReturnType<typeof vi.fn>; updateGoal: ReturnType<typeof vi.fn>; updateTemplate: ReturnType<typeof vi.fn>; applyTemplate: ReturnType<typeof vi.fn>};
   beforeEach(async () => {
-    service = {getAllGoals: vi.fn(() => of([])), getAllTemplates: vi.fn(() => of([])), addGoal: vi.fn(() => of(undefined)), updateTemplate: vi.fn(() => of(undefined)), applyTemplate: vi.fn(() => of(undefined))};
+    service = {getAllGoals: vi.fn(() => of([])), getAllTemplates: vi.fn(() => of([])), addGoal: vi.fn(() => of(undefined)), updateGoal: vi.fn(() => of(undefined)), updateTemplate: vi.fn(() => of(undefined)), applyTemplate: vi.fn(() => of(undefined))};
     await TestBed.configureTestingModule({imports: [GoalManagementComponent], providers: [{provide: GoalService, useValue: service}, {provide: UserService, useValue: {getAllUsers: () => of({data: []})}}]}).compileComponents();
     fixture = TestBed.createComponent(GoalManagementComponent);
     component = fixture.componentInstance;
@@ -111,5 +111,25 @@ describe('GoalManagementComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[name="current"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('[name="pinned"]')).not.toBeNull();
+  });
+
+  it('only enables and sends the unfolded dashboard details for a pinned goal', async () => {
+    component.editGoal({...goal(1), pinned: false, dashboardExpanded: true});
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const expandedBox = () => fixture.nativeElement.querySelector('[name="dashboardExpanded"]') as HTMLInputElement;
+    expect(expandedBox().disabled).toBe(true);
+    component.createOrUpdateGoal();
+    expect(service.updateGoal.mock.calls[0][1]).toMatchObject({pinned: false, dashboardExpanded: false});
+
+    component.editGoal({...goal(1), pinned: true, dashboardExpanded: true});
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(expandedBox().disabled).toBe(false);
+    expect(expandedBox().checked).toBe(true);
+    component.createOrUpdateGoal();
+    expect(service.updateGoal.mock.calls[1][1]).toMatchObject({pinned: true, dashboardExpanded: true});
   });
 });
