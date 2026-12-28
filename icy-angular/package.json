@@ -10,6 +10,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:ci": "ng test --watch=false",
+    "nginx:routes": "node generate-nginx-routes.js",
+    "test:nginx-routes": "node --test generate-nginx-routes.test.js",
     "start-lan": "ng serve --host 0.0.0.0",
     "serve:ssr:icy-angular": "node dist/icy-angular/server/server.mjs"
   },

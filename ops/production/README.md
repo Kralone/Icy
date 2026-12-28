@@ -282,6 +282,47 @@ Cette procédure n'a jamais été exécutée en production. La restauration de c
 est rejouée en instance isolée à chaque sauvegarde (`ops/backups/verify-postgres-isolated.sh`)
 et l'échange par renommage a été répété sur la base de développement le 13 octobre 2026.
 
+## Liste des pages servies par nginx
+
+nginx répond 404 à toute adresse qui n'est pas une page de l'application. Cette liste n'est
+plus écrite dans `default.prod.conf` : `icy-angular/generate-nginx-routes.js` la tire des routes
+Angular (`src/app/app.routes.ts`) au build de l'image du frontend, qui l'embarque dans
+`/etc/nginx/iceforge-spa-routes.map`. `default.prod.conf` l'inclut. Ajouter une page ne demande
+donc ni de modifier ni de redéposer un fichier nginx : livrer l'image suffit.
+
+`default.prod.conf` et l'image vont désormais ensemble : nginx ne démarre pas avec ce fichier
+et une image antérieure à la liste embarquée. `verify.sh config`, lancé par le précontrôle,
+refuse cette combinaison pour l'image à livrer et pour l'image en service, vers laquelle un
+déploiement en échec revient.
+
+### Première livraison de la liste embarquée (une seule fois)
+
+1. Livrer la release **sans déposer** le nouveau `default.prod.conf`. La nouvelle image
+   fonctionne avec l'ancien fichier ; le précontrôle affiche un `NOTICE` qui le rappelle.
+2. Une fois le frontend en service sur la nouvelle image, garder l'ancien fichier, déposer le
+   nouveau depuis la révision livrée, le valider dans un conteneur jetable, puis redémarrer :
+
+```bash
+cd /root/iceforge/ops/frontend-rollout
+cp -p default.prod.conf default.prod.conf.avant-liste-embarquee
+# Déposer ici le default.prod.conf de la révision livrée, puis :
+FRONTEND_IMAGE=iceforge/frontend:<sha-git> ./verify.sh config
+docker run --rm --network none --user 0:0 --tmpfs /tmp \
+  -v "$PWD/nginx.prod.conf:/etc/nginx/nginx.conf:ro" \
+  -v "$PWD/default.prod.conf:/etc/nginx/conf.d/default.conf:ro" \
+  -v /etc/letsencrypt:/etc/letsencrypt:ro \
+  iceforge/frontend:<sha-git> nginx -t
+docker restart iceforge_frontend
+FRONTEND_IMAGE=iceforge/frontend:<sha-git> ./verify.sh runtime
+curl -s -o /dev/null -w '%{http_code}\n' https://iceforge.fr/icy/admin/members/activite
+```
+
+Le dernier contrôle attend `200` : cette page manquait à l'ancienne liste écrite à la main.
+Si `nginx -t` échoue, ne pas redémarrer : remettre la copie et analyser.
+
+Revenir à une image antérieure à la liste embarquée impose de remettre d'abord
+`default.prod.conf.avant-liste-embarquee` ; `verify.sh config` le rappelle.
+
 ## Après déploiement : resynchronisation Wikelo
 
 V39 vide les offres de vaisseaux Wikelo : 35 offres publiées et 36 enregistrements bruts en

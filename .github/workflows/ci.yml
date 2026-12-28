@@ -54,6 +54,11 @@ jobs:
       - name: Run frontend tests
         working-directory: icy-angular
         run: npm run test:ci
+      - name: Check the Nginx page list generated from Angular routes
+        working-directory: icy-angular
+        run: |
+          npm run test:nginx-routes
+          npm run nginx:routes
 
   bot:
     name: Bot — Python 3.14
@@ -143,6 +148,12 @@ jobs:
           -f docker-compose.validation.yml
           exec -T frontend wget -qO-
           http://127.0.0.1:8080/api/front/members
+      - name: Verify every Angular page through Nginx
+        run: >-
+          docker compose -p iceforge-ci
+          -f docker-compose.yml
+          -f docker-compose.validation.yml
+          exec -T frontend sh -s < ops/testing/verify-frontend-routes.sh
       - name: Verify frontend runs without root
         run: >-
           test "$(docker compose -p iceforge-ci
