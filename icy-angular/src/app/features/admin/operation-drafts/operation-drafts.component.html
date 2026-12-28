@@ -18,7 +18,7 @@
     <summary><h2>Brouillons</h2>@if (!loading() && !error()) { <span class="fold__count">{{ drafts().length }}</span> }</summary>
     @if (error()) { <div class="feedback error" role="alert">{{ error() }} <button type="button" (click)="load()">Réessayer</button></div> }
     @if (loading()) { <div class="empty" role="status">Chargement des brouillons…</div> }
-    @if (!loading() && !error() && !drafts().length) { <div class="empty">Aucun brouillon en cours. Une opération créée reste ici jusqu’à sa publication.</div> }
+    @if (!loading() && !error() && !drafts().length) { <div class="empty">Aucun brouillon en cours.</div> }
     <ul class="draft-grid">
       @for (draft of drafts(); track draft.id) { <ng-container *ngTemplateOutlet="card; context: { $implicit: draft, kind: 'draft' }" /> }
     </ul>
@@ -38,7 +38,6 @@
       <div class="presets-entry">
         <div>
           <h2 id="operations-presets-title">Presets d’équipage</h2>
-          <p>Postes, places et attribution par vaisseau. Un équipage qui suit un preset reçoit ses modifications.</p>
         </div>
         <a routerLink="/icy/admin/crew-presets" class="secondary">Gérer les presets</a>
       </div>

@@ -19,7 +19,6 @@
           @if (mine.positions.length) { <div><dt>Poste</dt><dd [class.mine__none]="!myPosition()">{{ myPosition()?.label || 'Sans poste' }}</dd></div> }
         }
       </dl>
-      @if (crew()?.positions?.length && crew()!.positionMode === 'MANAGED') { <p class="mine__muted">Poste défini par les responsables de l’équipage.</p> }
     } @else if (!request()) {
       <p class="mine__group mine__group--none">Aucune affectation</p>
       @if (locked()) {

@@ -37,10 +37,8 @@
         <div class="nm-field">
           <label for="news-image-url">Image <span class="nm-optional">facultative</span></label>
           <input id="news-image-url" class="nm-input" [(ngModel)]="newsForm.imageUrl" name="imageUrl" type="url" inputmode="url" autocomplete="off"
-            placeholder="https://media.robertsspaceindustries.com/…" [attr.aria-invalid]="!!imageUrlError" aria-describedby="news-image-msg" />
-          <p id="news-image-msg" class="nm-msg" [class.nm-msg--error]="imageUrlError">
-            {{ imageUrlError || 'Vide : l’image du type est utilisée.' }}
-          </p>
+            placeholder="https://media.robertsspaceindustries.com/…" [attr.aria-invalid]="!!imageUrlError" [attr.aria-describedby]="imageUrlError ? 'news-image-msg' : null" />
+          @if (imageUrlError) { <p id="news-image-msg" class="nm-msg nm-msg--error">{{ imageUrlError }}</p> }
         </div>
       </div>
 
@@ -161,13 +159,12 @@
                 placeholder="Annonce, Patch, CIG Watch…" [attr.aria-invalid]="typeSubmitted && !!typeNameError" />
               @if (typeSubmitted && typeNameError) { <p class="nm-msg nm-msg--error">{{ typeNameError }}</p> }
             </div>
-            <app-color-field label="Couleur" hint="Fond du badge, sous un texte sombre." [value]="typeForm.color"
+            <app-color-field label="Couleur" [value]="typeForm.color"
               (valueChange)="typeForm.color = $event" [presets]="typePresets" fallback="#38bdf8" />
             <div class="nm-field">
               <label for="news-type-image">Image par défaut <span class="nm-optional">facultative</span></label>
               <input id="news-type-image" class="nm-input" [(ngModel)]="typeForm.imageUrl" name="typeImage" inputmode="url" autocomplete="off"
                 placeholder="https://… ou /img/…" />
-              <p class="nm-msg">Pour les actualités de ce type sans image.</p>
             </div>
             <div class="nm-type-sample" [style.--accent]="typePreviewColor" aria-hidden="true">
               @if (typeForm.imageUrl.trim()) { <img [src]="typeForm.imageUrl.trim()" alt="" (error)="$any($event.target).style.display = 'none'" (load)="$any($event.target).style.display = ''" /> }

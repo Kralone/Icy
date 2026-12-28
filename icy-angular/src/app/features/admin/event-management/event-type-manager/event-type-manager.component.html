@@ -35,7 +35,6 @@
             <svg viewBox="0 0 20 20" aria-hidden="true" [class.etm-rot]="archivedOpen()"><path d="m7 5 5 5-5 5" /></svg>
             Archivés ({{ archivedTypes().length }})
           </button>
-          <p class="etm-archived-note">Plus proposés à la création. Les activités qui les utilisent les affichent toujours.</p>
           @if (archivedOpen()) {
             <ul class="etm-grid" data-testid="event-type-archived">
               @for (type of archivedTypes(); track type.name) {
@@ -80,9 +79,9 @@
       </div>
 
       <div class="etm-colors">
-        <app-color-field label="Couleur d’accent" hint="Fond de la carte et de l’étiquette."
+        <app-color-field label="Couleur d’accent"
           [value]="form().backgroundColor" (valueChange)="update('backgroundColor', $event)" [presets]="accentPresets" fallback="#27647c" />
-        <app-color-field label="Couleur de l’étiquette" hint="Texte du nom du type, posé sur la couleur d’accent."
+        <app-color-field label="Couleur de l’étiquette"
           [value]="form().textColor" (valueChange)="update('textColor', $event)" [presets]="labelPresets" fallback="#e3f4fb" />
       </div>
 
@@ -101,10 +100,8 @@
       <div class="etm-field">
         <label for="event-type-image">Image <span class="etm-optional">facultative</span></label>
         <input id="event-type-image" class="etm-input" [value]="form().imageUrl" (input)="update('imageUrl', inputValue($event))"
-          inputmode="url" autocomplete="off" placeholder="https://… ou /img/…" [attr.aria-invalid]="!!imageError()" aria-describedby="event-type-image-msg" />
-        <p id="event-type-image-msg" class="etm-msg" [class.etm-msg--error]="imageError()">
-          {{ imageError() || 'Affichée à droite des cartes de l’agenda.' }}
-        </p>
+          inputmode="url" autocomplete="off" placeholder="https://… ou /img/…" [attr.aria-invalid]="!!imageError()" [attr.aria-describedby]="imageError() ? 'event-type-image-msg' : null" />
+        @if (imageError()) { <p id="event-type-image-msg" class="etm-msg etm-msg--error">{{ imageError() }}</p> }
       </div>
 
       @if (formError()) { <p class="etm-alert" role="alert">{{ formError() }}</p> }

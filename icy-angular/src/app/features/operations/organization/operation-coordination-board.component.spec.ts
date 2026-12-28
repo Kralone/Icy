@@ -42,7 +42,6 @@ describe('OperationCoordinationBoardComponent', () => {
     const request: HTMLElement = fixture.nativeElement.querySelector('.request');
     expect(request.textContent).toContain('Transfert de Escadrille vers Polaris');
     expect(request.textContent).toContain('1 / 1 · complet');
-    expect(request.textContent).toContain('Garde sa place actuelle');
     const decisions: Array<{ requestId: string; approve: boolean }> = [];
     fixture.componentInstance.decide.subscribe(value => decisions.push(value));
     (request.querySelector('.accept') as HTMLButtonElement).click();

@@ -101,6 +101,8 @@ export class CraftComponent implements OnInit {
   readonly failedImages = signal<ReadonlySet<string>>(new Set());
 
   readonly blueprints = computed(() => this.catalog()?.blueprints ?? []);
+  /** Vrai quand les plans sont affichés : la liste de fabrication occupe alors la colonne de droite. */
+  readonly ready = computed(() => !this.loading() && !this.error() && this.blueprints().length > 0);
   readonly materials = computed(() =>
     [...(this.catalog()?.materials ?? [])].sort((left, right) => left.name.localeCompare(right.name)));
   readonly filtered = computed(() => filterBlueprints(this.blueprints(), {
@@ -236,7 +238,7 @@ export class CraftComponent implements OnInit {
       if (view === 'plans') return window.scrollTo(0, this.plansScroll);
       // La liste commence juste sous le sélecteur « Plans | Ma liste », qui reste collé en haut de l'écran.
       const bar = this.host.nativeElement.querySelector<HTMLElement>('.view-switch');
-      const layout = this.host.nativeElement.querySelector<HTMLElement>('.craft-layout');
+      const layout = this.host.nativeElement.querySelector<HTMLElement>('.list-column');
       if (!bar || !layout) return;
       const stuckAt = parseFloat(getComputedStyle(bar).top) || 0;
       const gap = parseFloat(getComputedStyle(bar).marginBottom) || 0;
@@ -336,8 +338,8 @@ export class CraftComponent implements OnInit {
   private plansScroll = 0;
 
   /**
-   * La colonne de la liste défile dans sa propre hauteur, avec le total et les actions collés en bas. Cette hauteur
-   * dépend de l'endroit où la colonne commence à l'écran : sous la recherche en haut de page, collée en haut ensuite.
+   * La colonne de la liste occupe toute la hauteur de l'écran, avec le total et les actions en bas. Cette hauteur
+   * dépend de l'endroit où la colonne commence à l'écran : sous le bandeau en haut de page, collée en haut ensuite.
    */
   private followListColumn(): void {
     if (!this.isBrowser) return;
@@ -357,7 +359,12 @@ export class CraftComponent implements OnInit {
 
   private fitListColumn(): void {
     const column = this.host.nativeElement.querySelector<HTMLElement>('.list-column');
-    if (column) column.style.setProperty('--list-top', `${Math.max(0, Math.round(column.getBoundingClientRect().top))}px`);
+    if (!column) return;
+    const box = column.getBoundingClientRect();
+    // Jamais plus haut que sa position collée : sinon la colonne grandirait à mesure qu'elle sort de l'écran.
+    const zoom = column.offsetWidth ? box.width / column.offsetWidth : 1;
+    const stuckAt = (parseFloat(getComputedStyle(column).top) || 0) * zoom;
+    column.style.setProperty('--list-top', `${Math.round(Math.max(stuckAt, box.top))}px`);
   }
 
   private urlTimer: ReturnType<typeof setTimeout> | undefined;

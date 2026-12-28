@@ -20,15 +20,12 @@
         </div>
       } @else { <span class="mode__read">{{ modeLabels[crew().positionMode] }}</span> }
     </div>
-    <p class="hint">{{ modeHints[crew().positionMode] }}</p>
     @if (crew().presetId) {
-      <p class="preset-link"><strong>Suit le preset « {{ crew().presetName || 'archivé' }} »</strong> : ses modifications s’appliquent ici. Retoucher un poste à la main détache l’équipage.</p>
-    } @else if (presets().length && !locked()) {
-      <p class="preset-link preset-link--off">Cet équipage ne suit aucun preset : modifier un preset ne le change pas.</p>
+      <p class="preset-link"><strong>Suit le preset « {{ crew().presetName || 'archivé' }} »</strong></p>
     }
 
     @if (!crew().positions.length && editing() !== 'new') {
-      <p class="empty">Équipage libre : aucun poste n’est défini. Les membres rejoignent l’équipage sans fonction attitrée.</p>
+      <p class="empty">Équipage libre</p>
     }
 
     <ul class="positions">
@@ -77,7 +74,7 @@
   <section class="block" aria-labelledby="crew-members-title">
     <div class="block__head"><h4 id="crew-members-title">Membres de l’équipage</h4></div>
     @if (!crew().members.length) {
-      <p class="empty">Personne n’est encore affecté à cet équipage. Les membres présents le rejoignent depuis la fiche, ou se placent dans « Coordination ».</p>
+      <p class="empty">Personne n’est encore affecté à cet équipage.</p>
     } @else {
       @if (unplaced().length && crew().positions.length) { <p class="unplaced">{{ unplaced().length }} membre{{ unplaced().length > 1 ? 's' : '' }} sans poste : {{ unplacedNames() }}.</p> }
       <app-operation-crew-members [crew]="crew()" [editable]="!locked()" [busy]="busy()" (assign)="assign($event)" />
@@ -89,7 +86,7 @@
   <form class="pform" (ngSubmit)="savePosition()">
     <strong class="pform__title">{{ title }}</strong>
     <label>Nom du poste<input name="positionLabel" [ngModel]="draft().label" (ngModelChange)="patch({ label: $event })" maxlength="80" required placeholder="Pilote, Artilleur, Ingénieur"></label>
-    <label>Places<input name="positionCapacity" type="number" min="1" max="1000" step="1" [ngModel]="draft().capacity" (ngModelChange)="setDraftCapacity($event)" placeholder="Sans limite"><small>Vide : seule la capacité de l’équipage limite ce poste.</small></label>
+    <label>Places<input name="positionCapacity" type="number" min="1" max="1000" step="1" [ngModel]="draft().capacity" (ngModelChange)="setDraftCapacity($event)" placeholder="Sans limite"></label>
     <div class="pform__icons" role="radiogroup" aria-label="Pictogramme du poste">
       <button type="button" role="radio" [attr.aria-checked]="draft().icon === null" (click)="patch({ icon: null })" aria-label="Sans pictogramme particulier"><app-operation-icon name="assignment" /></button>
       @for (icon of icons; track icon.key) {

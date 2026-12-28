@@ -7,7 +7,6 @@
 .facts div { padding: 0.85rem 0.4rem; border-bottom: 1px solid rgb(255 255 255 / 0.05); }
 .facts dt { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(148 163 184); }
 .facts dd { margin-top: 0.25rem; color: rgb(226 232 240); font-size: 0.92rem; }
-.rule { margin-top: -0.75rem; line-height: 1.5; }
 .block { --tone: 125 211 252; display: grid; gap: 0.75rem; }
 .block > p { line-height: 1.5; margin-top: -0.25rem; }
 .segmented { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; justify-self: start; padding: 0.25rem; border-radius: 9999px; border: 1px solid rgb(255 255 255 / 0.1); background: #0b1324; }

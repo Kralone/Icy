@@ -74,7 +74,6 @@
                 <span class="hangar__icon" aria-hidden="true"><app-operation-icon name="ship" /></span>
                 <div>
                   <h3>Mon hangar @if (hangar.length) { <span class="hangar__count">{{ hangar.length }} vaisseau{{ hangar.length > 1 ? 'x' : '' }}</span> }</h3>
-                  @if (hangar.length) { <p>Choisissez un vaisseau à proposer pour cette opération.</p> }
                 </div>
               </header>
               @if (hangar.length) {
@@ -97,7 +96,6 @@
                     <label>Besoin couvert (facultatif)<select [(ngModel)]="selectedShipRequirementId"><option [ngValue]="null">Aucun besoin précis</option>@for (need of compatibleNeeds(fleetNeeds); track need.id) { <option [ngValue]="need.id">{{ need.shipModelName || 'Tout modèle' }} · manque {{ need.missing }}</option> }</select></label>
                     <label>Groupe (facultatif)<select [(ngModel)]="selectedShipGroupId"><option [ngValue]="null">Toute l’opération</option>@for (group of leafGroups(fleetGroups); track group.id) { <option [ngValue]="group.id">{{ group.name }}</option> }</select></label>
                     <button type="button" class="primary" [disabled]="fleetBusy" (click)="proposeShip(operation.id)">Proposer ce vaisseau</button>
-                    <small>Proposer un vaisseau ne vous affecte à aucun groupe.</small>
                   </div>
                 }
               } @else if (hangarError) {

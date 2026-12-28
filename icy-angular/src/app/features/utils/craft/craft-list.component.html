@@ -1,56 +1,69 @@
 <aside class="list" aria-label="Liste de fabrication">
   <header class="list-heading">
     <h2><app-craft-icon key="clipboard" />Liste de fabrication</h2>
-    @if (lines().length) { <span>{{ objectCount() }} {{ objectCount() > 1 ? 'objets' : 'objet' }}</span> }
   </header>
 
   @if (!lines().length) {
-    <p class="empty">Ajoutez des plans pour obtenir le total des matériaux à réunir.</p>
+    <p class="empty">Aucun plan ajouté</p>
   } @else {
-    <ul class="objects">
-      @for (line of lines(); track line.blueprint.id) {
-        <li>
-          <span class="object-name">{{ line.blueprint.name }}<small>{{ line.blueprint.typeLabel }}</small></span>
-          <span class="stepper">
-            <button type="button" (click)="change(line, -1)" [attr.aria-label]="'Retirer un exemplaire de ' + line.blueprint.name">−</button>
-            <b aria-live="polite">{{ line.count }}</b>
-            <button type="button" (click)="change(line, 1)" [attr.aria-label]="'Ajouter un exemplaire de ' + line.blueprint.name">+</button>
-          </span>
-        </li>
-      }
-    </ul>
-
-    <section class="materials">
-      <h3>Matériaux à réunir</h3>
-      <ul>
-        @for (row of materials(); track row.material.id) {
+    <div class="modes" role="group" aria-label="Contenu de la liste">
+      <button type="button" [class.active]="mode() === 'crafts'" [attr.aria-pressed]="mode() === 'crafts'" (click)="mode.set('crafts')">Crafts <span>{{ objectCount() }}</span></button>
+      <button type="button" [class.active]="mode() === 'materials'" [attr.aria-pressed]="mode() === 'materials'" (click)="mode.set('materials')">Matériaux <span>{{ materials().length }}</span></button>
+    </div>
+    <div class="list-body">
+      @if (mode() === 'crafts') {
+      <ul class="crafts">
+        @for (craft of crafts(); track craft.line.blueprint.id) {
           <li>
-            <div class="material-line">
-              <span class="material-name">
-                @if (row.material.kind === 'resource') { <app-catalog-icon key="ore" /> } @else { <app-craft-icon key="leaf" /> }
-                {{ row.material.name }}
+            <div class="craft-head">
+              <span class="object-name">{{ craft.line.blueprint.name }}<small>{{ craft.line.blueprint.typeLabel }}</small></span>
+              <span class="stepper">
+                <button type="button" (click)="change(craft.line, -1)" [attr.aria-label]="'Retirer un exemplaire de ' + craft.line.blueprint.name">−</button>
+                <b aria-live="polite">{{ craft.line.count }}</b>
+                <button type="button" (click)="change(craft.line, 1)" [attr.aria-label]="'Ajouter un exemplaire de ' + craft.line.blueprint.name">+</button>
               </span>
-              <b class="material-amount">{{ row.amount }}</b>
             </div>
-            @if (row.incomplete && (row.scu > 0 || row.quantity > 0)) { <p class="material-note material-note--quality"><app-craft-icon key="warning" />Total incomplet : une pièce n’a pas de quantité dans les données du jeu.</p> }
-            @if (row.minQuality > 1) { <p class="material-note material-note--quality"><app-craft-icon key="warning" />Qualité minimale : {{ row.minQuality }}</p> }
-            @if (row.material.kind === 'resource') {
-              @if (locations() === null) { <p class="material-note">Zones de minage en cours de chargement…</p> }
-              @else if (row.places.length) {
-                <ul class="places">
-                  @for (place of row.places; track $index) {
-                    <li><app-craft-icon key="pin" /><span>{{ place.label }}@if (place.system) { <small>{{ place.system }}</small> }</span>@if (place.probability !== null) { <b>{{ percent(place.probability) }}</b> }</li>
-                  }
-                </ul>
-                @if (row.morePlaces) { <p class="material-note">et {{ row.morePlaces }} {{ row.morePlaces > 1 ? 'autres lieux' : 'autre lieu' }}</p> }
-              } @else { <p class="material-note">Aucune zone de minage connue.</p> }
-            } @else { <p class="material-note">Objet à récolter ou à récupérer, lieu non renseigné dans les données.</p> }
+            <p class="craft-materials">
+              @for (material of craft.materials; track material.name) { <span class="chip"><b>{{ material.amount }}</b> {{ material.name }}@if (material.partial) { <i>total incomplet</i> }@if (material.minQuality > 1) { <i>qualité {{ material.minQuality }} min.</i> }</span> }
+            </p>
+            <p class="craft-facts">
+              <span><app-craft-icon key="clock" />{{ craft.duration }}</span>
+              <span class="craft-source" [attr.data-source]="craft.line.blueprint.sourceKind"><app-craft-icon [key]="craft.sourceIcon" /><span>@for (part of craft.source; track $index) { @if (part.variable) { <i>{{ part.text }}</i> } @else { <span>{{ part.text }}</span> } }</span>@if (craft.moreSources) { <small>+{{ craft.moreSources }}</small> }</span>
+            </p>
           </li>
         }
       </ul>
-      @if (hasChoice()) { <p class="footnote">Pour un plan à pièces au choix, les pièces cochées dans sa fiche sont comptées.</p> }
-      <p class="footnote">Le pourcentage est la chance d’apparition du minerai sur le lieu, lue dans les fichiers du jeu. <a [routerLink]="[miningLink()]">Voir les zones de minage</a></p>
-    </section>
+      } @else {
+      <section class="materials">
+        <ul>
+          @for (row of materials(); track row.material.id) {
+            @let open = openMaterials().has(row.material.id);
+            <li>
+              @if (row.placeCount) {
+                <button type="button" class="material-line" [attr.aria-expanded]="open" (click)="toggleMaterial(row.material.id)">
+                  <ng-container *ngTemplateOutlet="line; context: { $implicit: row }" />
+                  <span class="place-count" [class.place-count--open]="open"><app-craft-icon key="pin" />{{ row.placeCount }}<app-craft-icon key="chevron" /></span>
+                </button>
+              } @else {
+                <div class="material-line"><ng-container *ngTemplateOutlet="line; context: { $implicit: row }" /></div>
+              }
+              @if (row.incomplete && (row.scu > 0 || row.quantity > 0)) { <p class="material-note material-note--quality"><app-craft-icon key="warning" />Total incomplet</p> }
+              @if (row.minQuality > 1) { <p class="material-note material-note--quality"><app-craft-icon key="warning" />Qualité minimale : {{ row.minQuality }}</p> }
+              @if (open) {
+                <ul class="places">
+                  @for (place of row.places; track $index) {
+                    <li><span>{{ place.label }}@if (place.system) { <small>{{ place.system }}</small> }</span>@if (place.probability !== null) { <b>{{ percent(place.probability) }}</b> }</li>
+                  }
+                </ul>
+                @if (row.morePlaces) { <p class="material-note">et {{ row.morePlaces }} {{ row.morePlaces > 1 ? 'autres lieux' : 'autre lieu' }}</p> }
+              }
+            </li>
+          }
+        </ul>
+        <p class="footnote"><a [routerLink]="[miningLink()]">Voir les zones de minage</a></p>
+      </section>
+      }
+    </div>
 
     <footer class="list-footer">
       <dl class="total"><dt><app-craft-icon key="clock" />Durée de fabrication</dt><dd>{{ duration() }}</dd></dl>
@@ -68,3 +81,11 @@
     </footer>
   }
 </aside>
+
+<ng-template #line let-row>
+  <span class="material-name">
+    @if (row.material.kind === 'resource') { <app-catalog-icon key="ore" /> } @else { <app-craft-icon key="leaf" /> }
+    {{ row.material.name }}
+  </span>
+  <b class="material-amount">{{ row.amount }}</b>
+</ng-template>

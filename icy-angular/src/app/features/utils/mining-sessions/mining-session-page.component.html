@@ -51,9 +51,7 @@
           <span class="tag" [class.tag--prov]="m.tagTone === 'prov'" [class.tag--fixed]="m.tagTone === 'fixed'">{{ m.tag }}</span>
           <p class="mine__amount" [attr.data-tone]="m.amountTone">{{ m.amount }} <small>{{ m.unit }}</small></p>
           <p class="mine__what">{{ m.what }}</p>
-          @if (m.kind === 'waiting') {
-            <p class="note">Votre part et vos versements s’afficheront dès la première vente enregistrée.</p>
-          } @else {
+          @if (m.kind !== 'waiting') {
             <dl class="facts">
               <div><dt>Ma part ({{ parts(m.sharesCenti) }})</dt><dd class="num">{{ auec(m.share) }}</dd></div>
               <div><dt>+ Mes frais avancés</dt><dd class="num">{{ auec(m.advanced) }}</dd></div>
@@ -63,7 +61,6 @@
           }
         } @else {
           <p class="mine__what">Vous ne participez pas à cette session.</p>
-          <p class="note">La fiche est consultable par tous les membres ; l’organisateur gère les participants.</p>
         }
         @if (s.permissions.canEdit) {
           <div class="actions" [class.actions--four]="salvage()">
@@ -142,9 +139,9 @@
           }
         } @else {
           @if (salvage()) {
-            <p class="empty">Aucune cargaison enregistrée. Les cargaisons récupérées (RMC, matériau de construction) sont déclarées ici avec leur vendeur. Le raffinage du matériau de construction en CMAT fait l’objet d’un ordre de raffinage, dont l’heure de fin est suivie ; le lanceur est averti sur Discord.</p>
+            <p class="empty">Aucune cargaison enregistrée.</p>
           } @else {
-            <p class="empty">Aucun ordre de raffinage enregistré. Chaque lancement en raffinerie fait l’objet d’un ordre, dont l’heure de fin est suivie ; le lanceur est averti sur Discord.</p>
+            <p class="empty">Aucun ordre de raffinage enregistré.</p>
           }
         }
       </section>
@@ -166,7 +163,7 @@
           </div>
           <div class="total-line"><span>Total</span><span class="num">{{ auec(s.share.totalExpenses) }} aUEC</span></div>
         } @else {
-          <p class="empty">Aucun frais déclaré. Les frais avancés par les participants ({{ salvage() ? 'claim, location, carburant, réparations' : 'carburant, réparations, matériel' }}) sont enregistrés ici.</p>
+          <p class="empty">Aucun frais déclaré.</p>
         }
       </section>
 
@@ -212,7 +209,7 @@
                 </article>
               }
               @if (suggestions(); as sg) {
-                <p class="note">Estimations UEX@if (sg.pricesFetchedAt) { relevées le {{ dateTimeLabel(sg.pricesFetchedAt) }} }. Le prix réel dépend de l’offre et de la demande{{ salvage() ? "" : " et de la qualité" }}.@if (sg.singleStop; as stop) { Un seul arrêt : {{ stop.terminalName }} achète {{ stop.commodityNames.join(', ') }}. }</p>
+                <p class="note">Estimations UEX@if (sg.pricesFetchedAt) { relevées le {{ dateTimeLabel(sg.pricesFetchedAt) }} }.@if (sg.singleStop; as stop) { Un seul arrêt : {{ stop.terminalName }} achète {{ stop.commodityNames.join(', ') }}. }</p>
               }
             </div>
             <div class="sell-list">
@@ -222,7 +219,6 @@
                   @if (myStock(); as stock) {
                     <div class="ores">@for (line of stock.lines; track line.commodityId) { @if (line.inStockCscu > 0) { <span class="ore" [style.--c]="color(line.commodityName)"><b>{{ line.commodityName }}</b><span class="num">{{ scu(line.inStockCscu) }} SCU</span></span> } }</div>
                   }
-                  <p class="note">Le montant saisi est celui reçu en jeu ; seul {{ text().theGoods }} remis au vendeur peut être vendu.@if (salvage()) { Composants démontés et récompenses de contrat s’enregistrent en vente directe, sans cargaison. }</p>
                   <button type="button" class="btn primary" (click)="open({ kind: 'sale', sale: null })">Enregistrer une vente</button>
                 </div>
               }
@@ -320,13 +316,6 @@
               </ul>
               <app-session-flow [transfers]="s.share.transfers" [rows]="s.share.rows" [closed]="s.status === 'CLOSED'" />
             }
-            <p class="note">
-              @switch (s.status) {
-                @case ('ACTIVE') { Les versements sont figés quand l’organisateur arrête les comptes. }
-                @case ('SETTLEMENT') { Seul le receveur confirme. La fiche se termine au moment où la dernière confirmation est donnée. }
-                @default { Historique conservé : montants, confirmations et réouvertures restent consultables. }
-              }
-            </p>
           </div>
         </div>
         @if (s.history.length || s.cancelledSettlements.length) {

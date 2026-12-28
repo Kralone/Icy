@@ -234,7 +234,6 @@ describe('Crew on the participant sheet', () => {
     fixture.componentRef.setInput('crew', { ...crew, positionMode: 'MANAGED', members: crew.members.map(member => ({ ...member, positionId: null })) });
     fixture.detectChanges();
     expect(facts()).toContain('Poste: Sans poste');
-    expect(element.textContent).toContain('Poste défini par les responsables');
     expect(Array.from(element.querySelectorAll('button')).map(button => button.textContent!.trim())).not.toContain('Choisir mon poste');
 
     // Groupe ordinaire : aucune mention de vaisseau ni de poste.

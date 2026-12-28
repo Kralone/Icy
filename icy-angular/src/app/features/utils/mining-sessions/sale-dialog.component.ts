@@ -31,7 +31,7 @@ interface SaleLineForm { commodityId: number; name: string; availableCscu: numbe
             <button type="button" role="radio" [attr.aria-checked]="!direct" (click)="direct = false">Vente de cargaison</button>
             <button type="button" role="radio" [attr.aria-checked]="direct" (click)="direct = true">Vente directe</button>
           </div>
-          @if (direct) { <small>Composants démontés, cargo trouvé à bord, récompense de contrat : seul le montant reçu compte, aucun stock n’est déduit.</small> }
+          
         }
         @if (!direct) {
         <div class="field">
@@ -44,9 +44,8 @@ interface SaleLineForm { commodityId: number; name: string; availableCscu: numbe
                 <span class="muted">sur {{ scu(line.availableCscu) }} SCU</span>
               </div>
             }
-            <small>Une vente partielle laisse le reste en stock.</small>
           } @else {
-            <small>Rien en stock pour l’instant. Seul {{ salvage() ? 'le matériau' : 'le minerai' }} remis au vendeur peut être vendu.</small>
+            <small>Rien en stock pour l’instant.</small>
           }
           @for (order of waitingOrders(); track order.id) {
             <span class="waiting">
@@ -69,7 +68,7 @@ interface SaleLineForm { commodityId: number; name: string; availableCscu: numbe
           </div>
           <label class="field">Montant reçu en jeu (aUEC)
             <input name="amount" class="big" inputmode="numeric" autocomplete="off" [ngModel]="amount" (ngModelChange)="amount = group($event)" placeholder="236 000" required>
-            <small>{{ estimateLabel() }} Seul le montant reçu compte dans le partage.</small>
+            @if (estimateLabel(); as estimate) { <small>{{ estimate }}</small> }
           </label>
         }
         @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }

@@ -16,7 +16,8 @@ Pourquoi : la clé d'exploitation expire au bout de 7 jours, et fail2ban bannit 
 # Interface IceForge
 
 - Écrire en français, avec des titres courts et factuels.
-- Éviter les slogans, introductions et compteurs qui répètent une information déjà visible. Conserver les explications nécessaires au calcul, aux erreurs ou à une action.
+- Éviter les slogans, introductions et compteurs qui répètent une information déjà visible.
+- Aucun texte explicatif : ne jamais écrire de phrase qui explique l'interface, un calcul ou une donnée, y compris dans une infobulle. L'écran se comprend par ses libellés, ses valeurs et sa mise en page. Restent permis : libellés, valeurs, états vides courts, messages d'erreur, confirmations, pages légales et contenu des guides.
 - Utiliser les images et couleurs des modèles du catalogue. Donner du contraste aux actions, aux statuts et aux montants, sans multiplier les effets décoratifs.
 - Adapter les écrans à la largeur disponible, y compris les écrans 4K, et vérifier le mobile.
 - Ne pas présenter une donnée absente comme une valeur réelle. Ne pas déduire une grille cargo de sa capacité en SCU.

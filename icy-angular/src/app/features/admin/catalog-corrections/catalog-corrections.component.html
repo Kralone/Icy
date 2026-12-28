@@ -20,11 +20,11 @@
     <div class="workspace"><div class="offer-list">
     @for (offer of offers.items; track offer.id) { <button class="offer" [class.selected]="selectedOffer?.id===offer.id" (click)="chooseOffer(offer)" [disabled]="busy"><strong>{{ offer.name }}</strong><span>{{ offer.location }}</span><small>{{ offer.type === 'RENT' ? 'Location' : offer.type === 'SELL' ? 'Vente' : 'Achat' }} · {{ offer.price | number }} {{ offer.currency }}</small>@if(offer.linkedName) { <span>→ {{ offer.linkedName }}</span> }</button> } @empty { <p>Aucune offre dans cette liste.</p> }
     </div>
-    @if (selectedOffer) { <section class="association"><h3>{{ selectedOffer.name }}</h3><p>{{ selectedOffer.location }}</p><p>Vérifiez le modèle et sa variante. Aucune proposition n’est appliquée automatiquement.</p><div class="search"><input [(ngModel)]="candidateQuery" placeholder="Chercher une fiche (2 caractères minimum)" (keydown.enter)="findCandidates()" [disabled]="busy" /><button (click)="findCandidates()" [disabled]="busy">Chercher</button></div>
+    @if (selectedOffer) { <section class="association"><h3>{{ selectedOffer.name }}</h3><p>{{ selectedOffer.location }}</p><div class="search"><input [(ngModel)]="candidateQuery" placeholder="Chercher une fiche (2 caractères minimum)" (keydown.enter)="findCandidates()" [disabled]="busy" /><button (click)="findCandidates()" [disabled]="busy">Chercher</button></div>
       @if (candidateLoading) { <p role="status">Recherche…</p> }
       @if (candidateError) { <p class="error" role="alert">{{ candidateError }}</p> }
       @for (candidate of candidates; track candidate.id) { <button class="candidate" [class.selected]="selectedCandidate?.id===candidate.id" [attr.aria-pressed]="selectedCandidate?.id===candidate.id" (click)="selectedCandidate=candidate" [disabled]="busy"><img [src]="candidate.imageUrl" alt="" /><span><strong>{{ candidate.name }}</strong><small>{{ candidate.reason }}</small></span></button> }
-      @if (!candidateLoading && !candidateError && !candidates.length) { <p>Aucune correspondance. Recherchez une fiche pour la choisir explicitement.</p> }
+      @if (!candidateLoading && !candidateError && !candidates.length) { <p>Aucune correspondance.</p> }
       @if (selectedCandidate) { <div class="confirmation"><p>{{ selectedOffer.name }} → <strong>{{ selectedCandidate.name }}</strong></p><button class="primary" (click)="associate()" [disabled]="busy">Valider cette association</button></div> }
       @if (selectedOffer.overrideEntryId) { <button (click)="associate(true)" [disabled]="busy">Revenir à l’association source</button> }
     </section> }

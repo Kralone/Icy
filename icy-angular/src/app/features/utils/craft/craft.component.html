@@ -1,5 +1,6 @@
 <div class="craft-page" [class.craft-page--member]="memberPresentation">
-  <div class="craft-content" [attr.data-view]="mobileView()">
+  <div class="craft-content" [class.craft-content--split]="ready()" [attr.data-view]="mobileView()">
+    <div class="craft-main">
     <a class="back-link" [routerLink]="[backToMenuLink]">← Retour aux utilitaires</a>
     <header class="intro">
       <h1><span class="title-mark"><app-craft-icon key="hammer" /></span>Craft</h1>
@@ -55,7 +56,6 @@
         <button type="button" [class.active]="mobileView() === 'list'" [attr.aria-pressed]="mobileView() === 'list'" (click)="setView('list')"><app-craft-icon key="clipboard" />Ma liste @if (listCount()) { <span>{{ listCount() }}</span> }</button>
       </div>
 
-      <div class="craft-layout">
         <section class="results" aria-live="polite">
           <div class="results-heading"><h2>{{ resultsTitle() }}</h2>
             <span>{{ resultsCount() }}</span>
@@ -99,10 +99,11 @@
           </ul>
           @if (remaining()) { <button type="button" class="secondary more" (click)="showMore()">Afficher plus d’objets ({{ remaining() }} restants)</button> }
         </section>
-
-        <app-craft-list class="list-column" [lines]="lines()" [locations]="oreLocations()" [miningLink]="miningLink"
-          (countChange)="setCount($event.id, $event.count)" (cleared)="clearList()" />
-      </div>
+    }
+    </div>
+    @if (ready()) {
+      <app-craft-list class="list-column" [lines]="lines()" [locations]="oreLocations()" [miningLink]="miningLink"
+        (countChange)="setCount($event.id, $event.count)" (cleared)="clearList()" />
     }
   </div>
 </div>

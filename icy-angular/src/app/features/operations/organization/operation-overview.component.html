@@ -5,14 +5,13 @@
       <select [ngModel]="defaultMode()" (ngModelChange)="defaultModeChange.emit($event)" [disabled]="busy()">
         @for (mode of modes; track mode) { <option [ngValue]="mode">{{ modeLabels[mode] }}</option> }
       </select>
-      <small>{{ modeHints[defaultMode()] }} Un groupe peut choisir un autre mode.</small>
       @if (defaultModeUnsaved()) { <small class="unsaved" role="status">Non appliqué : enregistrez les modifications en bas de page.</small> }
     </label>
   </header>
 
   @if (!roots().length) {
     <div class="overview__empty">
-      <p>L’organisation est vide. Commencez par un groupe par grande mission, puis découpez-le en sous-groupes si plusieurs équipes y travaillent.</p>
+      <p>L’organisation est vide.</p>
       <button type="button" class="primary" [disabled]="busy()" (click)="addGroup.emit()">Créer le premier groupe</button>
     </div>
   } @else {

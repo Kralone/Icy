@@ -256,7 +256,6 @@
         <div class="state-panel state-panel--empty">
           <div>
             <h3>{{ result?.activeElements ? 'Aucune fiche ne correspond à ces filtres.' : 'Le catalogue est vide.' }}</h3>
-            <p>Modifiez les filtres ou lancez une synchronisation.</p>
           </div>
           @if (result?.activeElements) {
             <button type="button" (click)="resetFilters()">Réinitialiser les filtres</button>

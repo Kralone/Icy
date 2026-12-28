@@ -92,7 +92,6 @@ describe('OperationGroupPanelComponent', () => {
     await render(alpha);
     const text: string = fixture.nativeElement.textContent;
     expect(text).toContain('Par sous-groupe');
-    expect(text).toContain('personne ne s’y inscrit directement');
     expect(fixture.nativeElement.querySelectorAll('.subgroups button').length).toBe(2);
     expect(fixture.nativeElement.querySelector('.crew')).toBeNull();
   });
@@ -195,7 +194,6 @@ describe('OperationOverviewComponent', () => {
     fixture.componentRef.setInput('defaultMode', 'VALIDATION');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.overview__empty').textContent).toContain('L’organisation est vide');
-    expect(fixture.nativeElement.querySelector('.overview__mode small').textContent).toContain('envoie une demande');
     const modes: string[] = [];
     fixture.componentInstance.defaultModeChange.subscribe(mode => modes.push(mode));
     const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');

@@ -6,7 +6,7 @@
   </dl>
 
   @if (!coordination().present.length) {
-    <p class="board__empty">Personne n’est encore inscrit Présent. Les membres répondent sur la fiche de l’opération, une fois celle-ci publiée.</p>
+    <p class="board__empty">Personne n’est encore inscrit Présent.</p>
   }
 
   @if (coordination().requests.length) {
@@ -20,7 +20,7 @@
               <strong>{{ request.member.username }}</strong>
               <span>{{ request.currentGroupName ? 'Transfert de ' + request.currentGroupName + ' vers ' : 'Demande à rejoindre ' }}<b>{{ request.groupName }}</b></span>
               @if (target(request); as group) { <span class="request__seats" [class.is-full]="seatsFor(group, request.currentGroupId) === 0">{{ occupancy(group) }} · {{ seatsLabel(seatsFor(group, request.currentGroupId)) }}</span> }
-              @if (request.currentGroupName) { <small>Garde sa place actuelle tant que la demande n’est pas acceptée.</small> }
+              
             </div>
             @if (locked()) {
               <small class="request__closed">Non traitée avant la fin de l’opération.</small>
@@ -71,7 +71,7 @@
       </ul>
     </section>
   } @else if (coordination().present.length) {
-    <p class="board__empty">Aucun groupe n’est défini : créez la structure dans l’onglet Organisation pour répartir les participants.</p>
+    <p class="board__empty">Aucun groupe n’est défini.</p>
   }
 
   @if (coordination().maybe.length || coordination().unavailable.length) {
@@ -80,7 +80,6 @@
       <div class="board__others-lists">
         <p><strong>Peut-être</strong> @for (member of coordination().maybe; track member.userId) { <span class="tag tag--maybe">{{ member.username }}</span> } @empty { <span class="muted">Aucun</span> }</p>
         <p><strong>Indisponibles</strong> @for (member of coordination().unavailable; track member.userId) { <span class="tag tag--refused">{{ member.username }}</span> } @empty { <span class="muted">Aucun</span> }</p>
-        <small>Seuls les membres inscrits Présent peuvent recevoir une affectation.</small>
       </div>
     </details>
   }

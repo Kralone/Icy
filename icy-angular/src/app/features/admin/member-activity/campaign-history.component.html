@@ -3,7 +3,6 @@
     <header class="review__head">
       <div>
         <h2 id="review-title">Bilan des rappels</h2>
-        <p class="muted">Chaque campagne partie, de la plus récente à la plus ancienne. « Revenus » : passés sur le site ou en opération après avoir été rappelés.</p>
       </div>
       <dl class="totals">
         <div><dt>Campagnes</dt><dd>{{ totals.campaigns }}</dd></div>
@@ -91,7 +90,6 @@
 @if (!campaigns().length) {
   <div class="glace-panel empty-campaigns">
     <p>Aucune campagne pour l’instant.</p>
-    <p class="muted">Cochez des membres dans l’onglet Membres, puis « Préparer le rappel ».</p>
     <button type="button" class="btn btn--primary" (click)="showInactive.emit()">Voir les inactifs</button>
   </div>
 }

@@ -12,7 +12,6 @@ import {
   formatDuration,
   formatPercentChange,
   formatScu,
-  neutralAtMidQuality,
   toneOf
 } from './craft.model';
 
@@ -39,12 +38,9 @@ export class CraftSheetComponent {
   readonly qualities = signal<number[]>([]);
   readonly allSources = signal(false);
 
-  readonly neutralAt500 = computed(() => neutralAtMidQuality(this.blueprint().slots));
-  readonly hasVariableTitle = computed(() => this.sources().some((source) => source.parts.some((part) => part.variable)));
 
   readonly stats = computed(() => craftStats(this.blueprint().slots, this.qualities(), this.included()));
   readonly hasEffects = computed(() => this.blueprint().slots.some((slot) => slot.effects.length > 0));
-  readonly hasUnreliable = computed(() => this.blueprint().slots.some((slot) => slot.effects.some((effect) => effect.unreliable)));
   /** Choix de pièces du plan (« 2 pièces sur 3 ») et nombre de pièces actuellement retenues. */
   readonly choice = computed(() => {
     const slots = this.blueprint().slots;

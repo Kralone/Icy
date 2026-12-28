@@ -20,7 +20,6 @@
             <fieldset class="pin-options">
               <label class="checkbox"><input [disabled]="busy" name="pinned" type="checkbox" [(ngModel)]="form.pinned" />Épingler sur le tableau de bord</label>
               <label class="checkbox pin-suboption" [class.inactive]="!form.pinned"><input [disabled]="busy || !form.pinned" name="dashboardExpanded" type="checkbox" [(ngModel)]="form.dashboardExpanded" />Détails dépliés par défaut</label>
-              <p class="form-hint">Un seul objectif est épinglé à la fois : il remplace l’actuel sur le tableau de bord. Chaque membre peut ensuite déplier ou replier les détails.</p>
             </fieldset>
           }
           @if (!isGoalFormValid) { <p class="form-hint">Indiquez un nom et des quantités entières valides. La cible doit être supérieure à zéro.</p> }
@@ -44,7 +43,7 @@
       <section class="editor-panel template-editor">
         <header class="panel-heading"><h2>{{ editingTemplateTreeRootId ? 'Modifier le modèle' : 'Nouveau modèle' }}</h2>@if (editingTemplateTreeRootId) { <button [disabled]="busy" (click)="resetTemplateDraft()">Annuler</button> }</header>
         <ng-container *ngTemplateOutlet="draftNode; context: {$implicit: templateDraftRoot, depth: 0}" />
-        @if (editingTemplateTreeRootId) { <p class="form-hint">Les noms, descriptions et cibles sont modifiables. La structure du modèle est conservée.</p> }
+        
         @if (!isTemplateDraftValid(templateDraftRoot)) { <p class="form-hint">Chaque étape doit avoir un nom et une cible entière supérieure à zéro.</p> }
         <button class="primary submit" (click)="createTemplateTree()" [disabled]="busy || !isTemplateDraftValid(templateDraftRoot)">{{ busy ? 'Enregistrement…' : editingTemplateTreeRootId ? 'Enregistrer le modèle' : 'Créer le modèle' }}</button>
       </section>
