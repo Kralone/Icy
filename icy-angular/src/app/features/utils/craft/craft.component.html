@@ -68,7 +68,7 @@
                       <span>{{ plan.typeLabel }}@if (plan.manufacturer) { · {{ plan.manufacturer }} }</span>
                     </span>
                     <span class="plan-materials">
-                      @for (ingredient of ingredients(plan); track $index) { <span class="chip" [style.--hue]="ingredient.hue"><b>{{ ingredient.amount }}</b> {{ ingredient.name }}</span> }
+                      @for (ingredient of ingredients(plan); track $index) { <span class="chip"><b>{{ ingredient.amount }}</b> {{ ingredient.name }}</span> }
                     </span>
                     <span class="plan-facts">
                       <span class="plan-time"><app-craft-icon key="clock" />{{ duration(plan) }}</span>

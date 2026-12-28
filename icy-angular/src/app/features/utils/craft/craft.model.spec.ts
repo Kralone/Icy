@@ -7,7 +7,6 @@ import {
   filterBlueprints,
   formatDuration,
   formatPercentChange,
-  materialHue,
   materialTotals,
   miningPlaces,
   resolveList,
@@ -162,14 +161,5 @@ describe('craft model', () => {
       { label: 'daymar', system: null, probability: null }
     ]);
     expect(miningPlaces(DTO.materials[1], locations, (code) => code)).toEqual([]);
-  });
-
-  it('donne à chaque matériau une teinte stable, connue pour les métaux courants', () => {
-    expect(materialHue('Gold')).toBe(46);
-    expect(materialHue('Iron (Ore)')).toBe(materialHue('iron'));
-    expect(materialHue('Riccite')).toBe(materialHue('Riccite'));
-    expect(materialHue('Riccite')).toBeGreaterThanOrEqual(0);
-    expect(materialHue('Riccite')).toBeLessThan(360);
-    expect(materialHue('Riccite')).not.toBe(materialHue('Stileron'));
   });
 });

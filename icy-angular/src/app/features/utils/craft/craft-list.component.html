@@ -9,7 +9,7 @@
   } @else {
     <ul class="objects">
       @for (line of lines(); track line.blueprint.id) {
-        <li [attr.data-category]="line.blueprint.category">
+        <li>
           <span class="object-name">{{ line.blueprint.name }}<small>{{ line.blueprint.typeLabel }}</small></span>
           <span class="stepper">
             <button type="button" (click)="change(line, -1)" [attr.aria-label]="'Retirer un exemplaire de ' + line.blueprint.name">−</button>
@@ -24,7 +24,7 @@
       <h3>Matériaux à réunir</h3>
       <ul>
         @for (row of materials(); track row.material.id) {
-          <li [style.--hue]="row.hue">
+          <li>
             <div class="material-line">
               <span class="material-name">
                 @if (row.material.kind === 'resource') { <app-catalog-icon key="ore" /> } @else { <app-craft-icon key="leaf" /> }

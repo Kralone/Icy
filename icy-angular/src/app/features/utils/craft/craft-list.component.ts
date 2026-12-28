@@ -10,7 +10,6 @@ import {
   CraftMiningPlace,
   formatDuration,
   formatScu,
-  materialHue,
   materialTotals,
   miningPlaces,
   totalCraftSeconds
@@ -20,7 +19,6 @@ const PLACE_PREVIEW = 3;
 
 interface MaterialRow extends CraftMaterialTotal {
   amount: string;
-  hue: number;
   places: CraftMiningPlace[];
   morePlaces: number;
 }
@@ -55,7 +53,6 @@ export class CraftListComponent {
       return {
         ...total,
         amount: total.scu > 0 ? formatScu(total.scu) : `× ${total.quantity}`,
-        hue: materialHue(total.material.name),
         places: places.slice(0, PLACE_PREVIEW),
         morePlaces: Math.max(0, places.length - PLACE_PREVIEW)
       };

@@ -22,7 +22,6 @@ import {
   filterBlueprints,
   formatAmount,
   formatDuration,
-  materialHue,
   resolveList
 } from './craft.model';
 
@@ -225,9 +224,8 @@ export class CraftComponent implements OnInit {
   }
 
   /** Matériaux d'un plan sur une ligne : « 0,36 SCU Agricium ». Les pièces d'un choix non retenues par défaut sont omises. */
-  ingredients(plan: CraftBlueprint): Array<{ amount: string; name: string; hue: number }> {
-    return plan.slots.filter((slot) => slot.selected)
-      .map((slot) => ({ amount: formatAmount(slot), name: slot.material.name, hue: materialHue(slot.material.name) }));
+  ingredients(plan: CraftBlueprint): Array<{ amount: string; name: string }> {
+    return plan.slots.filter((slot) => slot.selected).map((slot) => ({ amount: formatAmount(slot), name: slot.material.name }));
   }
 
   duration(plan: CraftBlueprint): string {

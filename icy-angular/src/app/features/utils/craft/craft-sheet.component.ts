@@ -12,7 +12,6 @@ import {
   formatDuration,
   formatPercentChange,
   formatScu,
-  materialHue,
   toneOf
 } from './craft.model';
 
@@ -95,10 +94,6 @@ export class CraftSheetComponent {
   slotTone(slot: CraftSlot, index: number): string {
     const tones = this.slotEffects(slot, index).map((effect) => effect.tone);
     return tones.includes('better') ? 'better' : tones.includes('worse') ? 'worse' : 'neutral';
-  }
-
-  hue(slot: CraftSlot): number {
-    return materialHue(slot.material.name);
   }
 
   change(multiplier: number): string {

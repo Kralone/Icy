@@ -19,7 +19,7 @@
     }
     <ul class="piece-list">
       @for (slot of plan.slots; track $index; let index = $index) {
-        <li class="piece" [class.piece--off]="!included()[index]" [style.--hue]="hue(slot)">
+        <li class="piece" [class.piece--off]="!included()[index]">
           <div class="piece-head">
             <span class="piece-name">{{ slot.name }}</span>
             <span class="piece-material">
