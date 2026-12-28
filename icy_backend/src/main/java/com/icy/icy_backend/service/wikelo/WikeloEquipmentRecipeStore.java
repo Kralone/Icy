@@ -81,6 +81,8 @@ public class WikeloEquipmentRecipeStore {
             if (recipe == null || blank(recipe.id()) || blank(recipe.name()) || blank(recipe.sourceUrl())
                     || !ids.add(recipe.id()) || recipe.ingredients() == null || recipe.rewards() == null || recipe.rewards().isEmpty())
                 throw new IllegalStateException("Recettes Wikelo incomplètes ou dupliquées ; publication précédente conservée");
+            if (recipe.reputationGain() != null && recipe.reputationGain() <= 0)
+                throw new IllegalStateException("Réputation Wikelo invalide");
             for (var ingredient : recipe.ingredients()) {
                 if (ingredient == null || blank(ingredient.name()) || blank(ingredient.quantity()))
                     throw new IllegalStateException("Ingrédient Wikelo incomplet");

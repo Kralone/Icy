@@ -14,6 +14,8 @@ export interface WikeloShip {
   sourceUrl: string;
   scrapedAt: string;
   updatedAt: string | null;
+  /** Réputation Wikelo rapportée par l'échange ; absente quand la source n'en annonce pas. */
+  reputationGain?: number;
   /** Coût détaillé du contrat. Absent tant que la recette n'est pas publiée pour la version de l'offre. */
   ingredients?: WikeloShipIngredient[];
   /** Équipement monté, lu dans la fiche catalogue de la variante. Absent si la fiche ne le donne pas. */

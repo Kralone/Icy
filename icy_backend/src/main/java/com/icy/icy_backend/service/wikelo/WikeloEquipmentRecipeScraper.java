@@ -54,9 +54,37 @@ public class WikeloEquipmentRecipeScraper {
                 throw new IllegalStateException("Quantité de récompense absente");
             items.add(new WikeloEquipmentRecipe.Reward(required(reward, "name"), amount));
         }
-        String reputation = mission.path("min_standing").isNull() ? null : mission.path("min_standing").asText(null);
-        return new WikeloEquipmentRecipe(required(mission, "uuid"), required(mission, "title"), reputation,
-                required(mission, "web_url"), WikeloMissionScraper.version(mission), ingredients, items);
+        return new WikeloEquipmentRecipe(required(mission, "uuid"), required(mission, "title"), requiredStanding(mission),
+                required(mission, "web_url"), WikeloMissionScraper.version(mission), ingredients, items,
+                reputationGain(mission));
+    }
+
+    /** Rang exigé : {@code min_standing}, sinon le rang minimal du prérequis de réputation avec son seuil. */
+    static String requiredStanding(JsonNode mission) {
+        String direct = mission.path("min_standing").asText("").strip();
+        if (!direct.isEmpty()) return direct;
+        JsonNode standing = mission.path("reputation_prerequisite").path("min_standing");
+        String name = standing.path("name").asText("").strip();
+        if (name.isEmpty()) return null;
+        JsonNode threshold = standing.path("min_reputation");
+        return threshold.isIntegralNumber() && threshold.asInt() > 0 ? name + " (" + threshold.asInt() + ")" : name;
+    }
+
+    /**
+     * Réputation Wikelo rapportée par le contrat. Sans gain annoncé, la valeur reste absente : la source ne dit
+     * pas « zéro ». Un gain d'une autre forme (négatif, non entier) est écarté plutôt que arrondi.
+     */
+    static Integer reputationGain(JsonNode mission) {
+        JsonNode gains = mission.path("reputation_gained");
+        if (!gains.isArray()) return null;
+        long total = 0;
+        for (JsonNode gain : gains) {
+            if (!"Wikelo".equals(gain.path("scope").asText())) continue;
+            JsonNode amount = gain.path("amount");
+            if (!amount.isIntegralNumber() || amount.asLong() <= 0 || amount.asLong() > 1_000_000) return null;
+            total += amount.asLong();
+        }
+        return total > 0 && total <= 1_000_000 ? (int) total : null;
     }
 
     /**

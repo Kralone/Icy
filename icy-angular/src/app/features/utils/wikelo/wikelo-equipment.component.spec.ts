@@ -42,10 +42,43 @@ describe('Wikelo equipment detail rendering', () => {
     expect(detail.querySelector('.recipe-cost')?.textContent).toContain('3 SCU');
     expect(detail.querySelector('.recipe-rewards')?.textContent).toContain('Ana Helmet Endro');
     expect(detail.querySelector('.recipe-reputation')?.textContent).toContain('Aucune');
+    // Aucun gain annoncé par la source : rien n'est affiché, pas même un zéro.
+    expect(detail.querySelector('.reputation-gain')).toBeNull();
     expect(detail.querySelector('.armor-piece__specs')?.textContent).toContain('40%');
     expect(detail.querySelector('.armor-piece__prose')?.textContent).toContain('Cette armure comporte des crocs.');
     expect(detail.querySelectorAll('a').length).toBe(0);
     expect(fixture.nativeElement.textContent).not.toContain('Conditions d’échange indisponibles');
+    fixture.destroy();
+  });
+
+  it('shows the reputation each exchange gives, on equipment and on ships', async () => {
+    const gaining = {...armor, recipes: [{...armor.recipes![0], reputation: 'Very Good Customer (340)', reputationGain: 25}]};
+    const ship = {id: 7, shipName: 'Tiburon', costText: '11 × Metamaterial Test #188', reputationText: null, missionId: 'm',
+      rewardUuid: 'u', sourceVersion: '5.0', reputationGain: 500};
+    const silent = {...ship, id: 8, shipName: 'Golem', reputationGain: undefined};
+    await TestBed.configureTestingModule({
+      imports: [WikeloComponent],
+      providers: [provideRouter([]), provideNoopAnimations(),
+        {provide: WikeloService, useValue: {getShips: () => of({data: [ship, silent]}), getEquipment: () => of({data: [gaining]})}},
+        {provide: ShipService, useValue: {getAllShips: () => of({data: []})}},
+        {provide: UserService, useValue: {}}, {provide: GoalService, useValue: {}},
+        {provide: AuthService, useValue: {hasToken: () => false}}
+      ]
+    }).compileComponents();
+    await TestBed.inject(Router).navigate([], {queryParams: {view: 'armor'}});
+    const fixture = TestBed.createComponent(WikeloComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.toggleArmorSet('ana|endro');
+    fixture.detectChanges();
+    const heading = fixture.nativeElement.querySelector('.equipment-description .recipe-heading') as HTMLElement;
+    expect(heading.querySelector('.reputation-gain strong')?.textContent).toBe('+25');
+    expect(heading.querySelector('.recipe-reputation')?.textContent).toContain('Réputation requise : Very Good Customer (340)');
+
+    fixture.componentInstance.setView('ships');
+    fixture.detectChanges();
+    const cards = [...fixture.nativeElement.querySelectorAll('article.offer')] as HTMLElement[];
+    expect(cards.map(card => card.querySelector('.reputation-gain')?.textContent?.replace(/\s+/g, ' ').trim()))
+      .toEqual(['+500 réputation Wikelo', undefined]);
     fixture.destroy();
   });
 });

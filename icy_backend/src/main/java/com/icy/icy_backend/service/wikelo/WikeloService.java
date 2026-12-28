@@ -45,7 +45,7 @@ public class WikeloService {
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ShipOffer(@JsonUnwrapped WikeloShip ship, List<WikeloEquipmentRecipe.Ingredient> ingredients,
-                            List<WikeloShipLoadouts.Item> equipment) {}
+                            List<WikeloShipLoadouts.Item> equipment, Integer reputationGain) {}
 
     @Transactional(readOnly = true)
     public ResponseEntity<MessageResponse<List<ShipOffer>>> getShips() {
@@ -58,12 +58,15 @@ public class WikeloService {
         var rewardUuids = new HashSet<String>();
         var imageIds = new HashSet<String>();
         Map<WikeloShip, List<WikeloEquipmentRecipe.Ingredient>> costs = new java.util.IdentityHashMap<>();
+        Map<WikeloShip, Integer> reputationGains = new java.util.IdentityHashMap<>();
         for (WikeloShip ship : ships) {
             if (ship.getRewardUuid() != null) rewardUuids.add(ship.getRewardUuid());
             WikeloEquipmentRecipe recipe = byMission.get(ship.getMissionId());
             // Une recette d'une autre version que l'offre ne la décrit plus : le coût publié fait foi.
-            if (recipe == null || recipe.ingredients() == null || recipe.ingredients().isEmpty()
-                    || recipe.sourceVersion() == null || !recipe.sourceVersion().equals(ship.getSourceVersion())) continue;
+            if (recipe == null || recipe.sourceVersion() == null
+                    || !recipe.sourceVersion().equals(ship.getSourceVersion())) continue;
+            if (recipe.reputationGain() != null) reputationGains.put(ship, recipe.reputationGain());
+            if (recipe.ingredients() == null || recipe.ingredients().isEmpty()) continue;
             costs.put(ship, recipe.ingredients());
             for (var ingredient : recipe.ingredients()) {
                 imageIds.add(ingredient.uuid());
@@ -85,7 +88,8 @@ public class WikeloService {
                     && loadout.sourceVersion().equals(ship.getSourceVersion()) ? loadout.items() : null;
             offers.add(new ShipOffer(ship, withImages(costs.get(ship), imageUrls),
                     items == null || items.isEmpty() ? null
-                            : items.stream().map(item -> item.withImage(image(imageUrls, item.uuid()))).toList()));
+                            : items.stream().map(item -> item.withImage(image(imageUrls, item.uuid()))).toList(),
+                    reputationGains.get(ship)));
         }
         return offers;
     }

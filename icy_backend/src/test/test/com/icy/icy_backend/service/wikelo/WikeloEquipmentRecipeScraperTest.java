@@ -101,6 +101,39 @@ class WikeloEquipmentRecipeScraperTest {
                 lattice.options().stream().map(WikeloEquipmentRecipe.Material::quantity).toList());
     }
 
+    @Test void readsTheReputationGainedAndTheRequiredStanding() throws Exception {
+        var mission = ironcladWithBlueprints();
+        var recipe = scraper.parseMission(mission);
+        assertEquals(500, recipe.reputationGain());
+        assertNull(recipe.reputation());
+        assertTrue(mapper.writeValueAsString(recipe).contains("\"reputationGain\":500"));
+
+        // Sans gain annoncé, rien n'est affirmé : ni zéro, ni valeur d'un autre barème.
+        mission.putNull("reputation_gained");
+        var silent = scraper.parseMission(mission);
+        assertNull(silent.reputationGain());
+        assertFalse(mapper.writeValueAsString(silent).contains("reputationGain"));
+        ((ObjectNode) mission.putArray("reputation_gained").addObject()).put("scope", "Other").put("amount", 40);
+        assertNull(scraper.parseMission(mission).reputationGain());
+        ((ObjectNode) mission.withArray("reputation_gained").addObject()).put("scope", "Wikelo").put("amount", -5);
+        assertNull(scraper.parseMission(mission).reputationGain());
+
+        var standing = mission.putObject("reputation_prerequisite").putObject("min_standing");
+        standing.put("name", "Very Good Customer").put("min_reputation", 340);
+        assertEquals("Very Good Customer (340)", scraper.parseMission(mission).reputation());
+        mission.put("min_standing", "None");
+        assertEquals("None", scraper.parseMission(mission).reputation());
+    }
+
+    @Test void recipesPublishedBeforeTheReputationGainStillDecode() throws Exception {
+        var legacy = mapper.readValue("""
+                {"id":"a","name":"Ana","reputation":null,"sourceUrl":"https://example.org","sourceVersion":"4.10",
+                 "ingredients":[{"name":"Carinite","quantity":"2"}],"rewards":[{"name":"Ana","quantity":"1"}]}
+                """, WikeloEquipmentRecipe.class);
+        assertNull(legacy.reputationGain());
+        assertEquals("Carinite", legacy.ingredients().get(0).name());
+    }
+
     @Test void doesNotSimplifyAnUnsupportedBlueprintShape() throws Exception {
         var mission = ironcladWithBlueprints();
         ((ObjectNode) mission.path("hauling_orders").get(2).path("craft_blueprint").path("requirement_groups").get(1))

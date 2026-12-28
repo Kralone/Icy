@@ -5,9 +5,20 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.util.List;
 
-/** Source quantities remain textual so units and non-numeric conditions are not lost. */
+/**
+ * Source quantities remain textual so units and non-numeric conditions are not lost.
+ * {@code reputation} est le rang exigé pour accepter le contrat, {@code reputationGain} la réputation Wikelo
+ * qu'il rapporte ; absent quand la source n'en annonce pas.
+ */
 public record WikeloEquipmentRecipe(String id, String name, String reputation, String sourceUrl,
-                                   String sourceVersion, List<Ingredient> ingredients, List<Reward> rewards) {
+                                   String sourceVersion, List<Ingredient> ingredients, List<Reward> rewards,
+                                   @JsonInclude(JsonInclude.Include.NON_NULL) Integer reputationGain) {
+    @JsonCreator public WikeloEquipmentRecipe {}
+    public WikeloEquipmentRecipe(String id, String name, String reputation, String sourceUrl, String sourceVersion,
+                                 List<Ingredient> ingredients, List<Reward> rewards) {
+        this(id, name, reputation, sourceUrl, sourceVersion, ingredients, rewards, null);
+    }
+
     /**
      * {@code uuid} est l'identifiant de l'objet dans l'API, {@code craft} sa fabrication quand le contrat
      * fournit le plan de cet ingrédient. {@code imageUrl} n'est jamais stocké : il est lu dans le catalogue.

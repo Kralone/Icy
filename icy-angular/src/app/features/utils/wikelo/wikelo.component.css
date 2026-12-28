@@ -124,6 +124,10 @@ input { width: 100%; min-width: 0; background: #09131e; border: 1px solid #39526
 .recipe-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
 .recipe-heading h4 { margin: 0; color: #eaf5ff; }
 .recipe-reputation { color: #b8cbd9; font-size: 12px; }
+.recipe-reputations { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.reputation-gain { margin: 0; color: #b8cbd9; font-size: 12px; }
+.offer-body > .reputation-gain { margin: -8px 0 16px; }
+.reputation-gain strong { color: #7ee2b0; font-size: 13px; }
 .recipe-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .recipe-columns h5 { font-size: 11px; font-weight: 600; letter-spacing: .035em; color: #adbdcd; margin: 0 0 9px; }
 .recipe-items { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }

@@ -65,7 +65,7 @@ class WikeloServiceTest {
                 new WikeloEquipmentRecipe.Material("fang", "item", "Valakkar Fang (Apex)", "4", null, null)))));
         return new WikeloEquipmentRecipe(mission, "Tiburon? You want?", null, "https://api.star-citizen.wiki/missions/x",
                 version, List.of(new WikeloEquipmentRecipe.Ingredient("Metamaterial Test #188", "11", "meta-188", craft, null)),
-                List.of(new WikeloEquipmentRecipe.Reward("Tiburon Wikelo War Special", "1")));
+                List.of(new WikeloEquipmentRecipe.Reward("Tiburon Wikelo War Special", "1")), 250);
     }
 
     @Test void completesOffersWithCraftsEquipmentAndCatalogImages() {
@@ -89,6 +89,7 @@ class WikeloServiceTest {
         assertThat(result.equipment()).extracting(WikeloShipLoadouts.Item::imageUrl)
                 .containsExactly("https://media.example/tempest.png");
         assertThat(result.equipment().get(0).quantity()).isEqualTo(2);
+        assertThat(result.reputationGain()).isEqualTo(250);
     }
 
     @Test void keepsThePublishedCostWhenTheRecipeIsMissingOrFromAnotherVersion() {
@@ -101,6 +102,7 @@ class WikeloServiceTest {
 
         assertThat(result.ingredients()).isNull();
         assertThat(result.equipment()).isNull();
+        assertThat(result.reputationGain()).isNull();
     }
 
     @Test void keepsLegacyRecipesWithoutIdentifiersWhenNoImageIsKnown() {
