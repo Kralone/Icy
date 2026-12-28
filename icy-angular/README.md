@@ -55,6 +55,25 @@ Notes:
 - Expected external Docker networks: `iceforge_internal` and `iceforge_external`.
 - Expected external volume: `icy_images_data`.
 
+## Pages et nginx
+
+nginx répond 404 à toute adresse qui n'est pas une page de l'application. La liste des pages
+n'est pas écrite à la main : `generate-nginx-routes.js` la tire de `src/app/app.routes.ts`
+(enfants et `loadChildren` compris) au build de l'image, qui l'embarque dans
+`/etc/nginx/iceforge-spa-routes.map`. Les fichiers de `nginx/conf.d/` l'incluent.
+
+Pour ajouter une page, la déclarer dans les routes Angular suffit. Deux garde-fous :
+
+- une route que le script ne sait pas lire (chemin calculé, `matcher`, route fabriquée par une
+  fonction) arrête le build de l'image au lieu d'être oubliée ;
+- `app-route-policy.ts`, utilisé par le serveur SSR et les contrôles de validation, reste une
+  liste écrite à la main : un test échoue si une page des routes n'y figure pas.
+
+```bash
+npm run nginx:routes        # écrit dist/nginx/iceforge-spa-routes.map
+npm run test:nginx-routes   # tests du script
+```
+
 ## Targeted Prerender
 
 Prerender is enabled and intentionally limited to public marketing routes:

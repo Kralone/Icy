@@ -1,4 +1,20 @@
+import { Route } from '@angular/router';
 import { canonicalPrerenderRoutes, isKnownAppRoute, resolveCanonicalRedirect } from './app-route-policy';
+import { routes } from './app.routes';
+
+/** Adresses sans paramètre déclarées dans les routes Angular, enfants et loadChildren compris. */
+async function declaredStaticPaths(config: Route[], prefix = ''): Promise<string[]> {
+  const paths: string[] = [];
+  for (const route of config) {
+    if (route.path === undefined || route.path === '**') {
+      continue;
+    }
+    const fullPath = route.path ? `${prefix}/${route.path}` : prefix;
+    const lazyChildren = route.loadChildren ? ((await route.loadChildren()) as Route[]) : [];
+    paths.push(fullPath || '/', ...(await declaredStaticPaths([...(route.children ?? []), ...lazyChildren], fullPath)));
+  }
+  return [...new Set(paths)].filter((path) => !path.includes(':'));
+}
 
 describe('SSR route policy', () => {
   it('prerenders canonical guide URLs instead of legacy aliases', () => {
@@ -17,6 +33,16 @@ describe('SSR route policy', () => {
     expect(isKnownAppRoute('/confidentialite')).toBe(true);
     expect(isKnownAppRoute('/definitely-not-a-route')).toBe(false);
     expect(isKnownAppRoute('/guides/also-not-a-route')).toBe(false);
+  });
+
+  // nginx tire sa liste des routes Angular (generate-nginx-routes.js). Cette politique, utilisée
+  // par le serveur SSR et par les contrôles de validation, reste écrite à la main : ce test
+  // échoue quand une page est ajoutée dans les routes sans y être reportée.
+  it('knows every static route declared in the Angular router', async () => {
+    const declared = await declaredStaticPaths(routes);
+    expect(declared).toContain('/utilitaires/craft');
+    expect(declared).toContain('/icy/outils/craft');
+    expect(declared.filter((path) => !isKnownAppRoute(path))).toEqual([]);
   });
 
   it('maps every legacy guide URL to its canonical destination', () => {
