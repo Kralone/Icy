@@ -2,12 +2,15 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { RouterLink } from '@angular/router';
 import { OreLocation } from '../../../core/services/ore/ore-location.service';
 import { resolveOrePlace } from '../../../core/services/ore/ore-location-label';
+import { CatalogIconComponent } from '../../../shared/catalog-icon/catalog-icon.component';
+import { CraftIconComponent } from './craft-icon.component';
 import {
   CraftListLine,
   CraftMaterialTotal,
   CraftMiningPlace,
   formatDuration,
   formatScu,
+  materialHue,
   materialTotals,
   miningPlaces,
   totalCraftSeconds
@@ -17,6 +20,7 @@ const PLACE_PREVIEW = 3;
 
 interface MaterialRow extends CraftMaterialTotal {
   amount: string;
+  hue: number;
   places: CraftMiningPlace[];
   morePlaces: number;
 }
@@ -25,7 +29,7 @@ interface MaterialRow extends CraftMaterialTotal {
 @Component({
   selector: 'app-craft-list',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, CatalogIconComponent, CraftIconComponent],
   templateUrl: './craft-list.component.html',
   styleUrl: './craft-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -51,6 +55,7 @@ export class CraftListComponent {
       return {
         ...total,
         amount: total.scu > 0 ? formatScu(total.scu) : `× ${total.quantity}`,
+        hue: materialHue(total.material.name),
         places: places.slice(0, PLACE_PREVIEW),
         morePlaces: Math.max(0, places.length - PLACE_PREVIEW)
       };

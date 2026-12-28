@@ -7,6 +7,7 @@ import { OreLocation, OreLocationService } from '../../../core/services/ore/ore-
 import { AsyncStateComponent } from '../../../shared/async-state/async-state.component';
 import { CatalogIconComponent, CatalogIconKey } from '../../../shared/catalog-icon/catalog-icon.component';
 import { utilityRouteFor } from '../utility-route-context';
+import { CraftIconComponent, CraftIconKey } from './craft-icon.component';
 import { CraftListComponent } from './craft-list.component';
 import { CraftSheetComponent } from './craft-sheet.component';
 import {
@@ -21,6 +22,7 @@ import {
   filterBlueprints,
   formatAmount,
   formatDuration,
+  materialHue,
   resolveList
 } from './craft.model';
 
@@ -36,16 +38,18 @@ const CATEGORY_ICONS: Record<CraftCategoryId, CatalogIconKey> = {
   'other': 'item'
 };
 
+const SOURCE_ICONS: Record<CraftSourceKind, CraftIconKey> = { default: 'star', mission: 'flag', unknown: 'help' };
+
 const SOURCE_LABELS: Record<CraftSourceKind, string> = {
   default: 'Connu au départ',
   mission: 'Mission',
-  unknown: 'Source non renseignée'
+  unknown: 'Source inconnue'
 };
 
 @Component({
   selector: 'app-craft',
   standalone: true,
-  imports: [FormsModule, RouterLink, AsyncStateComponent, CatalogIconComponent, CraftSheetComponent, CraftListComponent],
+  imports: [FormsModule, RouterLink, AsyncStateComponent, CatalogIconComponent, CraftIconComponent, CraftSheetComponent, CraftListComponent],
   templateUrl: './craft.component.html',
   styleUrl: './craft.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -61,7 +65,7 @@ export class CraftComponent implements OnInit {
     { value: 'all', label: 'Toutes' },
     { value: 'mission', label: 'Mission' },
     { value: 'default', label: 'Connu au départ' },
-    { value: 'unknown', label: 'Non renseignée' }
+    { value: 'unknown', label: 'Inconnue' }
   ];
 
   readonly catalog = signal<CraftCatalog | null>(null);
@@ -200,6 +204,14 @@ export class CraftComponent implements OnInit {
     return CATEGORY_ICONS[plan.category];
   }
 
+  categoryIcon(category: CraftCategoryId): CatalogIconKey {
+    return CATEGORY_ICONS[category];
+  }
+
+  sourceIcon(plan: CraftBlueprint): CraftIconKey {
+    return SOURCE_ICONS[plan.sourceKind];
+  }
+
   image(plan: CraftBlueprint): string | null {
     return plan.imageUrl && !this.failedImages().has(plan.imageUrl) ? plan.imageUrl : null;
   }
@@ -213,8 +225,9 @@ export class CraftComponent implements OnInit {
   }
 
   /** Matériaux d'un plan sur une ligne : « 0,36 SCU Agricium ». Les pièces d'un choix non retenues par défaut sont omises. */
-  ingredients(plan: CraftBlueprint): Array<{ amount: string; name: string }> {
-    return plan.slots.filter((slot) => slot.selected).map((slot) => ({ amount: formatAmount(slot), name: slot.material.name }));
+  ingredients(plan: CraftBlueprint): Array<{ amount: string; name: string; hue: number }> {
+    return plan.slots.filter((slot) => slot.selected)
+      .map((slot) => ({ amount: formatAmount(slot), name: slot.material.name, hue: materialHue(slot.material.name) }));
   }
 
   duration(plan: CraftBlueprint): string {

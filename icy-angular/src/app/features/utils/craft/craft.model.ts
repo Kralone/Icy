@@ -162,6 +162,24 @@ export function normalizeText(value: string): string {
   return (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
+/** Teinte des matériaux dont la couleur est évidente (métaux et minéraux réels, minerais les plus connus du jeu). */
+const MATERIAL_HUES: Record<string, number> = {
+  gold: 46, copper: 24, iron: 12, tin: 205, aluminum: 195, silicon: 222, titanium: 182, tungsten: 245,
+  quartz: 300, corundum: 350, beryl: 160, 'pressurized ice': 190, quantainium: 270, hadanite: 325, dolivine: 95
+};
+
+/**
+ * Teinte (0 à 359) qui sert à reconnaître un matériau d'une ligne à l'autre.
+ * C'est un repère visuel stable tiré du nom, pas une donnée du jeu.
+ */
+export function materialHue(name: string): number {
+  const key = normalizeText(name).replace(/\s*\((ore|raw|pure)\)$/, '');
+  if (key in MATERIAL_HUES) return MATERIAL_HUES[key];
+  let hash = 0;
+  for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return hash % 360;
+}
+
 export function typeLabel(type?: string | null, subType?: string | null): string {
   const known = type ? TYPES[type] : undefined;
   if (!known) return type?.startsWith('Char_Clothing') ? 'Vêtement' : 'Objet';

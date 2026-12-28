@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CatalogIconComponent } from '../../../shared/catalog-icon/catalog-icon.component';
+import { CraftIconComponent } from './craft-icon.component';
 import {
   CraftBlueprint,
   CraftSlot,
@@ -10,6 +12,7 @@ import {
   formatDuration,
   formatPercentChange,
   formatScu,
+  materialHue,
   toneOf
 } from './craft.model';
 
@@ -19,7 +22,7 @@ const SOURCE_PREVIEW = 6;
 @Component({
   selector: 'app-craft-sheet',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, CatalogIconComponent, CraftIconComponent],
   templateUrl: './craft-sheet.component.html',
   styleUrl: './craft-sheet.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -86,6 +89,16 @@ export class CraftSheetComponent {
       const multiplier = effectMultiplier(effect, this.qualities()[index] ?? 500);
       return { label: effect.label, change: formatPercentChange(multiplier), tone: toneOf(effect.better, multiplier) };
     });
+  }
+
+  /** Sens global de la pièce à sa qualité actuelle : colore le curseur comme les effets qu'il produit. */
+  slotTone(slot: CraftSlot, index: number): string {
+    const tones = this.slotEffects(slot, index).map((effect) => effect.tone);
+    return tones.includes('better') ? 'better' : tones.includes('worse') ? 'worse' : 'neutral';
+  }
+
+  hue(slot: CraftSlot): number {
+    return materialHue(slot.material.name);
   }
 
   change(multiplier: number): string {

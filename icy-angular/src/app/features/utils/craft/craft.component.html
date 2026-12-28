@@ -2,7 +2,7 @@
   <div class="craft-content">
     <a class="back-link" [routerLink]="[backToMenuLink]">← Retour aux utilitaires</a>
     <header class="intro">
-      <h1>Craft</h1>
+      <h1><span class="title-mark"><app-craft-icon key="hammer" /></span>Craft</h1>
       @if (catalog(); as data) {
         @if (data.gameVersion) { <p class="catalog-meta">Données du jeu, version {{ data.gameVersion }}</p> }
       }
@@ -14,15 +14,19 @@
     @else {
       <section class="search-panel" aria-label="Recherche de plans">
         <div class="category-tabs" role="group" aria-label="Famille d’objets">
-          <button type="button" [class.active]="category() === 'all'" [attr.aria-pressed]="category() === 'all'" (click)="setCategory('all')">Tout</button>
+          <button type="button" [class.active]="category() === 'all'" [attr.aria-pressed]="category() === 'all'" (click)="setCategory('all')"><app-catalog-icon key="catalog" />Tout</button>
           @for (item of categories; track item.id) {
             @if (categoryCounts().get(item.id)) {
-              <button type="button" [class.active]="category() === item.id" [attr.aria-pressed]="category() === item.id" (click)="setCategory(item.id)">{{ item.label }} <span>{{ categoryCounts().get(item.id) }}</span></button>
+              <button type="button" [attr.data-category]="item.id" [class.active]="category() === item.id" [attr.aria-pressed]="category() === item.id" (click)="setCategory(item.id)">
+                @if (item.id === 'fps') { <app-craft-icon key="rifle" /> } @else { <app-catalog-icon [key]="categoryIcon(item.id)" /> }
+                {{ item.label }} <span>{{ categoryCounts().get(item.id) }}</span>
+              </button>
             }
           }
         </div>
         <div class="filters">
           <label class="filter filter--search"><span>Rechercher</span>
+            <app-craft-icon class="search-icon" key="search" />
             <input type="search" [ngModel]="query()" (ngModelChange)="setQuery($event)" placeholder="Objet, matériau ou mission" autocomplete="off">
           </label>
           <label class="filter"><span>Matériau</span>
@@ -41,8 +45,8 @@
       </section>
 
       <div class="view-switch" role="group" aria-label="Colonne affichée">
-        <button type="button" [class.active]="mobileView() === 'plans'" [attr.aria-pressed]="mobileView() === 'plans'" (click)="mobileView.set('plans')">Plans</button>
-        <button type="button" [class.active]="mobileView() === 'list'" [attr.aria-pressed]="mobileView() === 'list'" (click)="mobileView.set('list')">Ma liste @if (listCount()) { <span>{{ listCount() }}</span> }</button>
+        <button type="button" [class.active]="mobileView() === 'plans'" [attr.aria-pressed]="mobileView() === 'plans'" (click)="mobileView.set('plans')"><app-catalog-icon key="catalog" />Plans</button>
+        <button type="button" [class.active]="mobileView() === 'list'" [attr.aria-pressed]="mobileView() === 'list'" (click)="mobileView.set('list')"><app-craft-icon key="clipboard" />Ma liste @if (listCount()) { <span>{{ listCount() }}</span> }</button>
       </div>
 
       <div class="craft-layout" [attr.data-view]="mobileView()">
@@ -51,11 +55,12 @@
           @if (!filtered().length) { <app-async-state kind="empty" title="Aucun plan trouvé" actionLabel="Effacer les filtres" (action)="clearFilters()" /> }
           <ul class="plan-list">
             @for (plan of shown(); track plan.id) {
-              <li class="plan" [class.plan--open]="expandedId() === plan.id">
+              <li class="plan" [attr.data-category]="plan.category" [class.plan--open]="expandedId() === plan.id">
                 <div class="plan-row">
                   <button type="button" class="plan-main" [attr.aria-expanded]="expandedId() === plan.id" [attr.aria-controls]="'plan-' + plan.id" (click)="toggle(plan)">
                     <span class="plan-visual">
                       @if (image(plan); as url) { <img [src]="url" alt="" loading="lazy" (error)="imageFailed(url)"> }
+                      @else if (plan.category === 'fps') { <app-craft-icon key="rifle" /> }
                       @else { <app-catalog-icon [key]="icon(plan)" /> }
                     </span>
                     <span class="plan-title">
@@ -63,16 +68,16 @@
                       <span>{{ plan.typeLabel }}@if (plan.manufacturer) { · {{ plan.manufacturer }} }</span>
                     </span>
                     <span class="plan-materials">
-                      @for (ingredient of ingredients(plan); track $index) { <span class="chip"><b>{{ ingredient.amount }}</b> {{ ingredient.name }}</span> }
+                      @for (ingredient of ingredients(plan); track $index) { <span class="chip" [style.--hue]="ingredient.hue"><b>{{ ingredient.amount }}</b> {{ ingredient.name }}</span> }
                     </span>
                     <span class="plan-facts">
-                      <span class="plan-time">{{ duration(plan) }}</span>
-                      <span class="source" [attr.data-source]="plan.sourceKind">{{ sourceLabel(plan) }}</span>
+                      <span class="plan-time"><app-craft-icon key="clock" />{{ duration(plan) }}</span>
+                      <span class="source" [attr.data-source]="plan.sourceKind"><app-craft-icon [key]="sourceIcon(plan)" />{{ sourceLabel(plan) }}</span>
                     </span>
-                    <span class="plan-chevron" aria-hidden="true">{{ expandedId() === plan.id ? '−' : '+' }}</span>
+                    <span class="plan-chevron"><app-craft-icon key="chevron" /></span>
                   </button>
-                  <button type="button" class="add" (click)="add(plan)" [attr.aria-label]="'Ajouter ' + plan.name + ' à la liste'">
-                    @if (countInList(plan); as count) { <span class="add-count">{{ count }}</span> dans la liste } @else { Ajouter }
+                  <button type="button" class="add" [class.add--listed]="countInList(plan)" (click)="add(plan)" [attr.aria-label]="'Ajouter ' + plan.name + ' à la liste'">
+                    @if (countInList(plan); as count) { <span class="add-count">{{ count }}</span> dans la liste } @else { <app-craft-icon key="plus" /> Ajouter }
                   </button>
                 </div>
                 @if (expandedId() === plan.id) {

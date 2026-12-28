@@ -2,7 +2,7 @@
 <div class="sheet">
   <section class="pieces" aria-label="Pièces et qualité des matériaux">
     <div class="sheet-heading">
-      <h3>Pièces et qualité</h3>
+      <h3><app-craft-icon key="sliders" />Pièces et qualité</h3>
       @if (hasEffects()) {
         <div class="presets" role="group" aria-label="Régler toutes les qualités">
           <button type="button" (click)="setAllQualities(0)">Minimum</button>
@@ -19,17 +19,20 @@
     }
     <ul class="piece-list">
       @for (slot of plan.slots; track $index; let index = $index) {
-        <li class="piece" [class.piece--off]="!included()[index]">
+        <li class="piece" [class.piece--off]="!included()[index]" [style.--hue]="hue(slot)">
           <div class="piece-head">
             <span class="piece-name">{{ slot.name }}</span>
-            <span class="piece-material"><b>{{ amount(slot) }}</b> {{ slot.material.name }}</span>
+            <span class="piece-material">
+              @if (slot.material.kind === 'resource') { <app-catalog-icon key="ore" /> } @else { <app-craft-icon key="leaf" /> }
+              <b>{{ amount(slot) }}</b> {{ slot.material.name }}
+            </span>
           </div>
           @if (slot.choiceKey) {
             <label class="piece-toggle"><input type="checkbox" [checked]="included()[index]" (change)="toggleIncluded(index)"> Utiliser cette pièce</label>
           }
           @if (included()[index]) {
             @if (slot.effects.length) {
-              <div class="quality">
+              <div class="quality" [attr.data-tone]="slotTone(slot, index)">
                 <label [for]="'quality-' + plan.id + '-' + index">Qualité</label>
                 <input type="range" [id]="'quality-' + plan.id + '-' + index" [min]="slot.minQuality" max="1000" step="1"
                   [ngModel]="qualities()[index]" (ngModelChange)="setQuality(index, $event)">
@@ -44,7 +47,7 @@
             } @else {
               <p class="piece-note">La qualité de ce matériau ne modifie aucune statistique connue.</p>
             }
-            @if (slot.minQuality > 1) { <p class="piece-note piece-note--min">Qualité minimale exigée : {{ slot.minQuality }}</p> }
+            @if (slot.minQuality > 1) { <p class="piece-note piece-note--min"><app-craft-icon key="warning" />Qualité minimale exigée : {{ slot.minQuality }}</p> }
           }
         </li>
       }
@@ -54,26 +57,29 @@
   <div class="sheet-side">
     @if (hasEffects()) {
       <section class="result" aria-live="polite">
-        <h3>Effet sur l’objet</h3>
+        <h3><app-craft-icon key="gauge" />Effet sur l’objet</h3>
         <ul class="stat-list">
           @for (stat of stats(); track stat.key) {
             <li [attr.data-tone]="stat.tone"><span>{{ stat.label }}</span><b>{{ change(stat.multiplier) }}</b></li>
           }
         </ul>
         @if (!stats().length) { <p class="hint">Aucun effet chiffrable pour les pièces retenues.</p> }
-        @if (hasUnreliable()) { <p class="hint hint--warning">Une pièce porte un multiplicateur incohérent dans les fichiers du jeu. Il n’est pas compté ici.</p> }
+        @if (hasUnreliable()) { <p class="hint hint--warning"><app-craft-icon key="warning" />Une pièce porte un multiplicateur incohérent dans les fichiers du jeu. Il n’est pas compté ici.</p> }
         <p class="hint">Écart par rapport à la valeur de base de l’objet. Quand plusieurs pièces agissent sur la même statistique, leurs effets se multiplient.</p>
       </section>
     }
 
     <section>
-      <h3>Obtention du plan</h3>
-      @if (plan.sourceKind === 'default') { <p class="source-default">Connu au départ, aucun plan à débloquer.</p> }
-      @else if (plan.sourceKind === 'unknown') { <p class="source-unknown">Les données du jeu n’indiquent pas comment obtenir ce plan.</p> }
+      <h3><app-craft-icon key="flag" />Obtention du plan</h3>
+      @if (plan.sourceKind === 'default') { <p class="source-default"><app-craft-icon key="star" />Connu au départ, aucun plan à débloquer.</p> }
+      @else if (plan.sourceKind === 'unknown') { <p class="source-unknown"><app-craft-icon key="help" />Les données du jeu n’indiquent pas comment obtenir ce plan.</p> }
       @else {
         <ul class="mission-list">
           @for (source of sources(); track $index) {
-            <li><span class="mission-title">{{ source.title }}</span><span class="mission-meta">@if (source.scope) { {{ source.scope }} · }{{ chanceLabel(source.chance) }}</span></li>
+            <li>
+              <span class="mission-title">{{ source.title }}@if (source.scope) { <small>{{ source.scope }}</small> }</span>
+              <span class="mission-chance" [class.mission-chance--sure]="source.chance !== null && source.chance >= 1">{{ chanceLabel(source.chance) }}</span>
+            </li>
           }
         </ul>
         @if (hiddenSources() && !allSources()) { <button type="button" class="link" (click)="allSources.set(true)">Afficher les {{ plan.sources.length }} missions</button> }
@@ -81,9 +87,9 @@
     </section>
 
     <section>
-      <h3>Fabrication</h3>
+      <h3><app-craft-icon key="hammer" />Fabrication</h3>
       <dl class="facts">
-        <div><dt>Durée</dt><dd>{{ duration }}</dd></div>
+        <div><dt><app-craft-icon key="clock" />Durée</dt><dd>{{ duration }}</dd></div>
         <div><dt>Démantèlement</dt>
           <dd>@if (plan.dismantle.length) { @for (part of plan.dismantle; track $index) { <span>{{ scu(part.scu) }} {{ part.material }}</span> } } @else { Rien de récupéré }</dd>
         </div>
