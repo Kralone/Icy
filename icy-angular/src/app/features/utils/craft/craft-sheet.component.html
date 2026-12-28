@@ -14,7 +14,7 @@
     @if (choice(); as group) {
       <p class="choice-note" [class.choice-note--warning]="group.picked !== group.required">
         Ce plan demande {{ group.required }} pièces sur {{ group.options }}, au choix.
-        @if (group.picked !== group.required) { <strong>{{ group.picked }} retenue(s) pour le moment.</strong> }
+        @if (group.picked !== group.required) { <strong>{{ group.picked }} {{ group.picked > 1 ? 'retenues' : 'retenue' }} pour le moment.</strong> }
       </p>
     }
     <ul class="piece-list">

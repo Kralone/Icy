@@ -4,7 +4,7 @@
     <header class="intro">
       <h1>Craft</h1>
       @if (catalog(); as data) {
-        <p class="catalog-meta"><strong>{{ planCount() }}</strong> plans@if (data.gameVersion) { <span> · version {{ data.gameVersion }}</span> }</p>
+        @if (data.gameVersion) { <p class="catalog-meta">Données du jeu, version {{ data.gameVersion }}</p> }
       }
     </header>
 
@@ -47,7 +47,7 @@
 
       <div class="craft-layout" [attr.data-view]="mobileView()">
         <section class="results" aria-live="polite">
-          <div class="results-heading"><h2>{{ resultsTitle() }}</h2><span>{{ filtered().length.toLocaleString('fr-FR') }} plan(s)</span></div>
+          <div class="results-heading"><h2>{{ resultsTitle() }}</h2><span>{{ filtered().length.toLocaleString('fr-FR') }} {{ filtered().length > 1 ? 'plans' : 'plan' }}</span></div>
           @if (!filtered().length) { <app-async-state kind="empty" title="Aucun plan trouvé" actionLabel="Effacer les filtres" (action)="clearFilters()" /> }
           <ul class="plan-list">
             @for (plan of shown(); track plan.id) {

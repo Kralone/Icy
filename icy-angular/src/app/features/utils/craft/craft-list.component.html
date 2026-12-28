@@ -1,7 +1,7 @@
 <aside class="list" aria-label="Liste de fabrication">
   <header class="list-heading">
     <h2>Liste de fabrication</h2>
-    @if (lines().length) { <span>{{ objectCount() }} objet(s)</span> }
+    @if (lines().length) { <span>{{ objectCount() }} {{ objectCount() > 1 ? 'objets' : 'objet' }}</span> }
   </header>
 
   @if (!lines().length) {
@@ -34,7 +34,7 @@
               @if (locations() === null) { <p class="material-note">Zones de minage en cours de chargement…</p> }
               @else if (row.places.length) {
                 <p class="material-note">
-                  @for (place of row.places; track $index; let last = $last) {<span class="place">{{ place.label }}@if (place.system) { ({{ place.system }}) }@if (place.probability !== null) { <i>{{ percent(place.probability) }}</i> }</span>@if (!last) {, }}@if (row.morePlaces) { et {{ row.morePlaces }} autre(s) lieu(x) }
+                  @for (place of row.places; track $index; let last = $last) {<span class="place">{{ place.label }}@if (place.system) { ({{ place.system }}) }@if (place.probability !== null) { <i>{{ percent(place.probability) }}</i> }</span>@if (!last) {, }}@if (row.morePlaces) { et {{ row.morePlaces }} {{ row.morePlaces > 1 ? 'autres lieux' : 'autre lieu' }} }
                 </p>
               } @else { <p class="material-note">Aucune zone de minage connue.</p> }
             } @else { <p class="material-note">Objet à récolter ou à récupérer, lieu non renseigné dans les données.</p> }

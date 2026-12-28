@@ -92,7 +92,6 @@ export class CraftComponent implements OnInit {
     for (const plan of this.blueprints()) counts.set(plan.category, (counts.get(plan.category) ?? 0) + 1);
     return counts;
   });
-  readonly planCount = computed(() => this.blueprints().length.toLocaleString('fr-FR'));
   readonly lines = computed(() => resolveList(this.entries(), this.blueprints()));
   readonly listCount = computed(() => this.lines().reduce((sum, line) => sum + line.count, 0));
   readonly hasFilters = computed(() => !!this.query().trim() || !!this.materialId() || this.source() !== 'all');
