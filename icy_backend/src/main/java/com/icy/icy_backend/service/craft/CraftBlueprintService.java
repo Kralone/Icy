@@ -61,14 +61,22 @@ public class CraftBlueprintService {
     }
 
     /**
-     * Change à chaque écriture d'une synchronisation : la somme des numéros de run avance à chaque plan relu ou
-     * confirmé, y compris sur les pages qui suivent la première, et le nombre de plans change quand un plan est retiré.
+     * Change à chaque écriture qui touche ce que lit {@link #load()}.
+     * Plans : la somme des numéros de run avance à chaque plan relu ou confirmé, y compris sur les pages qui suivent
+     * la première, et le nombre de plans change quand un plan est retiré.
+     * Fiches du catalogue : les plans sont lus avant que les objets soient publiés, et une image peut être corrigée
+     * hors synchronisation ; l'empreinte couvre donc aussi les champs repris des fiches (image, fabricant, taille).
      */
     private String stamp() {
         return jdbc.queryForObject("""
-                SELECT COUNT(*) || ':' || COALESCE(SUM(last_seen_run_id), 0) || ':' || COALESCE(MAX(id), 0)
-                FROM catalog.raw_records
-                WHERE source = :source AND dataset_key = :dataset AND active = TRUE
+                SELECT (SELECT COUNT(*) || ':' || COALESCE(SUM(last_seen_run_id), 0) || ':' || COALESCE(MAX(id), 0)
+                        FROM catalog.raw_records
+                        WHERE source = :source AND dataset_key = :dataset AND active = TRUE)
+                    || '|' ||
+                       (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtext(id || '|' || image_url || '|' || image_is_fallback
+                               || '|' || COALESCE(manufacturer, '') || '|' || COALESCE(size, ''))::bigint), 0)
+                        FROM catalog.entries
+                        WHERE source = :source AND active = TRUE)
                 """, source(), String.class);
     }
 

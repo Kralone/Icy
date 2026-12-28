@@ -115,6 +115,27 @@ class CraftBlueprintDatabaseTest {
                 .contains("Breton II").doesNotContain("Breton");
     }
 
+    @Test
+    void followsCatalogEntriesPublishedOrCorrectedAfterThePlans() {
+        var live = new CraftBlueprintService(new NamedParameterJdbcTemplate(new SingleConnectionDataSource(connection, true)), mapper, 0);
+        jdbc.update("UPDATE catalog.entries SET active = FALSE WHERE source = ? AND external_id = ?", WIKI,
+                "26838ca7-418a-47d2-8429-7339ebbb8993");
+        assertThat(cannonImage(live)).isNull();
+
+        // Les objets sont publiés après la lecture des plans.
+        long item = entry("26838ca7-418a-47d2-8429-7339ebbb8993", "items", "SHIP_WEAPON", "Omnisky III Cannon", "/images/omnisky.webp");
+        assertThat(cannonImage(live)).isEqualTo("/images/omnisky.webp");
+
+        // Une image est corrigée hors synchronisation.
+        jdbc.update("UPDATE catalog.entries SET image_url = '/images/corrigee.webp' WHERE id = ?", item);
+        assertThat(cannonImage(live)).isEqualTo("/images/corrigee.webp");
+    }
+
+    private static String cannonImage(CraftBlueprintService service) {
+        return service.catalog().blueprints().stream().filter(plan -> plan.name().equals("Omnisky III Cannon"))
+                .findFirst().orElseThrow().imageUrl();
+    }
+
     private long newRun() {
         return jdbc.queryForObject(
                 "INSERT INTO catalog.sync_runs(operation,status) VALUES('SCRAPE_AND_MAP','SUCCEEDED') RETURNING id", Long.class);
