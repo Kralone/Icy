@@ -32,6 +32,7 @@
               </span>
               <b class="material-amount">{{ row.amount }}</b>
             </div>
+            @if (row.incomplete && (row.scu > 0 || row.quantity > 0)) { <p class="material-note material-note--quality"><app-craft-icon key="warning" />Total incomplet : une pièce n’a pas de quantité dans les données du jeu.</p> }
             @if (row.minQuality > 1) { <p class="material-note material-note--quality"><app-craft-icon key="warning" />Qualité minimale : {{ row.minQuality }}</p> }
             @if (row.material.kind === 'resource') {
               @if (locations() === null) { <p class="material-note">Zones de minage en cours de chargement…</p> }

@@ -518,6 +518,8 @@ export interface CraftMaterialTotal {
   minQuality: number;
   /** Vrai si la quantité dépend d'un choix de pièces : seules les pièces retenues dans la fiche sont comptées. */
   fromChoice: boolean;
+  /** Vrai si une pièce comptée n'a pas de quantité dans les données du jeu : le total affiché est un minimum. */
+  incomplete: boolean;
 }
 
 export function resolveList(entries: readonly CraftListEntry[], blueprints: readonly CraftBlueprint[], choices: CraftChoices = {}): CraftListLine[] {
@@ -537,11 +539,12 @@ export function materialTotals(lines: readonly CraftListLine[]): CraftMaterialTo
     for (const [index, slot] of line.blueprint.slots.entries()) {
       if (!line.included[index]) continue;
       const total = totals.get(slot.material.id)
-        ?? { material: slot.material, scu: 0, quantity: 0, minQuality: 0, fromChoice: false };
+        ?? { material: slot.material, scu: 0, quantity: 0, minQuality: 0, fromChoice: false, incomplete: false };
       total.scu += (slot.scu ?? 0) * line.count;
       total.quantity += (slot.quantity ?? 0) * line.count;
       total.minQuality = Math.max(total.minQuality, slot.minQuality);
       total.fromChoice ||= slot.choiceKey != null;
+      total.incomplete ||= slot.scu == null && slot.quantity == null;
       totals.set(slot.material.id, total);
     }
   }

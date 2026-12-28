@@ -54,7 +54,8 @@ export class CraftListComponent {
         : [];
       return {
         ...total,
-        amount: total.scu > 0 ? formatScu(total.scu) : `× ${total.quantity}`,
+        // Une quantité absente des données n'est jamais présentée comme « × 0 ».
+        amount: total.scu > 0 ? formatScu(total.scu) : total.quantity > 0 || !total.incomplete ? `× ${total.quantity}` : 'Quantité non renseignée',
         places: places.slice(0, PLACE_PREVIEW),
         morePlaces: Math.max(0, places.length - PLACE_PREVIEW)
       };
@@ -88,7 +89,7 @@ export class CraftListComponent {
       ...this.lines().map((line) => `${line.count} × ${line.blueprint.name}`),
       '',
       'Matériaux',
-      ...this.materials().map((row) => `${row.amount} ${row.material.name}`)
+      ...this.materials().map((row) => `${row.amount} ${row.material.name}${row.incomplete && (row.scu > 0 || row.quantity > 0) ? ' (total incomplet)' : ''}`)
     ].join('\n');
     navigator.clipboard?.writeText(text).then(() => {
       this.copied.set(true);

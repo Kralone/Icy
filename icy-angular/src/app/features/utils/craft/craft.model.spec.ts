@@ -200,7 +200,12 @@ describe('craft model', () => {
       ['Agricium', 0.72, 0], ['Taranite', 0.09, 0], ['Aslarite', 0.06, 0], ['Dolivine', 0, 14], ['Hadanite', 0, 14]
     ]);
     expect(totals.find((total) => total.material.name === 'Aslarite')).toMatchObject({ minQuality: 600, fromChoice: true });
-    expect(totals.find((total) => total.material.name === 'Agricium')).toMatchObject({ minQuality: 1, fromChoice: false });
+    expect(totals.find((total) => total.material.name === 'Agricium')).toMatchObject({ minQuality: 1, fromChoice: false, incomplete: false });
+    // Une pièce sans quantité dans les données rend le total incomplet au lieu de compter zéro.
+    const unknown = { ...cannon, slots: [cannon.slots[0], { ...cannon.slots[0], scu: null }, { ...cannon.slots[1], quantity: null }] };
+    expect(materialTotals([{ blueprint: unknown, count: 2, included: [true, true, true] }])
+      .map((total) => [total.material.name, total.scu, total.quantity, total.incomplete]))
+      .toEqual([['Agricium', 0.72, 0, true], ['Hadanite', 0, 0, true]]);
     // Le choix fait dans la fiche remplace le choix par défaut : la troisième pièce à la place de la deuxième.
     const chosen = materialTotals(resolveList([{ id: 'aztalan', count: 3 }], catalog.blueprints, { aztalan: [true, false, true] }));
     expect(chosen.map((total) => [total.material.name, total.scu])).toEqual([['Lindinium', 0.09], ['Taranite', 0.09]]);
