@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, injec
 import { FormsModule } from '@angular/forms';
 import { User } from '../../../model/user.model';
 import { EffectiveAssignmentMode, MODE_LABELS, occupancyLabel, occupancyPercent } from '../operation-group.model';
-import { AssignmentMode, GroupSettings, MODE_HINTS, OrganizationGroup, sortedChildren } from './operation-organization.model';
+import { AssignmentMode, GroupSettings, OrganizationGroup, sortedChildren } from './operation-organization.model';
 
 export type GroupPanelTab = 'equipage' | 'ressources' | 'reglages';
 
@@ -40,7 +40,6 @@ export class OperationGroupPanelComponent {
   readonly tab = signal<GroupPanelTab>('equipage');
   readonly settings = signal<GroupSettings>({ name: '', description: '', capacity: null, parentId: null, assignmentMode: 'INHERITED', sortOrder: 0, responsibleUserId: null });
   readonly modeLabels = MODE_LABELS;
-  readonly modeHints = MODE_HINTS;
   readonly modes: AssignmentMode[] = ['INHERITED', 'FREE', 'VALIDATION', 'MANAGED'];
 
   readonly parent = computed(() => this.groups().find(candidate => candidate.id === this.group().parentId) ?? null);
@@ -112,11 +111,6 @@ export class OperationGroupPanelComponent {
   inheritedLabel(): string {
     const parent = this.parent();
     return `Hérité ${parent ? 'de ' + parent.name : 'de l’opération'} (${this.modeLabels[this.inheritedMode()]})`;
-  }
-
-  settingsModeHint(): string {
-    const mode = this.settings().assignmentMode;
-    return this.modeHints[mode === 'INHERITED' ? this.inheritedMode() : mode];
   }
 
   patch(change: Partial<GroupSettings>): void { this.settings.update(current => ({ ...current, ...change })); }

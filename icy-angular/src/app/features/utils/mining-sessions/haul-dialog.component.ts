@@ -45,7 +45,6 @@ interface LineForm { commodityId: number | null; scu: string; destination: OreDe
 
         <label class="field">Vendu par
           <select name="recipient" [(ngModel)]="form.recipient">@for (p of sheet().participants; track p.user.id) { <option [ngValue]="p.user.id">{{ p.user.username }}{{ p.user.id === form.holder ? ' (détenteur, la vend lui-même)' : '' }}</option> }</select>
-          <small>{{ form.recipient === form.holder ? 'Déjà dans le stock du détenteur : la vente est possible immédiatement.' : 'À remettre à ce vendeur, qui confirme la remise sur la fiche.' }}</small>
         </label>
 
         <section class="block">
@@ -65,7 +64,6 @@ interface LineForm { commodityId: number | null; scu: string; destination: OreDe
             </div>
           }
           <button type="button" class="btn small" style="justify-self: start" [disabled]="form.lines.length >= 20" (click)="addLine()">+ Matériau</button>
-          <p class="note">Les composants démontés (armes, boucliers…) ne sont pas des marchandises UEX : leur vente s’enregistre en vente directe, sans cargaison.</p>
         </section>
         @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
         <div class="dialog-actions">

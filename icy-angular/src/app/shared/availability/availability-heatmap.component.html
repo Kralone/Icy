@@ -2,7 +2,7 @@
   <header class="avail-head">
     <div>
       <h2 id="availability-heatmap-title" class="avail-title">Disponibilités</h2>
-      <p class="avail-sub">Créneaux habituels des membres, à l'heure de Paris. Survole ou touche une case pour voir qui est là.</p>
+      <p class="avail-sub">Heure de Paris</p>
     </div>
     @if (!loading() && !loadError()) {
       <span class="avail-count" [class.is-empty]="filled().length === 0">{{ filled().length }} / {{ members().length }} renseignés</span>

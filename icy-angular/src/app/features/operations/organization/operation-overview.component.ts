@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EffectiveAssignmentMode, MODE_LABELS, occupancyLabel, occupancyPercent } from '../operation-group.model';
-import { MODE_HINTS, OrganizationGroup, sortedChildren } from './operation-organization.model';
+import { OrganizationGroup, sortedChildren } from './operation-organization.model';
 
 /** Vue d'ensemble : toute la structure d'un coup, construite sur les données réelles, plus le mode d'affectation de l'opération. */
 @Component({
@@ -24,7 +24,6 @@ export class OperationOverviewComponent {
 
   readonly modes: EffectiveAssignmentMode[] = ['FREE', 'VALIDATION', 'MANAGED'];
   readonly modeLabels = MODE_LABELS;
-  readonly modeHints = MODE_HINTS;
   readonly roots = computed(() => sortedChildren(this.groups(), null));
   readonly assignedMembers = computed(() => new Set(this.groups().flatMap(group => group.members.map(member => member.userId))).size);
   readonly pendingRequests = computed(() => this.groups().filter(group => !group.container).reduce((total, group) => total + group.pendingRequests, 0));

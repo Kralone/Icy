@@ -45,7 +45,6 @@ export class CraftListComponent {
 
   readonly objectCount = computed(() => this.lines().reduce((sum, line) => sum + line.count, 0));
   readonly duration = computed(() => formatDuration(totalCraftSeconds(this.lines())));
-  readonly hasChoice = computed(() => this.materials().some((row) => row.fromChoice));
   readonly materials = computed<MaterialRow[]>(() => {
     const locations = this.locations() ?? [];
     return materialTotals(this.lines()).map((total) => {

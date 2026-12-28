@@ -6,7 +6,7 @@ import { CatalogEntry } from '../../../core/services/catalog/catalog.service';
 import { EventService } from '../../../core/services/event/event.service';
 import { OperationIconComponent } from '../../operations/briefing/operation-icon.component';
 import { OperationConfirmService } from '../../operations/operation-confirm.service';
-import { CrewPreset, POSITION_ICONS, POSITION_MODE_HINTS, POSITION_MODE_LABELS, PositionDraft, positionIcon, PositionMode } from '../../operations/organization/operation-crew.model';
+import { CrewPreset, POSITION_ICONS, POSITION_MODE_LABELS, PositionDraft, positionIcon, PositionMode } from '../../operations/organization/operation-crew.model';
 import { OperationShipPickerComponent } from '../../operations/organization/operation-ship-picker.component';
 
 interface PresetDraft {
@@ -79,7 +79,6 @@ export class CrewPresetsComponent implements OnInit {
   readonly icons = POSITION_ICONS;
   readonly modes: PositionMode[] = ['SELF', 'MANAGED'];
   readonly modeLabels = POSITION_MODE_LABELS;
-  readonly modeHints = POSITION_MODE_HINTS;
   readonly positionIcon = positionIcon;
   readonly maxPositions = MAX_POSITIONS;
 

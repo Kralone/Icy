@@ -26,12 +26,6 @@ export interface GroupSettings {
   responsibleUserId: string | null;
 }
 
-export const MODE_HINTS: Record<EffectiveAssignmentMode, string> = {
-  FREE: 'Un membre présent rejoint le groupe tout de suite, s’il reste une place.',
-  VALIDATION: 'Un membre présent envoie une demande ; un organisateur ou le responsable l’accepte.',
-  MANAGED: 'Les membres ne rejoignent pas ce groupe eux-mêmes.'
-};
-
 export function sortedChildren(groups: OrganizationGroup[], parentId: number | null): OrganizationGroup[] {
   return groups.filter(group => (group.parentId ?? null) === parentId).sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
 }

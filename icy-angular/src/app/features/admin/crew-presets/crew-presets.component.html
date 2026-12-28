@@ -3,7 +3,6 @@
     <div>
       <a class="back" routerLink="/icy/admin">← Administration</a>
       <h1>Presets d’équipage</h1>
-      <p class="lead">Un preset décrit un équipage type pour un vaisseau. Les équipages créés à partir de lui suivent ses modifications dans les opérations à venir, tant que leurs postes ne sont pas retouchés dans l’opération. Les opérations terminées ne changent pas.</p>
     </div>
     @if (!draft()) { <button type="button" class="primary" (click)="create()"><span aria-hidden="true">+</span> Nouveau preset</button> }
   </header>
@@ -26,7 +25,7 @@
 
       <div class="fields">
         <label>Nom du preset<input name="presetName" [ngModel]="current.name" (ngModelChange)="set('name', $event)" maxlength="120" placeholder="Carrack — Exploration"></label>
-        <label>Capacité de l’équipage<input name="presetCapacity" type="number" min="1" max="10000" step="1" [ngModel]="current.capacity" (ngModelChange)="set('capacity', toNumber($event))" placeholder="Libre"><small>Choix d’organisation, modifiable dans chaque opération. Vide : pas de limite.</small></label>
+        <label>Capacité de l’équipage<input name="presetCapacity" type="number" min="1" max="10000" step="1" [ngModel]="current.capacity" (ngModelChange)="set('capacity', toNumber($event))" placeholder="Libre"></label>
         <label class="fields__wide">Description<textarea name="presetDescription" rows="2" maxlength="2000" [ngModel]="current.description" (ngModelChange)="set('description', $event)" placeholder="Usage prévu de cet équipage"></textarea></label>
       </div>
 
@@ -35,12 +34,11 @@
         <div class="mode" role="radiogroup" aria-label="Attribution des postes">
           @for (mode of modes; track mode) { <button type="button" role="radio" [attr.aria-checked]="current.positionMode === mode" (click)="set('positionMode', mode)">{{ modeLabels[mode] }}</button> }
         </div>
-        <p class="hint">{{ modeHints[current.positionMode] }}</p>
       </div>
 
       <div class="block">
         <h3>Postes</h3>
-        @if (!current.positions.length) { <p class="empty">Aucun poste : ce preset décrit un équipage libre.</p> }
+        @if (!current.positions.length) { <p class="empty">Aucun poste</p> }
         <ul class="rows">
           @for (position of current.positions; track $index; let row = $index) {
             <li class="row">
@@ -79,7 +77,7 @@
     } @else if (loading() && !presets().length) {
       <p class="state" role="status">Chargement des presets…</p>
     } @else if (!presets().length) {
-      <p class="state">Aucun preset pour l’instant. Créez-en un pour proposer aux organisateurs un équipage prêt à l’emploi.</p>
+      <p class="state">Aucun preset</p>
     } @else if (!visible().length) {
       <p class="state">Aucun preset ne correspond à ce filtre.</p>
     }

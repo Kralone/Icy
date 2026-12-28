@@ -15,7 +15,7 @@ interface Draft { body: string; mediaFile: string | null; saving: boolean; messa
   imports: [DatePipe, FormsModule, MediaPickerComponent],
   template: `
     <section class="templates">
-      <p class="muted intro">{{ '{' }}pseudo{{ '}' }}, {{ '{' }}grade{{ '}' }} et {{ '{' }}pôle{{ '}' }} sont remplacés pour chaque membre. Une campagne de rappel copie le texte au moment où elle est créée : la modifier ensuite ne change pas ce modèle.</p>
+      <p class="muted intro">{{ '{' }}pseudo{{ '}' }}, {{ '{' }}grade{{ '}' }} et {{ '{' }}pôle{{ '}' }} sont remplacés pour chaque membre.</p>
       <div class="template-layout">
         <nav class="glace-panel template-list" aria-label="Modèles">
           @for (group of groups; track group.key) {

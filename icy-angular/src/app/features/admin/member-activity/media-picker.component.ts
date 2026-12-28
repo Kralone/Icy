@@ -34,8 +34,6 @@ export function isBotMedia(image: ImageMetadata): boolean {
           </select>
           @if (file() && !current() && loaded()) {
             <small class="media__warning">« {{ file() }} » n’est pas dans la catégorie « {{ category }} » de la bibliothèque d’images : importez-le dans cette catégorie (Admin › Images) ou choisissez-en un autre. Sans lui, le texte part seul.</small>
-          } @else {
-            <small class="muted">Les fichiers de la catégorie « {{ category }} » de la bibliothèque d’images (Admin › Images).</small>
           }
         </div>
       </div>

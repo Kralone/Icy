@@ -8,7 +8,6 @@ export interface ActivityText {
   activity: SessionActivity;
   /** « Fiches de minage » : titre de la liste et lien retour. */
   listTitle: string;
-  listIntro: string;
   /** « Session de minage » : pastille du bandeau. */
   sessionLabel: string;
   /** « Nouvelle fiche de minage ». */
@@ -17,10 +16,6 @@ export interface ActivityText {
   /** Nom d'une marchandise : « minerai », « matériau ». */
   goods: string;
   goodsPlural: string;
-  /** « Le minerai remis », « Le matériau remis ». */
-  theGoods: string;
-  /** Option d'opération qui crée la fiche liée. */
-  operationOption: string;
   path: string;
 }
 
@@ -28,27 +23,21 @@ export const ACTIVITY_TEXTS: Record<SessionActivity, ActivityText> = {
   MINING: {
     activity: 'MINING',
     listTitle: 'Fiches de minage',
-    listIntro: 'Raffinage, ventes et partage d’une session, pour toute l’équipe.',
     sessionLabel: 'Session de minage',
     newSheet: 'Nouvelle fiche de minage',
     heroImage: '/assets/images/home/activities/mining.jpg',
     goods: 'minerai',
     goodsPlural: 'minerais',
-    theGoods: 'le minerai',
-    operationOption: 'Session de minage',
     path: sessionsPath('MINING')
   },
   SALVAGE: {
     activity: 'SALVAGE',
     listTitle: 'Fiches de salvage',
-    listIntro: 'Cargaisons récupérées, raffinage du matériau de construction, ventes et partage d’une session de salvage.',
     sessionLabel: 'Session de salvage',
     newSheet: 'Nouvelle fiche de salvage',
     heroImage: '/assets/images/tools/salvage-sheet.jpg',
     goods: 'matériau',
     goodsPlural: 'matériaux',
-    theGoods: 'le matériau',
-    operationOption: 'Session de salvage',
     path: sessionsPath('SALVAGE')
   }
 };

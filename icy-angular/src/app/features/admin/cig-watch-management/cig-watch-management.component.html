@@ -106,7 +106,6 @@
               <input [id]="'title-' + entry.id" name="titleFr" [(ngModel)]="draftTitle" maxlength="150" required>
               <label [for]="'excerpt-' + entry.id">Texte français</label>
               <textarea [id]="'excerpt-' + entry.id" name="excerptFr" [(ngModel)]="draftExcerpt" maxlength="600" rows="5" required></textarea>
-              <p>La traduction automatique peut nécessiter une correction. Enregistrer conserve cette entrée en attente de publication.</p>
               <div class="entry-actions">
                 <button type="submit" [disabled]="busyEntryId !== null || !draftTitle.trim() || !draftExcerpt.trim()">Enregistrer</button>
                 <button type="button" [disabled]="busyEntryId !== null" (click)="editingEntryId = null">Annuler</button>

@@ -110,7 +110,7 @@
                 <input type="date" class="input input--date" [min]="minPauseDate" [(ngModel)]="pauseDates[fiche.id]" (change)="savePause(fiche)">
               </label>
             }
-            @if (fiche.decision === 'REVIENT') { <small class="muted">Noté actif pendant le délai « à surveiller » : il ne sera pas relancé tout de suite.</small> }
+            
             @if (fiche.decision === 'QUITTE') {
               <small class="quit">Il quitte la corpo. <button type="button" class="link-button" (click)="deactivate(fiche)">Désactiver son compte</button></small>
             }

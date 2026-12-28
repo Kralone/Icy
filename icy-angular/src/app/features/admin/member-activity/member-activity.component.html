@@ -12,7 +12,6 @@
 
     @if (settingsOpen) {
       <form class="settings glace-panel" (ngSubmit)="saveSettings()" data-testid="activity-settings">
-        <p class="settings__help">Jours sans visite du site ni opération confirmée avant qu’un membre passe « à surveiller », puis « inactif ».</p>
         <label>À surveiller dès
           <input type="number" min="1" max="364" name="watchDays" [(ngModel)]="settingsDraft.watchDays" [disabled]="!isDirector"> jours
         </label>

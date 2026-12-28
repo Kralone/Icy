@@ -7,8 +7,6 @@
       <button type="button" role="tab" [attr.aria-selected]="tab() === 'history'" (click)="tab.set('history')">Historique</button>
     </div>
   </header>
-  <p class="note">Toute dépense, tout reversement et tout ajustement à la baisse ne sort de la banque qu’après l’accord d’un officier
-    qui ne l’a pas déclaré et n’en est pas le bénéficiaire.</p>
   @if (tab() === 'pending') {
     @if (!pendingRequests().length) {
       <p class="empty">Aucune sortie en attente.</p>

@@ -150,7 +150,7 @@ describe('OperationCrewPanelComponent', () => {
 
   it('applies a preset after confirmation: the crew takes its positions and follows it', async () => {
     const element = await render();
-    expect(element.querySelector('.preset-link--off')!.textContent).toContain('ne suit aucun preset');
+    expect(element.querySelector('.preset-link')).toBeNull();
     const confirm = TestBed.inject(OperationConfirmService) as unknown as { ask: ReturnType<typeof vi.fn> };
     fixture.componentInstance.applyPreset('p1');
     // « Artilleur » n'est pas dans le preset : la confirmation le dit, et dit que Mira reste dans l'équipage.

@@ -408,12 +408,6 @@ export function groupBlueprints(blueprints: readonly CraftBlueprint[], sort: Cra
     || left.name.localeCompare(right.name, 'fr', { numeric: true }));
 }
 
-/** Vrai si toutes les statistiques du plan gardent leur valeur de base quand chaque matériau est à la qualité 500. */
-export function neutralAtMidQuality(slots: readonly CraftSlot[]): boolean {
-  return slots.every((slot) => slot.effects.every((effect) =>
-    effect.unreliable || Math.abs(effectMultiplier(effect, 500) - 1) < 0.0005));
-}
-
 /** Multiplicateur appliqué à une statistique pour une qualité de matériau donnée (0 à 1000). */
 export function effectMultiplier(effect: Pick<CraftEffect, 'curve'>, quality: number): number {
   const curve = effect.curve;
@@ -516,8 +510,6 @@ export interface CraftMaterialTotal {
   quantity: number;
   /** Plus haute qualité minimale exigée parmi les plans de la liste. */
   minQuality: number;
-  /** Vrai si la quantité dépend d'un choix de pièces : seules les pièces retenues dans la fiche sont comptées. */
-  fromChoice: boolean;
   /** Vrai si une pièce comptée n'a pas de quantité dans les données du jeu : le total affiché est un minimum. */
   incomplete: boolean;
 }
@@ -539,11 +531,10 @@ export function materialTotals(lines: readonly CraftListLine[]): CraftMaterialTo
     for (const [index, slot] of line.blueprint.slots.entries()) {
       if (!line.included[index]) continue;
       const total = totals.get(slot.material.id)
-        ?? { material: slot.material, scu: 0, quantity: 0, minQuality: 0, fromChoice: false, incomplete: false };
+        ?? { material: slot.material, scu: 0, quantity: 0, minQuality: 0, incomplete: false };
       total.scu += (slot.scu ?? 0) * line.count;
       total.quantity += (slot.quantity ?? 0) * line.count;
       total.minQuality = Math.max(total.minQuality, slot.minQuality);
-      total.fromChoice ||= slot.choiceKey != null;
       total.incomplete ||= slot.scu == null && slot.quantity == null;
       totals.set(slot.material.id, total);
     }

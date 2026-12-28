@@ -7,7 +7,7 @@ import { Observable } from 'rxjs';
 import { EventService } from '../../../core/services/event/event.service';
 import { OperationIconComponent } from '../briefing/operation-icon.component';
 import { OperationConfirmService } from '../operation-confirm.service';
-import { CrewMember, CrewPosition, CrewPreset, crewShipStatus, isPositionFull, membersAt, OperationCrew, POSITION_ICONS, POSITION_MODE_HINTS, POSITION_MODE_LABELS, PositionDraft, positionIcon, PositionMode, positionOccupancy } from './operation-crew.model';
+import { CrewMember, CrewPosition, CrewPreset, crewShipStatus, isPositionFull, membersAt, OperationCrew, POSITION_ICONS, POSITION_MODE_LABELS, PositionDraft, positionIcon, PositionMode, positionOccupancy } from './operation-crew.model';
 import { CrewPositionChange, OperationCrewMembersComponent } from './operation-crew-members.component';
 import { FleetRequirement } from './operation-fleet-cards.component';
 import { OrganizationGroup } from './operation-organization.model';
@@ -48,7 +48,6 @@ export class OperationCrewPanelComponent {
 
   readonly icons = POSITION_ICONS;
   readonly modeLabels = POSITION_MODE_LABELS;
-  readonly modeHints = POSITION_MODE_HINTS;
   readonly modes: PositionMode[] = ['SELF', 'MANAGED'];
   readonly positionIcon = positionIcon;
   readonly isFull = isPositionFull;

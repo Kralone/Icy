@@ -55,10 +55,9 @@
         </div>
 
         <!-- Pôle -->
-        <div class="sm:col-span-2" role="group" aria-labelledby="new-event-pole-label" aria-describedby="new-event-pole-help">
+        <div class="sm:col-span-2" role="group" aria-labelledby="new-event-pole-label">
           <span class="block text-sm mb-1 text-gray-300" id="new-event-pole-label">Pôles</span>
           <app-pole-picker [value]="newEvent.poles" (valueChange)="newEvent.poles = $event" [locked]="lockedPole" testId="new-event-pole" />
-          <small id="new-event-pole-help" class="block mt-1 text-xs text-gray-400">{{ lockedPole ? 'Votre pôle reste rattaché. Ajoutez les autres pôles concernés : l’événement apparaîtra sur la page de chacun.' : 'L’événement apparaîtra sur la page de chaque pôle choisi.' }}</small>
         </div>
 
         <!-- Description -->
@@ -327,7 +326,7 @@
                                     @if (!isViewMode && datesChanged) {
                                       <label class="mt-4 flex items-start gap-3 rounded-xl border border-amber-300/30 bg-amber-300/5 p-3 text-sm text-amber-100">
                                         <input type="checkbox" class="mt-1 h-4 w-4 accent-amber-300" [(ngModel)]="keepParticipants">
-                                        <span><strong>Conserver les inscriptions</strong><br><span class="text-amber-100/70">Décochez pour effacer les réponses déjà données : chaque membre devra répondre à nouveau pour la nouvelle date.</span></span>
+                                        <span><strong>Conserver les inscriptions</strong></span>
                                       </label>
                                     }
                                     @if (!isViewMode) {

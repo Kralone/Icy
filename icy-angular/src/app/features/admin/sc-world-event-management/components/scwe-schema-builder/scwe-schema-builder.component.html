@@ -67,7 +67,7 @@
               <option [ngValue]="f.key">{{ f.label || f.key }}</option>
             }
           </select>
-          <span class="sw-msg">Ctrl ou Cmd pour en choisir plusieurs.</span></label>
+          </label>
       </div>
 
       <div class="sw-section-head">
@@ -93,7 +93,7 @@
   }
 
   @if (tab === 'json') {
-    <label class="sw-field"><span class="sw-msg">JSON généré à partir du formulaire, en lecture seule.</span>
-      <textarea class="sw-input sw-mono" rows="16" [ngModel]="generatedJson" readonly></textarea></label>
+    <label class="sw-field">
+      <textarea class="sw-input sw-mono" rows="16" [ngModel]="generatedJson" aria-label="JSON généré" readonly></textarea></label>
   }
 </div>

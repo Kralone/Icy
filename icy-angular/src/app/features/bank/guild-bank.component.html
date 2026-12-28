@@ -2,7 +2,6 @@
   <header class="bank__head">
     <div>
       <h1>Banque</h1>
-      <p class="muted">Registre de l’argent que le trésorier garde en jeu pour la guilde.</p>
     </div>
     @if (access().write) {
       <div class="bank__actions">
@@ -99,7 +98,7 @@
             </div>
           </div>
         } @else {
-          <p class="empty">Aucun mouvement pour l’instant. La courbe apparaîtra au premier dépôt.</p>
+          <p class="empty">Aucun mouvement pour l’instant.</p>
         }
       </section>
 
@@ -128,7 +127,7 @@
       <header><h2 id="bank-projects"><app-operation-icon name="target" /> Projets</h2>
         <span>{{ openProjects().length }} en cours</span></header>
       @if (!openProjects().length && !closedProjects().length) {
-        <p class="empty">Aucun projet.@if (access().write) { Créez un projet pour rassembler l’argent d’un achat, par exemple un vaisseau. }</p>
+        <p class="empty">Aucun projet.</p>
       } @else {
         <ul class="projects">
           @for (project of openProjects(); track project.id) {
@@ -210,7 +209,7 @@
               }
             </div>
           } @else {
-            <p class="empty">Vous n’avez encore rien donné. Pour participer, donnez vos aUEC au trésorier en jeu : il les enregistrera ici.</p>
+            <p class="empty">Vous n’avez encore rien donné.</p>
           }
         }
       </section>
@@ -354,14 +353,6 @@
             <button type="button" role="radio" [attr.aria-checked]="entryForm.kind === kind" [attr.data-kind]="kind" (click)="entryForm.kind = kind">{{ kindLabels[kind] }}</button>
           }
         </div>
-        <p class="note">
-          @switch (entryForm.kind) {
-            @case ('DEPOSIT') { Un joueur vous a donné des aUEC en jeu. }
-            @case ('EXPENSE') { Vous avez dépensé l’argent de la guilde : un achat, un projet. }
-            @case ('PAYOUT') { Vous avez rendu ou donné de l’argent de la guilde à un joueur. }
-            @case ('ADJUSTMENT') { Correction pour coller au solde réel en jeu : un montant négatif le diminue. }
-          }
-        </p>
         @if (isOutflowForm()) {
           <p class="outflow-note" role="note"><b>Sortie d’argent :</b> elle sera en attente jusqu’à l’accord d’un officier qui ne l’a pas déclarée.
             Ne donnez pas l’argent en jeu avant l’approbation.</p>

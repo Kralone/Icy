@@ -60,11 +60,6 @@ export const POSITION_MODE_LABELS: Record<PositionMode, string> = {
   MANAGED: 'Attribués par les responsables'
 };
 
-export const POSITION_MODE_HINTS: Record<PositionMode, string> = {
-  SELF: 'Chaque membre de l’équipage choisit son poste, ou reste sans poste.',
-  MANAGED: 'Seuls les organisateurs et le responsable de l’équipage attribuent les postes.'
-};
-
 /** Pictogrammes proposés pour un poste ; le choix est facultatif. */
 export const POSITION_ICONS: ReadonlyArray<{ key: OperationIconName; label: string }> = [
   { key: 'pilot', label: 'Pilotage' },

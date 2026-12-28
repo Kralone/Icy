@@ -12,8 +12,7 @@ import { AsyncStateComponent } from '../../../shared/async-state/async-state.com
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (missing()) {
-      <app-async-state kind="empty" title="Pas encore de fiche pour cette opération."
-        description="Elle est créée à la publication d’une opération « Session de minage » ou « Session de salvage », avec les membres présents." />
+      <app-async-state kind="empty" title="Pas encore de fiche pour cette opération." />
       <p style="text-align: center"><a [routerLink]="['/icy/operations', operationId]">Retour à l’opération</a></p>
     } @else {
       <app-async-state kind="loading" title="Ouverture de la fiche…" />

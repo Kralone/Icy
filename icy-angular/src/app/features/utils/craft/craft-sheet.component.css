@@ -4,10 +4,8 @@ button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .sheet { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 30px; padding: 22px; border-top: 1px solid var(--line); background: #0b1521; }
-.variant { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 320px) minmax(0, 1fr); gap: 6px 12px; align-items: center; font-size: 13px; color: #c6d4e1; }
+.variant { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 320px); gap: 6px 12px; align-items: center; font-size: 13px; color: #c6d4e1; }
 .variant select { min-height: 42px; padding: 8px 12px; border-radius: 8px; border: 1px solid #395268; background: #09131e; color: #fff; color-scheme: dark; }
-.variant small, .scale { font-size: 12px; line-height: 1.5; color: var(--muted); }
-.scale { margin: 0 0 12px; }
 h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 0 0 12px; color: #f4f8fc; }
 h3 app-craft-icon { color: #7f95a8; --craft-icon-size: 18px; }
 .sheet-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -43,7 +41,7 @@ h3 app-craft-icon { color: #7f95a8; --craft-icon-size: 18px; }
 :is(.effects, .stat-list) li[data-tone="better"] { --tone: var(--good); }
 :is(.effects, .stat-list) li[data-tone="worse"] { --tone: var(--bad); }
 .piece-note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
-.piece-note--min, .hint--warning { display: flex; align-items: flex-start; gap: 6px; color: var(--warn); --craft-icon-size: 15px; }
+.piece-note--min { display: flex; align-items: flex-start; gap: 6px; color: var(--warn); --craft-icon-size: 15px; }
 :is(.effects, .stat-list) li[data-tone="unreliable"] { --tone: var(--warn); }
 .sheet-side { display: grid; gap: 22px; align-content: start; min-width: 0; }
 .stat-list { display: grid; gap: 6px; }
@@ -70,7 +68,6 @@ h3 app-craft-icon { color: #7f95a8; --craft-icon-size: 18px; }
 @media (max-width: 899px) {
   .sheet { grid-template-columns: 1fr; gap: 22px; padding: 16px 12px; }
   .variant { grid-template-columns: auto minmax(0, 1fr); }
-  .variant small { grid-column: 1 / -1; }
   .quality { grid-template-columns: minmax(0, 1fr) 82px; }
   .quality label { grid-column: 1 / -1; }
   .quality input[type="range"] { height: 36px; }

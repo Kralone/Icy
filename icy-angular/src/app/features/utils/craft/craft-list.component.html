@@ -5,7 +5,7 @@
   </header>
 
   @if (!lines().length) {
-    <p class="empty">Ajoutez des plans pour obtenir le total des matériaux à réunir.</p>
+    <p class="empty">Aucun plan ajouté</p>
   } @else {
     <ul class="objects">
       @for (line of lines(); track line.blueprint.id) {
@@ -32,7 +32,7 @@
               </span>
               <b class="material-amount">{{ row.amount }}</b>
             </div>
-            @if (row.incomplete && (row.scu > 0 || row.quantity > 0)) { <p class="material-note material-note--quality"><app-craft-icon key="warning" />Total incomplet : une pièce n’a pas de quantité dans les données du jeu.</p> }
+            @if (row.incomplete && (row.scu > 0 || row.quantity > 0)) { <p class="material-note material-note--quality"><app-craft-icon key="warning" />Total incomplet</p> }
             @if (row.minQuality > 1) { <p class="material-note material-note--quality"><app-craft-icon key="warning" />Qualité minimale : {{ row.minQuality }}</p> }
             @if (row.material.kind === 'resource') {
               @if (locations() === null) { <p class="material-note">Zones de minage en cours de chargement…</p> }
@@ -44,12 +44,11 @@
                 </ul>
                 @if (row.morePlaces) { <p class="material-note">et {{ row.morePlaces }} {{ row.morePlaces > 1 ? 'autres lieux' : 'autre lieu' }}</p> }
               } @else { <p class="material-note">Aucune zone de minage connue.</p> }
-            } @else { <p class="material-note">Objet à récolter ou à récupérer, lieu non renseigné dans les données.</p> }
+            }
           </li>
         }
       </ul>
-      @if (hasChoice()) { <p class="footnote">Pour un plan à pièces au choix, les pièces cochées dans sa fiche sont comptées.</p> }
-      <p class="footnote">Le pourcentage est la chance d’apparition du minerai sur le lieu, lue dans les fichiers du jeu. <a [routerLink]="[miningLink()]">Voir les zones de minage</a></p>
+      <p class="footnote"><a [routerLink]="[miningLink()]">Voir les zones de minage</a></p>
     </section>
 
     <footer class="list-footer">

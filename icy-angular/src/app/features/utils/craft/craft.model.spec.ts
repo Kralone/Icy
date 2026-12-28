@@ -11,7 +11,6 @@ import {
   materialTotals,
   miningPlaces,
   missionTitleParts,
-  neutralAtMidQuality,
   resolveList,
   totalCraftSeconds,
   typeLabel
@@ -199,8 +198,8 @@ describe('craft model', () => {
     expect(totals.map((total) => [total.material.name, total.scu, total.quantity])).toEqual([
       ['Agricium', 0.72, 0], ['Taranite', 0.09, 0], ['Aslarite', 0.06, 0], ['Dolivine', 0, 14], ['Hadanite', 0, 14]
     ]);
-    expect(totals.find((total) => total.material.name === 'Aslarite')).toMatchObject({ minQuality: 600, fromChoice: true });
-    expect(totals.find((total) => total.material.name === 'Agricium')).toMatchObject({ minQuality: 1, fromChoice: false, incomplete: false });
+    expect(totals.find((total) => total.material.name === 'Aslarite')).toMatchObject({ minQuality: 600 });
+    expect(totals.find((total) => total.material.name === 'Agricium')).toMatchObject({ minQuality: 1, incomplete: false });
     // Une pièce sans quantité dans les données rend le total incomplet au lieu de compter zéro.
     const unknown = { ...cannon, slots: [cannon.slots[0], { ...cannon.slots[0], scu: null }, { ...cannon.slots[1], quantity: null }] };
     expect(materialTotals([{ blueprint: unknown, count: 2, included: [true, true, true] }])
@@ -209,8 +208,6 @@ describe('craft model', () => {
     // Le choix fait dans la fiche remplace le choix par défaut : la troisième pièce à la place de la deuxième.
     const chosen = materialTotals(resolveList([{ id: 'aztalan', count: 3 }], catalog.blueprints, { aztalan: [true, false, true] }));
     expect(chosen.map((total) => [total.material.name, total.scu])).toEqual([['Lindinium', 0.09], ['Taranite', 0.09]]);
-    expect(neutralAtMidQuality(cannon.slots)).toBe(true);
-    expect(neutralAtMidQuality([{ ...cannon.slots[0], effects: [{ ...DTO.effects[0], curve: [[0, 1000, 0.8, 1.12]], unreliable: false }] }])).toBe(false);
     expect(totalCraftSeconds(lines)).toBe(2 * 540 + 3 * 210);
     expect(totalCraftSeconds(resolveList([{ id: 'pistol', count: 1 }], catalog.blueprints))).toBeNull();
   });

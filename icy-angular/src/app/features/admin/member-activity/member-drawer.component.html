@@ -19,11 +19,9 @@
       <div><dt>Dernière opération confirmée</dt><dd>{{ member().lastOperationAt ? (member().lastOperationAt | date:'d MMM yyyy') : 'Aucune' }}</dd></div>
       <div><dt>État calculé</dt><dd>{{ stateLabels[member().computedState] }}</dd></div>
     </dl>
-    <p class="muted rule">Calcul : {{ settings().watchDays }} jours sans visite du site ni opération confirmée → à surveiller, {{ settings().inactiveDays }} jours → inactif.</p>
 
     <section class="block">
       <h3 class="glace-panel-title">Corriger l’état</h3>
-      <p class="muted">Quand le calcul se trompe : un membre actif sur Discord mais pas sur le site, une absence prévenue.</p>
       <div class="segmented" role="radiogroup" aria-label="État noté à la main">
         <label [class.on]="manualState === ''"><input type="radio" name="manual" value="" [(ngModel)]="manualState" class="sr-only">Calcul automatique</label>
         <label [class.on]="manualState === 'ACTIF'" data-state="ACTIF"><input type="radio" name="manual" value="ACTIF" [(ngModel)]="manualState" class="sr-only">Actif</label>
@@ -48,7 +46,6 @@
 
     <section class="block">
       <h3 class="glace-panel-title">Annoncer une promotion</h3>
-      <p class="muted">Le bot envoie le message et le GIF du modèle en privé. Les textes se modifient dans l’onglet « Messages du bot ».</p>
       <select class="input" [(ngModel)]="announceCode" aria-label="Annonce à envoyer">
         @for (template of promotionTemplates; track template.code) { <option [value]="template.code">{{ template.label }}</option> }
       </select>
