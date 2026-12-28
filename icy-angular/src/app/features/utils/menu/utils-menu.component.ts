@@ -7,13 +7,26 @@ import { LoadingOverlayComponent } from '../../../shared/loading-overlay/loading
 import { AuthService } from '../../../core/services/auth/auth.service';
 import { memberRank } from '../../../core/services/user/member-rank';
 
-type UtilityScope = 'Interne' | 'Public';
-type UtilityMenuItem = {
+type ToolIcon = 'hammer' | 'pickaxe' | 'rocket' | 'package' | 'warehouse' | 'clipboard' | 'wrench';
+
+interface ToolMenuItem {
   label: string;
+  icon: ToolIcon;
   imageUrl: string;
-  scope: UtilityScope;
   path: string;
-};
+}
+
+/** Cadre d'outils ; tone est la teinte de glace du cadre (triplet RVB). */
+interface ToolMenuGroup {
+  label: string;
+  tone: string;
+  /** Cadre réservé aux membres connectés. */
+  membersOnly?: boolean;
+  items: ToolMenuItem[];
+}
+
+/** Nombre d'emplacements d'un cadre : les emplacements sans outil restent vides. */
+const SLOTS_PER_GROUP = 4;
 
 @Component({
   standalone: true,
@@ -31,6 +44,7 @@ export class UtilsMenuComponent {
   isLoading = true;
   cardsVisible = false;
   activeRankKey = 'JUNIOR';
+  activeRankLabel = 'Junior';
   isMemberPresentation = false;
   private readonly rankAliases: Record<string, string> = {
     USER: 'JUNIOR',
@@ -38,6 +52,14 @@ export class UtilsMenuComponent {
     RECRUE: 'JUNIOR'
   };
   private readonly availableRanks = ['ADMIN', 'OFFICIER', 'SPECIALISTE', 'INGENIEUR', 'ASSOCIE', 'JUNIOR'];
+  private readonly rankLabels: Record<string, string> = {
+    ADMIN: 'Directeur',
+    OFFICIER: 'Officier',
+    SPECIALISTE: 'Spécialiste',
+    INGENIEUR: 'Ingénieur',
+    ASSOCIE: 'Associé',
+    JUNIOR: 'Junior'
+  };
   constructor(
     private userService: UserService,
     private authService: AuthService,
@@ -56,6 +78,7 @@ export class UtilsMenuComponent {
     this.userService.profile$.subscribe((profile) => {
       const roles = profile?.roles ?? [];
       this.activeRankKey = this.normalizeRank(memberRank(roles));
+      this.activeRankLabel = this.rankLabels[this.activeRankKey] ?? this.activeRankKey;
     });
     this.userService.getMyProfile().subscribe({
       next: () => {
@@ -69,60 +92,47 @@ export class UtilsMenuComponent {
     });
   }
 
-  menuItems: UtilityMenuItem[] = [
+  readonly menuGroups: ToolMenuGroup[] = [
     {
-      label: 'Ressources minage',
-      imageUrl: 'https://media.starcitizen.tools/thumb/6/64/Refinery_01_V2-Min.jpg/1200px-Refinery_01_V2-Min.jpg.webp?b5eg9',
-      path: 'ressources-minage',
-      scope: 'Public' as UtilityScope,
+      label: 'Industrie',
+      tone: '186 230 253',
+      items: [
+        { label: 'Craft', icon: 'hammer', imageUrl: 'assets/images/poles/industrie.jpg', path: 'craft' },
+        { label: 'Ressources minage', icon: 'pickaxe', imageUrl: 'https://media.starcitizen.tools/thumb/6/64/Refinery_01_V2-Min.jpg/1200px-Refinery_01_V2-Min.jpg.webp?b5eg9', path: 'ressources-minage' }
+      ]
     },
     {
-      label: 'Fiches minage',
-      imageUrl: 'https://media.starcitizen.tools/thumb/d/d3/Comm-Link-Orion_Mining.jpg/1200px-Comm-Link-Orion_Mining.jpg.webp',
-      path: 'fiches-minage',
-      scope: 'Interne' as UtilityScope,
+      label: 'Vaisseaux et équipement',
+      tone: '34 211 238',
+      items: [
+        { label: 'Vaisseaux', icon: 'rocket', imageUrl: 'https://media.starcitizen.tools/thumb/f/f6/IAE2954-day5-polaris-tunnel-view.jpg/400px-IAE2954-day5-polaris-tunnel-view.jpg.webp', path: 'achat-vaisseaux' },
+        { label: 'Wikelo', icon: 'package', imageUrl: 'https://media.starcitizen.tools/thumb/8/83/Wikelo_Hologram_-_Alpha_4.1.0.jpg/1200px-Wikelo_Hologram_-_Alpha_4.1.0.jpg.webp', path: 'wikelo' },
+        { label: 'Hangar exécutif', icon: 'warehouse', imageUrl: 'https://media.starcitizen.tools/b/b8/Cutter_Approaching_Checkmate_Station.png', path: 'executive-hangar' }
+      ]
     },
     {
-      label: 'Fiches salvage',
-      imageUrl: 'assets/images/tools/salvage-sheet.jpg',
-      path: 'fiches-salvage',
-      scope: 'Interne' as UtilityScope,
-    },
-    {
-      label: 'Hangar executifs',
-      imageUrl: 'https://media.starcitizen.tools/b/b8/Cutter_Approaching_Checkmate_Station.png',
-      path: 'executive-hangar',
-      scope: 'Public' as UtilityScope,
-    },
-    {
-      label: 'Vaisseaux',
-      imageUrl: 'https://media.starcitizen.tools/thumb/f/f6/IAE2954-day5-polaris-tunnel-view.jpg/400px-IAE2954-day5-polaris-tunnel-view.jpg.webp',
-      path: 'achat-vaisseaux',
-      scope: 'Public' as UtilityScope,
-    },
-    {
-      label: 'Wikelo',
-      imageUrl: 'https://media.starcitizen.tools/thumb/8/83/Wikelo_Hologram_-_Alpha_4.1.0.jpg/1200px-Wikelo_Hologram_-_Alpha_4.1.0.jpg.webp',
-      path: 'wikelo',
-      scope: 'Public' as UtilityScope,
-    },
-    {
-      label: 'Craft',
-      imageUrl: 'assets/images/poles/industrie.jpg',
-      path: 'craft',
-      scope: 'Public' as UtilityScope,
+      label: 'Outils internes',
+      tone: '45 212 191',
+      membersOnly: true,
+      items: [
+        { label: 'Fiches minage', icon: 'clipboard', imageUrl: 'https://media.starcitizen.tools/thumb/d/d3/Comm-Link-Orion_Mining.jpg/1200px-Comm-Link-Orion_Mining.jpg.webp', path: 'fiches-minage' },
+        { label: 'Fiches salvage', icon: 'wrench', imageUrl: 'assets/images/tools/salvage-sheet.jpg', path: 'fiches-salvage' }
+      ]
     }
   ];
 
-  get publicItems(): UtilityMenuItem[] {
-    return this.menuItems.filter((item) => item.scope === 'Public');
+  /** Cadres affichés : les outils internes n'apparaissent que pour un membre connecté. */
+  get visibleGroups(): ToolMenuGroup[] {
+    return this.menuGroups.filter((group) => !group.membersOnly || this.isMemberPresentation);
   }
 
-  get internalItems(): UtilityMenuItem[] {
-    return this.menuItems.filter((item) => item.scope === 'Interne');
+  /** Emplacements vides qui complètent un cadre jusqu'à quatre cartes (ou jusqu'au multiple de quatre suivant). */
+  emptySlots(group: ToolMenuGroup): number[] {
+    const total = Math.max(1, Math.ceil(group.items.length / SLOTS_PER_GROUP)) * SLOTS_PER_GROUP;
+    return Array.from({ length: total - group.items.length }, (_, index) => index);
   }
 
-  itemRoute(item: UtilityMenuItem): string {
+  itemRoute(item: ToolMenuItem): string {
     const base = this.isMemberPresentation ? '/icy/outils' : '/utilitaires';
     return `${base}/${item.path}`;
   }
