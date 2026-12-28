@@ -141,6 +141,23 @@ describe('Wikelo ship exchange details', () => {
     expect(element.querySelector('.stats-panel')).toBeNull();
   });
 
+  it('never lets the stats grow past the room left on the side where they open', () => {
+    const element = render({ ...baseShip, equipment: [tempest] });
+    const card = element.querySelector<HTMLButtonElement>('button.equipment-card')!;
+    const rect = (top: number, bottom: number) => ({ top, bottom, left: 20, right: 320, width: 300, height: bottom - top, x: 20, y: top, toJSON: () => ({}) });
+    const height = vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(600);
+    // Fenêtre basse : 280 px sous la carte contre 250 au-dessus, la fiche s'ouvre dessous et s'y limite.
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(rect(250, 320));
+    card.dispatchEvent(new Event('mouseenter'));
+    expect(component.panelPosition()).toEqual({ left: 20, width: 300, maxHeight: 264, top: 328, bottom: null });
+    card.dispatchEvent(new Event('mouseleave'));
+    // Carte en bas d'écran : la fiche s'ouvre au-dessus, plafonnée à 420 px.
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(rect(500, 570));
+    card.dispatchEvent(new Event('mouseenter'));
+    expect(component.panelPosition()).toEqual({ left: 20, width: 300, maxHeight: 420, top: null, bottom: 108 });
+    height.mockRestore();
+  });
+
   it('keeps unknown weapon families and durations honest', () => {
     expect(weaponDetailLabel('Laser Repeater')).toBe('Répétiteur laser');
     expect(weaponDetailLabel('Mass Driver Cannon')).toBe('Mass Driver Cannon');

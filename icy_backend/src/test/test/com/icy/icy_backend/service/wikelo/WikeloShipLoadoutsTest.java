@@ -88,6 +88,13 @@ class WikeloShipLoadoutsTest {
                 org.assertj.core.groups.Tuple.tuple("Aegis Hammerhead - Noise Launcher", 2));
     }
 
+    @Test void readsTheSheetVersionLikeTheContractImport() throws Exception {
+        assertThat(WikeloShipLoadouts.version(mapper.readTree("{\"version\":\"5.0.0-LIVE.1\",\"game_version\":\"old\"}")))
+                .isEqualTo("5.0.0-LIVE.1");
+        assertThat(WikeloShipLoadouts.version(mapper.readTree("{\"game_version\":\"4.10.3-LIVE.2\"}"))).isEqualTo("4.10.3-LIVE.2");
+        assertThat(WikeloShipLoadouts.version(mapper.readTree("{}"))).isNull();
+    }
+
     @Test void ignoresPlaceholdersAndVehiclesWithoutPorts() throws Exception {
         JsonNode vehicle = mapper.readTree("""
                 {"ports":[{"equipped_item":{"uuid":"a","name":"<= PLACEHOLDER =>","type":"Cooler"}},

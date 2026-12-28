@@ -76,7 +76,7 @@
               </button>
               @if (activeKey() === item.key) {
                 <div class="stats-panel" role="group" [id]="panelId(item)" [attr.aria-label]="'Caractéristiques de ' + item.name"
-                  [style.left.px]="panelPosition().left" [style.width.px]="panelPosition().width" [style.top.px]="panelPosition().top" [style.bottom.px]="panelPosition().bottom"
+                  [style.left.px]="panelPosition().left" [style.width.px]="panelPosition().width" [style.max-height.px]="panelPosition().maxHeight" [style.top.px]="panelPosition().top" [style.bottom.px]="panelPosition().bottom"
                   (keydown.escape)="onEscape($event)">
                   <p class="stats-title">{{ item.name }}</p>
                   <p class="stats-subtitle">{{ item.typeLabel }}@if (item.manufacturer) { · {{ item.manufacturer }} }</p>

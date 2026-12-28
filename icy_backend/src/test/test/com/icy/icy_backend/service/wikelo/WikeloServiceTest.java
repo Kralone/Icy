@@ -74,7 +74,8 @@ class WikeloServiceTest {
                 "Military", "Aegis Dynamics", null, null, java.util.Map.of("coolantGeneration", 56d), null);
         when(recipes.published()).thenReturn(List.of(recipe("contract", ship.getSourceVersion())));
         when(loadouts.forVehicles(java.util.Set.of(ship.getRewardUuid())))
-                .thenReturn(java.util.Map.of(ship.getRewardUuid(), List.of(cooler)));
+                .thenReturn(java.util.Map.of(ship.getRewardUuid(),
+                        new WikeloShipLoadouts.Loadout(ship.getSourceVersion(), List.of(cooler))));
         when(images.byExternalId(java.util.Set.of("meta-188", "elespo", "fang", "tempest"))).thenReturn(java.util.Map.of(
                 "fang", "https://media.example/fang.png", "tempest", "https://media.example/tempest.png"));
 
@@ -110,7 +111,8 @@ class WikeloServiceTest {
         var loadout = new WikeloShipLoadouts.Item(null, "Laser amélioré", 1, "WEAPON", "WeaponGun", null, null, null,
                 null, null, null, null, null, null);
         when(recipes.published()).thenReturn(List.of(legacy));
-        when(loadouts.forVehicles(any())).thenReturn(java.util.Map.of(ship.getRewardUuid(), List.of(loadout)));
+        when(loadouts.forVehicles(any())).thenReturn(java.util.Map.of(ship.getRewardUuid(),
+                new WikeloShipLoadouts.Loadout(ship.getSourceVersion(), List.of(loadout))));
         // Sans identifiant à chercher, le service d'images rend une table immuable qui refuse les clés nulles.
         when(images.byExternalId(java.util.Set.of())).thenReturn(java.util.Map.of());
 
@@ -118,5 +120,18 @@ class WikeloServiceTest {
 
         assertThat(result.ingredients()).containsExactly(new WikeloEquipmentRecipe.Ingredient("Wikelo Favor", "50"));
         assertThat(result.equipment()).containsExactly(loadout);
+    }
+
+    @Test void keepsThePublishedEquipmentWhenTheCatalogSheetIsFromAnotherVersion() {
+        WikeloShip ship = offer("contract");
+        var cooler = new WikeloShipLoadouts.Item("tempest", "Tempest", 2, "COMPONENT", "Cooler", null, 3, "B",
+                "Military", "Aegis Dynamics", null, null, null, null);
+        when(recipes.published()).thenReturn(List.of());
+        when(images.byExternalId(any())).thenReturn(java.util.Map.of());
+        for (String version : new String[] {"5.0.0-LIVE.13486822", null}) {
+            when(loadouts.forVehicles(any())).thenReturn(java.util.Map.of(ship.getRewardUuid(),
+                    new WikeloShipLoadouts.Loadout(version, List.of(cooler))));
+            assertThat(service.offers(List.of(ship)).get(0).equipment()).isNull();
+        }
     }
 }

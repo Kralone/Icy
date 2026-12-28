@@ -40,7 +40,8 @@ public class WikeloService {
     /**
      * Offre publiée, complétée à la lecture : {@code ingredients} détaille le coût (image, fabrication des
      * méta-matériaux) quand la recette du contrat est publiée pour la même version, {@code equipment} décrit
-     * l'équipement monté d'après la fiche du vaisseau. Les deux sont absents quand la source ne les donne pas.
+     * l'équipement monté d'après la fiche du vaisseau, si elle est de la même version. Les deux sont absents quand
+     * la source ne les donne pas.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ShipOffer(@JsonUnwrapped WikeloShip ship, List<WikeloEquipmentRecipe.Ingredient> ingredients,
@@ -71,14 +72,17 @@ public class WikeloService {
                         for (var material : slot.options()) imageIds.add(material.uuid());
             }
         }
-        Map<String, List<WikeloShipLoadouts.Item>> equipment = loadouts.forVehicles(rewardUuids);
-        for (var items : equipment.values()) for (var item : items) imageIds.add(item.uuid());
+        Map<String, WikeloShipLoadouts.Loadout> equipment = loadouts.forVehicles(rewardUuids);
+        for (var loadout : equipment.values()) for (var item : loadout.items()) imageIds.add(item.uuid());
         imageIds.remove(null);
         Map<String, String> imageUrls = images.byExternalId(imageIds);
 
         var offers = new ArrayList<ShipOffer>(ships.size());
         for (WikeloShip ship : ships) {
-            List<WikeloShipLoadouts.Item> items = equipment.get(ship.getRewardUuid());
+            WikeloShipLoadouts.Loadout loadout = equipment.get(ship.getRewardUuid());
+            // Une fiche synchronisée dans une autre version que l'offre ne la décrit pas : l'équipement publié fait foi.
+            List<WikeloShipLoadouts.Item> items = loadout != null && loadout.sourceVersion() != null
+                    && loadout.sourceVersion().equals(ship.getSourceVersion()) ? loadout.items() : null;
             offers.add(new ShipOffer(ship, withImages(costs.get(ship), imageUrls),
                     items == null || items.isEmpty() ? null
                             : items.stream().map(item -> item.withImage(image(imageUrls, item.uuid()))).toList()));

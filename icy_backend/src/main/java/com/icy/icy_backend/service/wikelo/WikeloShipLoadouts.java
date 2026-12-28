@@ -61,10 +61,13 @@ public class WikeloShipLoadouts {
         }
     }
 
-    private record Cached(long runId, List<Item> items) {}
+    /** Équipement d'une fiche de vaisseau, avec la version du jeu que cette fiche décrit. */
+    public record Loadout(String sourceVersion, List<Item> items) {}
+
+    private record Cached(long runId, Loadout loadout) {}
 
     /** Équipement par UUID de vaisseau. Un vaisseau absent du catalogue n'a pas d'entrée. */
-    public Map<String, List<Item>> forVehicles(Collection<String> vehicleUuids) {
+    public Map<String, Loadout> forVehicles(Collection<String> vehicleUuids) {
         Set<String> ids = new HashSet<>();
         for (String uuid : vehicleUuids) if (uuid != null && !uuid.isBlank()) ids.add(uuid);
         if (ids.isEmpty()) return Map.of();
@@ -84,23 +87,30 @@ public class WikeloShipLoadouts {
                     SELECT external_id, last_seen_run_id, source_payload::text FROM catalog.entries
                     WHERE source = :source AND dataset_key = 'vehicles' AND active AND external_id IN (:ids)
                     """, Map.of("source", CatalogMapper.WIKI_SOURCE, "ids", stale), rs -> {
-                List<Item> items;
+                Loadout loadout;
                 try {
-                    items = parse(mapper.readTree(rs.getString(3)));
+                    JsonNode vehicle = mapper.readTree(rs.getString(3));
+                    loadout = new Loadout(version(vehicle), parse(vehicle));
                 } catch (java.io.IOException exception) {
                     // Une fiche illisible ne doit pas priver les autres offres de leur équipement.
-                    items = List.of();
+                    loadout = new Loadout(null, List.of());
                 }
-                cache.put(rs.getString(1), new Cached(rs.getLong(2), items));
+                cache.put(rs.getString(1), new Cached(rs.getLong(2), loadout));
             });
         }
-        Map<String, List<Item>> result = new HashMap<>();
+        Map<String, Loadout> result = new HashMap<>();
         for (String uuid : runs.keySet()) {
             Cached cached = cache.get(uuid);
-            if (cached != null) result.put(uuid, cached.items());
+            if (cached != null) result.put(uuid, cached.loadout());
         }
         cache.keySet().removeIf(uuid -> ids.contains(uuid) && !runs.containsKey(uuid));
         return result;
+    }
+
+    /** Version du jeu de la fiche, lue comme à l'import des contrats ({@code version}, sinon {@code game_version}). */
+    static String version(JsonNode vehicle) {
+        String version = text(vehicle.path("version"));
+        return version != null ? version : text(vehicle.path("game_version"));
     }
 
     /** Composants puis armes, regroupés par fiche d'objet, dans l'ordre des emplacements du vaisseau. */

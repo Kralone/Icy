@@ -103,8 +103,8 @@ export class WikeloShipDetailsComponent {
   /** Fiche de caractéristiques ouverte : au survol ou au focus, puis épinglée par un clic ou un appui. */
   readonly activeKey = signal<string | null>(null);
   readonly pinned = signal(false);
-  readonly panelPosition = signal<{ left: number; width: number; top: number | null; bottom: number | null }>(
-    { left: 0, width: 300, top: 0, bottom: null });
+  readonly panelPosition = signal<{ left: number; width: number; maxHeight: number; top: number | null; bottom: number | null }>(
+    { left: 0, width: 300, maxHeight: 420, top: 0, bottom: null });
 
   readonly ingredients = computed<IngredientView[]>(() => {
     const ship = this.ship();
@@ -199,8 +199,11 @@ export class WikeloShipDetailsComponent {
     const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
     // La fiche s'ouvre du côté où il reste le plus de place à l'écran.
     const above = rect.top > window.innerHeight - rect.bottom;
-    this.panelPosition.set(above ? { left, width, top: null, bottom: window.innerHeight - rect.top + 8 }
-      : { left, width, top: rect.bottom + 8, bottom: null });
+    // Sa hauteur est bornée à cette place : dans une fenêtre basse, le contenu défile dans la fiche au lieu de sortir de l'écran.
+    const room = (above ? rect.top : window.innerHeight - rect.bottom) - 16;
+    const maxHeight = Math.max(120, Math.min(420, room));
+    this.panelPosition.set(above ? { left, width, maxHeight, top: null, bottom: window.innerHeight - rect.top + 8 }
+      : { left, width, maxHeight, top: rect.bottom + 8, bottom: null });
     this.activeKey.set(item.key);
   }
 

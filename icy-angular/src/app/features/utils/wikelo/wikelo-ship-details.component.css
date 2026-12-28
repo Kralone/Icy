@@ -49,7 +49,7 @@ button.equipment-card:focus-visible { outline: 2px solid var(--accent); outline-
 .badges > .badge-grade { border-color: #6f5c33; background: #2a2416; color: #f0d08f; font-weight: 600; }
 .badges > .badge-class { border-color: #3d6a5d; background: #12302a; color: #b0f0da; }
 
-.stats-panel { position: fixed; z-index: 60; max-height: min(70vh, 420px); overflow: auto; padding: 14px 15px; border-radius: 10px; border: 1px solid #6f9cc4; background: #0d1a28; box-shadow: 0 16px 40px #000a; }
+.stats-panel { position: fixed; z-index: 60; overflow: auto; padding: 14px 15px; border-radius: 10px; border: 1px solid #6f9cc4; background: #0d1a28; box-shadow: 0 16px 40px #000a; }
 .stats-title { font-size: 15px; font-weight: 600; color: #eaf5ff; }
 .stats-subtitle { font-size: 12px; color: var(--muted); margin: 2px 0 10px; }
 .stats-panel dl { display: grid; gap: 5px; margin: 0; }

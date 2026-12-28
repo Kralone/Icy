@@ -70,9 +70,11 @@ class WikeloShipOffersDatabaseTest {
         entry("vehicles", TIBURON, "SHIP", "Tiburon Wikelo War Special", "https://media.example/tiburon.webp", false, tiburon());
         var loadouts = new WikeloShipLoadouts(named, new ObjectMapper());
 
-        Map<String, List<WikeloShipLoadouts.Item>> first = loadouts.forVehicles(List.of(TIBURON, "absent-vehicle"));
+        Map<String, WikeloShipLoadouts.Loadout> first = loadouts.forVehicles(List.of(TIBURON, "absent-vehicle"));
         assertThat(first).containsOnlyKeys(TIBURON);
-        assertThat(first.get(TIBURON)).extracting(WikeloShipLoadouts.Item::name).contains("Tempest", "FullBlock", "C-07T Cannon");
+        assertThat(first.get(TIBURON).sourceVersion()).isEqualTo("5.0.0-LIVE.13486822");
+        assertThat(first.get(TIBURON).items()).extracting(WikeloShipLoadouts.Item::name)
+                .contains("Tempest", "FullBlock", "C-07T Cannon");
 
         // Sans nouvelle synchronisation, la fiche n'est pas relue : la base peut changer sans effet.
         jdbc.update("UPDATE catalog.entries SET source_payload='{}'::jsonb WHERE external_id=?", TIBURON);
@@ -80,7 +82,8 @@ class WikeloShipOffersDatabaseTest {
 
         run = newRun();
         jdbc.update("UPDATE catalog.entries SET last_seen_run_id=? WHERE external_id=?", run, TIBURON);
-        assertThat(loadouts.forVehicles(List.of(TIBURON)).get(TIBURON)).isEmpty();
+        assertThat(loadouts.forVehicles(List.of(TIBURON)).get(TIBURON))
+                .isEqualTo(new WikeloShipLoadouts.Loadout(null, List.of()));
 
         jdbc.update("UPDATE catalog.entries SET active=FALSE WHERE external_id=?", TIBURON);
         assertThat(loadouts.forVehicles(List.of(TIBURON))).isEmpty();
