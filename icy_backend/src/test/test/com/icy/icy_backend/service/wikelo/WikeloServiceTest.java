@@ -101,4 +101,22 @@ class WikeloServiceTest {
         assertThat(result.ingredients()).isNull();
         assertThat(result.equipment()).isNull();
     }
+
+    @Test void keepsLegacyRecipesWithoutIdentifiersWhenNoImageIsKnown() {
+        WikeloShip ship = offer("contract");
+        var legacy = new WikeloEquipmentRecipe("contract", "Polaris", null, "https://api.star-citizen.wiki/missions/x",
+                ship.getSourceVersion(), List.of(new WikeloEquipmentRecipe.Ingredient("Wikelo Favor", "50")),
+                List.of(new WikeloEquipmentRecipe.Reward("Polaris Wikelo Special", "1")));
+        var loadout = new WikeloShipLoadouts.Item(null, "Laser amélioré", 1, "WEAPON", "WeaponGun", null, null, null,
+                null, null, null, null, null, null);
+        when(recipes.published()).thenReturn(List.of(legacy));
+        when(loadouts.forVehicles(any())).thenReturn(java.util.Map.of(ship.getRewardUuid(), List.of(loadout)));
+        // Sans identifiant à chercher, le service d'images rend une table immuable qui refuse les clés nulles.
+        when(images.byExternalId(java.util.Set.of())).thenReturn(java.util.Map.of());
+
+        var result = service.offers(List.of(ship)).get(0);
+
+        assertThat(result.ingredients()).containsExactly(new WikeloEquipmentRecipe.Ingredient("Wikelo Favor", "50"));
+        assertThat(result.equipment()).containsExactly(loadout);
+    }
 }

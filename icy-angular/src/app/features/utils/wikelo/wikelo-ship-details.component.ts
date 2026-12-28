@@ -133,7 +133,11 @@ export class WikeloShipDetailsComponent {
   constructor() {
     if (typeof document === 'undefined') return;
     // La fiche est positionnée par rapport à la fenêtre : elle se ferme dès que la page défile ou change de taille.
-    const close = () => this.closePanel();
+    // Le défilement de la fiche elle-même, quand elle dépasse sa hauteur, ne la déplace pas : elle reste ouverte.
+    const close = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element && target.closest('.stats-panel'))) this.closePanel();
+    };
     const outside = (event: Event) => {
       const target = event.target;
       if (this.pinned() && !(target instanceof Element && target.closest('.equipment-card, .stats-panel'))) this.closePanel();

@@ -129,6 +129,18 @@ describe('Wikelo ship exchange details', () => {
     expect(element.querySelector('.stats-panel')).toBeNull();
   });
 
+  it('stays open while its own content scrolls and closes when the page scrolls', () => {
+    const element = render({ ...baseShip, equipment: [tempest] });
+    element.querySelector<HTMLButtonElement>('button.equipment-card')!.click();
+    fixture.detectChanges();
+    element.querySelector('.stats-panel')!.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(element.querySelector('.stats-panel')).not.toBeNull();
+    document.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(element.querySelector('.stats-panel')).toBeNull();
+  });
+
   it('keeps unknown weapon families and durations honest', () => {
     expect(weaponDetailLabel('Laser Repeater')).toBe('Répétiteur laser');
     expect(weaponDetailLabel('Mass Driver Cannon')).toBe('Mass Driver Cannon');

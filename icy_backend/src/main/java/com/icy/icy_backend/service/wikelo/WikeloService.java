@@ -81,7 +81,7 @@ public class WikeloService {
             List<WikeloShipLoadouts.Item> items = equipment.get(ship.getRewardUuid());
             offers.add(new ShipOffer(ship, withImages(costs.get(ship), imageUrls),
                     items == null || items.isEmpty() ? null
-                            : items.stream().map(item -> item.withImage(imageUrls.get(item.uuid()))).toList()));
+                            : items.stream().map(item -> item.withImage(image(imageUrls, item.uuid()))).toList()));
         }
         return offers;
     }
@@ -95,10 +95,15 @@ public class WikeloService {
                     .map(slot -> new WikeloEquipmentRecipe.Slot(slot.name(), slot.options().stream()
                             .map(material -> new WikeloEquipmentRecipe.Material(material.uuid(), material.kind(),
                                     material.name(), material.quantity(), material.minQuality(),
-                                    imageUrls.get(material.uuid()))).toList())).toList());
+                                    image(imageUrls, material.uuid()))).toList())).toList());
             return new WikeloEquipmentRecipe.Ingredient(ingredient.name(), ingredient.quantity(), ingredient.uuid(),
-                    craft, imageUrls.get(ingredient.uuid()));
+                    craft, image(imageUrls, ingredient.uuid()));
         }).toList();
+    }
+
+    /** Les recettes publiées avant l'ajout des identifiants n'en ont pas : aucune image n'est alors cherchée. */
+    private static String image(Map<String, String> imageUrls, String uuid) {
+        return uuid == null ? null : imageUrls.get(uuid);
     }
 
     @Transactional
