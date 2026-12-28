@@ -13,12 +13,18 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Pins pagination and mission details to a single game-data version. */
 @Service
 public class WikeloMissionScraper {
+    private static final String UUID = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
+    private static final Pattern BLUEPRINT_LINK = Pattern.compile("/blueprints/(" + UUID + ")(?:[?#].*)?$");
     private final ObjectMapper mapper;
     private final CatalogSyncProperties properties;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
@@ -34,6 +40,7 @@ public class WikeloMissionScraper {
         if (version != null && version.isBlank()) version = null;
         var result = new ArrayList<JsonNode>();
         var ids = new HashSet<String>();
+        var blueprints = new HashMap<String, JsonNode>();
         int lastPage = 1;
         int total = -1;
         for (int page = 1; page <= lastPage; page++) {
@@ -59,13 +66,43 @@ public class WikeloMissionScraper {
                 JsonNode mission = fetch(api + "/" + uuid + "?version=" + encode(version)).path("data");
                 if (!uuid.equals(mission.path("uuid").asText()) || !version.equals(version(mission)))
                     throw new IllegalStateException("Détail de mission Wikelo incohérent");
-                if (released(mission) && "Wikelo Emporium".equals(mission.path("faction").path("name").asText()))
+                if (released(mission) && "Wikelo Emporium".equals(mission.path("faction").path("name").asText())) {
+                    attachCrafts(mission, version, blueprints);
                     result.add(mission);
+                }
             }
         }
         if (ids.size() != total || result.isEmpty())
             throw new IllegalStateException("Import Wikelo vide ou incomplet ; publication conservée");
         return List.copyOf(result);
+    }
+
+    /**
+     * Un contrat peut demander un objet à fabriquer (méta-matériau) et fournir son plan. Le plan est alors
+     * rattaché à l'ordre de livraison sous {@code craft_blueprint}. Les plans donnés en simple récompense
+     * (armes, armures) ne correspondent à aucun ordre et sont laissés de côté.
+     */
+    void attachCrafts(JsonNode mission, String version, Map<String, JsonNode> cache) {
+        JsonNode orders = mission.path("hauling_orders");
+        if (!orders.isArray()) return;
+        String base = properties.getWikiBaseUrl().replaceAll("/+$", "") + "/blueprints/";
+        for (JsonNode pool : mission.path("blueprints")) {
+            for (JsonNode entry : pool.path("items")) {
+                String output = entry.path("uuid").asText("");
+                Matcher link = BLUEPRINT_LINK.matcher(entry.path("blueprint_link").asText(""));
+                if (output.isBlank() || !link.find()) continue;
+                for (JsonNode order : orders) {
+                    if (!order.isObject() || !output.equals(order.path("uuid").asText())) continue;
+                    JsonNode blueprint = cache.computeIfAbsent(link.group(1),
+                            uuid -> fetch(base + uuid + "?version=" + encode(version)).path("data"));
+                    if (!link.group(1).equals(blueprint.path("uuid").asText())
+                            || !output.equals(blueprint.path("output_item_uuid").asText())
+                            || !version.equals(version(blueprint)))
+                        throw new IllegalStateException("Plan de fabrication Wikelo incohérent");
+                    ((com.fasterxml.jackson.databind.node.ObjectNode) order).set("craft_blueprint", blueprint);
+                }
+            }
+        }
     }
 
     JsonNode fetch(String url) {

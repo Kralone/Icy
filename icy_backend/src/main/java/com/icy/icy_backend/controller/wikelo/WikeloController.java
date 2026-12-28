@@ -1,7 +1,6 @@
 package com.icy.icy_backend.controller.wikelo;
 
 import com.icy.icy_backend.controller.dto.response.common.MessageResponse;
-import com.icy.icy_backend.db.entity.utils.WikeloShip;
 import com.icy.icy_backend.service.wikelo.WikeloService;
 import com.icy.icy_backend.service.wikelo.WikeloEquipmentCatalog;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +22,7 @@ public class WikeloController {
     }
 
     @GetMapping("/ships")
-    public ResponseEntity<MessageResponse<List<WikeloShip>>> getShips() {
+    public ResponseEntity<MessageResponse<List<WikeloService.ShipOffer>>> getShips() {
         return wikeloService.getShips();
     }
 

@@ -25,6 +25,16 @@ describe('Wikelo catalogue', () => {
     );
     component.ships = [offer];
   });
+  it('finds an exchange by a craft material or a detailed component', () => {
+    const detailed = { ...offer, id: 2, shipName: 'Tiburon', componentsText: null,
+      ingredients: [{ name: 'Metamaterial Test #173', quantity: '11', craft: { slots: [{ name: 'Substrate', options: [{ name: 'Savrilium', quantity: '10 SCU' }] }] } }],
+      equipment: [{ name: 'FullBlock', quantity: 2, category: 'COMPONENT', type: 'Shield' }] } as WikeloShip;
+    component.ships = [offer, detailed];
+    component.searchTerm = 'savrilium';
+    expect(component.filteredShips).toEqual([detailed]);
+    component.searchTerm = 'fullblock';
+    expect(component.filteredShips).toEqual([detailed]);
+  });
   it('searches equipment without requiring French accents', () => {
     component.searchTerm = 'ameliore';
     expect(component.filteredShips).toEqual([offer]);

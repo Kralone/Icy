@@ -7,7 +7,10 @@ export interface WikeloEquipmentRecipeItem {
 export interface WikeloEquipmentRecipe {
   id: string;
   name: string;
+  /** Rang exigé pour accepter l'échange. */
   reputation: string | null;
+  /** Réputation Wikelo rapportée par l'échange ; absente quand la source n'en annonce pas. */
+  reputationGain?: number | null;
   sourceUrl: string;
   sourceVersion: string | null;
   ingredients: WikeloEquipmentRecipeItem[];

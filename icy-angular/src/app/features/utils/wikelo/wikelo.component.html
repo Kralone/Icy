@@ -72,6 +72,7 @@
                   @if (getCatalogShip(ship.shipName, ship.rewardUuid)?.brand; as brand) { <p class="manufacturer ship-manufacturer">@if (brand.imageUrl && !failedImages.has(brand.imageUrl)) { <img [src]="brand.imageUrl" alt="" loading="lazy" (error)="imageFailed(brand.imageUrl)"> }<span>{{ brand.name }}</span></p> }
                   @else if (ship.rewardManufacturer) { <p class="manufacturer">{{ ship.rewardManufacturer }}</p> }
                   <h3>{{ ship.shipName }}</h3>
+                  @if (ship.reputationGain) { <p class="reputation-gain"><strong>+{{ ship.reputationGain }}</strong> réputation Wikelo</p> }
                   @if (getCatalogShip(ship.shipName, ship.rewardUuid); as catalog) {
                     <dl class="specs"><div><dt>Rôle</dt><dd>{{ catalog.focus || 'Non renseigné' }}</dd></div><div><dt>Équipage</dt><dd>{{ catalog.crew || 'Non renseigné' }}</dd></div><div><dt>Soute cargo</dt><dd>{{ catalog.scu === null || catalog.scu === undefined ? 'Non renseignée' : catalog.scu + ' SCU' }}</dd></div>@if ((catalog.oreCapacity ?? 0) > 0) { <div><dt>Minerai</dt><dd>{{ catalog.oreCapacity }} SCU</dd></div> }<div><dt>Taille</dt><dd>{{ catalog.size || 'Non renseignée' }}</dd></div></dl>
                   }
@@ -79,20 +80,12 @@
                 </div>
                 @if (isExpanded(offerKey(ship))) {
                   <div class="offer-details" [id]="'offer-details-' + ship.id" @detailsExpand>
-                    <section class="ingredients-section"><h4>Ingrédients <span>{{ ingredientDetails(ship).length }}</span></h4>
-                      @if (ingredientDetails(ship).length) { <ul class="item-grid ingredient-list">@for (ingredient of ingredientDetails(ship); track $index) { <li>@if (ingredient.quantity) { <strong class="quantity">{{ ingredient.quantity }}</strong> }<span>{{ ingredient.name }}</span></li> }</ul> }
-                      @else { <p class="muted">Non renseignés.</p> }
-                    </section>
-                    @if (equipmentDetails(ship).length) {
-                      <section class="equipment-section"><h4>Équipement inclus <span>{{ equipmentDetails(ship).length }}</span></h4>
-                        <ul class="item-grid equipment-list">@for (component of equipmentDetails(ship); track $index) { <li><div class="item-heading">@if (component.category) { <span class="component-category">{{ component.category }}</span> }@if (component.quantity) { <strong class="quantity">{{ component.quantity }}</strong> }</div><span class="component-name">{{ component.name }}</span>@if (component.grade) { <span class="component-grade">{{ component.grade }}</span> }</li> }</ul>
-                      </section>
-                    }
+                    <app-wikelo-ship-details [ship]="ship" />
                     @if (ship.rewardsText) {
                       <section><h4>Récompenses supplémentaires</h4><ul class="item-grid">@for (reward of toParts(ship.rewardsText); track $index) { <li>{{ reward }}</li> }</ul></section>
                     }
                     <footer class="exchange-footer">
-                      <dl class="mission-meta"><div><dt>Mission</dt><dd>{{ missionName(ship) }}</dd></div>@if (ship.reputationText) { <div><dt>Réputation</dt><dd>{{ ship.reputationText }}</dd></div> }</dl>
+                      <dl class="mission-meta"><div><dt>Mission</dt><dd>{{ missionName(ship) }}</dd></div>@if (ship.reputationText) { <div><dt>Réputation requise</dt><dd>{{ ship.reputationText }}</dd></div> }</dl>
                       @if (canCreateGoals) { <button type="button" class="secondary create-goal" (click)="openGoalModal(ship)"><span aria-hidden="true">＋</span> Créer un objectif</button> }
                     </footer>
                   </div>
@@ -138,7 +131,7 @@
           <section class="equipment-recipes" aria-label="Conditions d’échange">
             @for (recipe of item.recipes; track recipe.id) {
               <article class="equipment-recipe">
-                <header class="recipe-heading"><h4>{{ recipe.name }}</h4>@if (equipmentReputation(recipe.reputation); as reputation) { <span class="recipe-reputation">Réputation : {{ reputation }}</span> }</header>
+                <header class="recipe-heading"><h4>{{ recipe.name }}</h4><span class="recipe-reputations">@if (recipe.reputationGain) { <span class="reputation-gain"><strong>+{{ recipe.reputationGain }}</strong> réputation Wikelo</span> }@if (equipmentReputation(recipe.reputation); as reputation) { <span class="recipe-reputation">Réputation requise : {{ reputation }}</span> }</span></header>
                 <div class="recipe-columns">
                   <section><h5>À fournir</h5><ul class="recipe-items recipe-cost">@for (ingredient of recipe.ingredients; track $index) { <li>@if (ingredient.quantity) { <strong>{{ ingredient.quantity }}</strong> }<span>{{ ingredient.name }}</span></li> } @empty { <li>Ingrédients non renseignés.</li> }</ul></section>
                   <section><h5>Récompenses de l’échange</h5><ul class="recipe-items recipe-rewards">@for (reward of recipe.rewards; track $index) { <li>@if (reward.quantity) { <strong>{{ reward.quantity }}</strong> }<span>{{ reward.name }}</span></li> } @empty { <li>Récompenses non renseignées.</li> }</ul></section>
@@ -182,7 +175,7 @@
           <section class="equipment-recipes" aria-label="Conditions d’échange">
             @for (recipe of set.recipes; track recipe.id) {
               <article class="equipment-recipe">
-                <header class="recipe-heading"><h4>{{ recipe.name }}</h4>@if (equipmentReputation(recipe.reputation); as reputation) { <span class="recipe-reputation">Réputation : {{ reputation }}</span> }</header>
+                <header class="recipe-heading"><h4>{{ recipe.name }}</h4><span class="recipe-reputations">@if (recipe.reputationGain) { <span class="reputation-gain"><strong>+{{ recipe.reputationGain }}</strong> réputation Wikelo</span> }@if (equipmentReputation(recipe.reputation); as reputation) { <span class="recipe-reputation">Réputation requise : {{ reputation }}</span> }</span></header>
                 <div class="recipe-columns">
                   <section><h5>À fournir</h5><ul class="recipe-items recipe-cost">@for (ingredient of recipe.ingredients; track $index) { <li>@if (ingredient.quantity) { <strong>{{ ingredient.quantity }}</strong> }<span>{{ ingredient.name }}</span></li> } @empty { <li>Ingrédients non renseignés.</li> }</ul></section>
                   <section><h5>Récompenses de l’échange</h5><ul class="recipe-items recipe-rewards">@for (reward of recipe.rewards; track $index) { <li>@if (reward.quantity) { <strong>{{ reward.quantity }}</strong> }<span>{{ reward.name }}</span></li> } @empty { <li>Récompenses non renseignées.</li> }</ul></section>
