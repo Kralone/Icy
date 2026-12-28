@@ -202,6 +202,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/utils/wikelo/wikelo.component').then(m => m.WikeloComponent)
       },
       {
+        path: 'craft',
+        data: {
+          animation: 'CraftPage',
+          seo: {
+            title: 'Craft Star Citizen | IceForge Industries',
+            description: 'Plans de fabrication Star Citizen : matériaux, effet de la qualité, missions qui débloquent les plans et liste de fabrication.',
+            robots: 'index,follow'
+          }
+        },
+        loadComponent: () => import('./features/utils/craft/craft.component').then(m => m.CraftComponent)
+      },
+      {
         path: 'achat-vaisseaux',
         data: {
           animation: 'ShipMarketPage',

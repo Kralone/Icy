@@ -157,7 +157,14 @@ public class CatalogSyncWorker {
 
         int recipeCount = equipmentRecipes.scrapeAndStore(run.getId());
         advance(run, "Wikelo : " + recipeCount + " recettes d’équipement brutes");
+        scrapeBlueprints(run);
         mapAll(run, wikeloRows);
+    }
+
+    /** Les plans se lisent tels quels dans les lignes brutes : aucune étape de mapping ne suit. */
+    private void scrapeBlueprints(CatalogSyncRun run) {
+        int count = wikiScraper.scrapeBlueprints(run.getId());
+        advance(run, "Plans de fabrication : " + count + " plans");
     }
 
     private void mapAllFromStoredSources(CatalogSyncRun run) {
@@ -217,6 +224,7 @@ public class CatalogSyncWorker {
             }
             int mappedCount = catalogMapper.mapWikiDataset(scope.wikiDataset(), run.getId());
             advance(run, "Mapping " + scope.wikiDataset() + " : " + mappedCount + " fiches");
+            if (scope == CatalogSyncScope.COMMODITIES) scrapeBlueprints(run);
             return;
         }
         if (scope == CatalogSyncScope.ECONOMY) {
@@ -300,13 +308,16 @@ public class CatalogSyncWorker {
     private int totalSteps(String operation, CatalogSyncScope scope) {
         if (SCRAPE_ALL.equals(operation)) {
             int wikiDatasetCount = wikiScraper.datasets().size();
-            return (wikiDatasetCount * 2) + uexDatasetService.supportedDatasetKeys().size() + 5;
+            return (wikiDatasetCount * 2) + uexDatasetService.supportedDatasetKeys().size() + 6;
         }
         if (scope == CatalogSyncScope.ECONOMY) {
             return economyMapper.requiredDatasets().size() + 1;
         }
         if (scope == CatalogSyncScope.LOCATIONS) {
             return CatalogMapper.UEX_PLACE_DATASETS.size() + 2;
+        }
+        if (scope == CatalogSyncScope.COMMODITIES) {
+            return 3;
         }
         return scope == CatalogSyncScope.WIKELO ? 6 : 2;
     }

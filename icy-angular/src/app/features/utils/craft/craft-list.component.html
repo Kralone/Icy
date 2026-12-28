@@ -1,0 +1,55 @@
+<aside class="list" aria-label="Liste de fabrication">
+  <header class="list-heading">
+    <h2>Liste de fabrication</h2>
+    @if (lines().length) { <span>{{ objectCount() }} objet(s)</span> }
+  </header>
+
+  @if (!lines().length) {
+    <p class="empty">Ajoutez des plans pour obtenir le total des matériaux à réunir.</p>
+  } @else {
+    <ul class="objects">
+      @for (line of lines(); track line.blueprint.id) {
+        <li>
+          <span class="object-name">{{ line.blueprint.name }}<small>{{ line.blueprint.typeLabel }}</small></span>
+          <span class="stepper">
+            <button type="button" (click)="change(line, -1)" [attr.aria-label]="'Retirer un exemplaire de ' + line.blueprint.name">−</button>
+            <b aria-live="polite">{{ line.count }}</b>
+            <button type="button" (click)="change(line, 1)" [attr.aria-label]="'Ajouter un exemplaire de ' + line.blueprint.name">+</button>
+          </span>
+        </li>
+      }
+    </ul>
+
+    <section class="materials">
+      <h3>Matériaux à réunir</h3>
+      <ul>
+        @for (row of materials(); track row.material.id) {
+          <li>
+            <div class="material-line">
+              <span class="material-name">{{ row.material.name }}</span>
+              <b class="material-amount">{{ row.amount }}</b>
+            </div>
+            @if (row.minQuality > 1) { <p class="material-note material-note--quality">Qualité minimale : {{ row.minQuality }}</p> }
+            @if (row.material.kind === 'resource') {
+              @if (locations() === null) { <p class="material-note">Zones de minage en cours de chargement…</p> }
+              @else if (row.places.length) {
+                <p class="material-note">
+                  @for (place of row.places; track $index; let last = $last) {<span class="place">{{ place.label }}@if (place.system) { ({{ place.system }}) }@if (place.probability !== null) { <i>{{ percent(place.probability) }}</i> }</span>@if (!last) {, }}@if (row.morePlaces) { et {{ row.morePlaces }} autre(s) lieu(x) }
+                </p>
+              } @else { <p class="material-note">Aucune zone de minage connue.</p> }
+            } @else { <p class="material-note">Objet à récolter ou à récupérer, lieu non renseigné dans les données.</p> }
+          </li>
+        }
+      </ul>
+      @if (hasChoice()) { <p class="footnote">Pour un plan à pièces au choix, seules les pièces retenues par défaut sont comptées.</p> }
+      <p class="footnote">Le pourcentage est la chance d’apparition du minerai sur le lieu, lue dans les fichiers du jeu. <a [routerLink]="[miningLink()]">Voir les zones de minage</a></p>
+    </section>
+
+    <dl class="total"><dt>Durée de fabrication</dt><dd>{{ duration() }}</dd></dl>
+
+    <div class="list-actions">
+      <button type="button" class="secondary" (click)="copy()">{{ copied() ? 'Liste copiée' : 'Copier la liste' }}</button>
+      <button type="button" class="danger" (click)="cleared.emit()">Vider la liste</button>
+    </div>
+  }
+</aside>

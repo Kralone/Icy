@@ -1,0 +1,1135 @@
+[
+ {
+  "uuid": "280f47b7-8434-410c-b854-380768fdccec",
+  "key": "BP_CRAFT_AMRS_LaserCannon_S1",
+  "output_item_uuid": "26838ca7-418a-47d2-8429-7339ebbb8993",
+  "output_name": "Omnisky III Cannon",
+  "output": {
+   "uuid": "26838ca7-418a-47d2-8429-7339ebbb8993",
+   "name": "Omnisky III Cannon",
+   "class": "amrs_lasercannon_s1",
+   "type": "WeaponGun",
+   "type_label": "Weapon Gun",
+   "sub_type": "Gun",
+   "subtype": "Gun",
+   "grade": "1",
+   "item_web_url": "https://api.star-citizen.wiki/items/26838ca7-418a-47d2-8429-7339ebbb8993"
+  },
+  "craft_time_seconds": 540,
+  "is_available_by_default": false,
+  "dismantle": {
+   "time_seconds": 15,
+   "time_label": "15 seconds",
+   "efficiency": 0.5
+  },
+  "dismantle_returns": [
+   {
+    "name": "Agricium",
+    "resource_type_uuid": "dc6fbcbb-5990-4ed5-82ee-93152dab7845",
+    "quantity_scu": 0.18,
+    "link": "https://api.star-citizen.wiki/api/commodities/dc6fbcbb-5990-4ed5-82ee-93152dab7845",
+    "web_url": "https://api.star-citizen.wiki/commodities/dc6fbcbb-5990-4ed5-82ee-93152dab7845"
+   }
+  ],
+  "aspects": {
+   "aspects": [
+    {
+     "key": "FRAME",
+     "name": "Frame",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "dc6fbcbb-5990-4ed5-82ee-93152dab7845",
+      "name": "Agricium",
+      "quantity": null,
+      "quantity_scu": 0.36,
+      "min_quality": 1,
+      "web_url": "https://api.star-citizen.wiki/commodities/fc1ec740-3047-48d8-81f0-396f4c9a90ef"
+     },
+     "modifiers": [
+      {
+       "property_key": "health_maxhealth",
+       "property_uuid": null,
+       "label": "Integrity",
+       "better_when": "higher",
+       "quality_range": {
+        "min": 0,
+        "max": 1000
+       },
+       "modifier_range": {
+        "at_min_quality": 0.9,
+        "at_max_quality": 1.1
+       },
+       "value_range_type": "linear",
+       "value_segments": null
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 1,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": true,
+     "is_selected": true
+    },
+    {
+     "key": "EMITTER",
+     "name": "Emitter",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "item",
+      "uuid": "125dd723-95ad-488d-830f-62c954445ca1",
+      "name": "Hadanite",
+      "quantity": 7,
+      "quantity_scu": null,
+      "min_quality": 1,
+      "web_url": "https://api.star-citizen.wiki/items/125dd723-95ad-488d-830f-62c954445ca1"
+     },
+     "modifiers": [
+      {
+       "property_key": "weapon_damage",
+       "property_uuid": null,
+       "label": "Impact Force",
+       "better_when": "higher",
+       "quality_range": {
+        "min": 0,
+        "max": 1000
+       },
+       "modifier_range": {
+        "at_min_quality": 0.95,
+        "at_max_quality": 1.05
+       },
+       "value_range_type": "linear",
+       "value_segments": null
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 1,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": true,
+     "is_selected": true
+    },
+    {
+     "key": "APERTURE IRIS",
+     "name": "Aperture Iris",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "item",
+      "uuid": "20094ded-ad04-46a3-b734-9e37aa3154b3",
+      "name": "Dolivine",
+      "quantity": 7,
+      "quantity_scu": null,
+      "min_quality": 1,
+      "web_url": "https://api.star-citizen.wiki/items/20094ded-ad04-46a3-b734-9e37aa3154b3"
+     },
+     "modifiers": [
+      {
+       "property_key": "weapon_damage",
+       "property_uuid": null,
+       "label": "Impact Force",
+       "better_when": "higher",
+       "quality_range": {
+        "min": 0,
+        "max": 1000
+       },
+       "modifier_range": {
+        "at_min_quality": 0.95,
+        "at_max_quality": 1.05
+       },
+       "value_range_type": "linear",
+       "value_segments": null
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 1,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": true,
+     "is_selected": true
+    }
+   ],
+   "aspect_groups": [
+    {
+     "key": "__aspect_0",
+     "name": "Frame",
+     "display_name": "Frame",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      0
+     ]
+    },
+    {
+     "key": "__aspect_1",
+     "name": "Emitter",
+     "display_name": "Emitter",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      1
+     ]
+    },
+    {
+     "key": "__aspect_2",
+     "name": "Aperture Iris",
+     "display_name": "Aperture Iris",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      2
+     ]
+    }
+   ],
+   "has_interactive_aspects": true
+  },
+  "unlocking_missions_grouped": [
+   {
+    "label": "Guaranteed",
+    "chance": 1,
+    "missions": [
+     {
+      "title": "Tactical Strike Group Needed",
+      "reward_scope": "Assassination",
+      "count": 1,
+      "web_url": "https://api.star-citizen.wiki/missions/24ac3c24-ed16-43f5-bb1c-626f0261fcb5"
+     }
+    ]
+   }
+  ],
+  "web_url": "https://api.star-citizen.wiki/blueprints/omnisky-iii-cannon",
+  "version": "5.0.0-LIVE.13486822"
+ },
+ {
+  "uuid": "2663f762-5648-41d4-8746-c8dcc07e71b1",
+  "key": "BP_CRAFT_thp_light_legs_01_01_01",
+  "output_item_uuid": "fd0cdccb-eb52-4c8e-a872-ebdaea337d5a",
+  "output_name": "Aztalan Legs",
+  "output": {
+   "uuid": "fd0cdccb-eb52-4c8e-a872-ebdaea337d5a",
+   "name": "Aztalan Legs",
+   "class": "thp_light_legs_01_01_01",
+   "type": "Char_Armor_Legs",
+   "type_label": "Legs (Armor)",
+   "sub_type": "Light",
+   "subtype": "Light",
+   "grade": "1",
+   "item_web_url": "https://api.star-citizen.wiki/items/fd0cdccb-eb52-4c8e-a872-ebdaea337d5a"
+  },
+  "craft_time_seconds": 140,
+  "is_available_by_default": false,
+  "dismantle": {
+   "time_seconds": 15,
+   "time_label": "15 seconds",
+   "efficiency": 0.5
+  },
+  "dismantle_returns": [
+   {
+    "name": "Aslarite",
+    "resource_type_uuid": "fde0cd65-8827-4b23-804d-cc8845dfa7ac",
+    "quantity_scu": 0.01,
+    "link": "https://api.star-citizen.wiki/api/commodities/fde0cd65-8827-4b23-804d-cc8845dfa7ac",
+    "web_url": "https://api.star-citizen.wiki/commodities/fde0cd65-8827-4b23-804d-cc8845dfa7ac"
+   },
+   {
+    "name": "Taranite",
+    "resource_type_uuid": "06cafea0-49fe-4dce-b0f0-dc583316c66d",
+    "quantity_scu": 0.015,
+    "link": "https://api.star-citizen.wiki/api/commodities/06cafea0-49fe-4dce-b0f0-dc583316c66d",
+    "web_url": "https://api.star-citizen.wiki/commodities/06cafea0-49fe-4dce-b0f0-dc583316c66d"
+   }
+  ],
+  "aspects": {
+   "aspects": [
+    {
+     "key": "SEGMENT PANELING",
+     "name": "Segment Paneling",
+     "required_count": 1,
+     "selection_group": {
+      "key": "ASPECTS",
+      "name": "A S P E C T S",
+      "required_count": 2,
+      "option_count": 3
+     },
+     "input": {
+      "kind": "resource",
+      "uuid": "06cafea0-49fe-4dce-b0f0-dc583316c66d",
+      "name": "Taranite",
+      "quantity": null,
+      "quantity_scu": 0.03,
+      "min_quality": 0,
+      "web_url": "https://api.star-citizen.wiki/commodities/b6175879-fc61-4600-b4a9-1e15f2c2ddd5"
+     },
+     "modifiers": [
+      {
+       "property_key": "armor_damagemitigation",
+       "property_uuid": null,
+       "label": "Damage Mitigation",
+       "better_when": "lower",
+       "quality_range": {
+        "min": 0,
+        "max": 1000
+       },
+       "modifier_range": {
+        "at_min_quality": 9,
+        "at_max_quality": 1.1
+       },
+       "value_range_type": "linear",
+       "value_segments": null
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 0,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": true,
+     "is_selected": true
+    },
+    {
+     "key": "INSULATIVE LINER",
+     "name": "Insulative Liner",
+     "required_count": 1,
+     "selection_group": {
+      "key": "ASPECTS",
+      "name": "A S P E C T S",
+      "required_count": 2,
+      "option_count": 3
+     },
+     "input": {
+      "kind": "resource",
+      "uuid": "fde0cd65-8827-4b23-804d-cc8845dfa7ac",
+      "name": "Aslarite",
+      "quantity": null,
+      "quantity_scu": 0.02,
+      "min_quality": 0,
+      "web_url": "https://api.star-citizen.wiki/commodities/f0c1f30b-001c-4a80-ac20-27df27183056"
+     },
+     "modifiers": [
+      {
+       "property_key": "armor_temperaturemax",
+       "property_uuid": null,
+       "label": "Max Temp",
+       "better_when": "higher",
+       "quality_range": {
+        "min": 0,
+        "max": 1000
+       },
+       "modifier_range": {
+        "at_min_quality": 0.8,
+        "at_max_quality": 1.2
+       },
+       "value_range_type": "linear",
+       "value_segments": null
+      },
+      {
+       "property_key": "armor_temperaturemin",
+       "property_uuid": null,
+       "label": "Min Temp",
+       "better_when": "higher",
+       "quality_range": {
+        "min": 0,
+        "max": 1000
+       },
+       "modifier_range": {
+        "at_min_quality": 0.8,
+        "at_max_quality": 1.2
+       },
+       "value_range_type": "linear",
+       "value_segments": null
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 0,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": true,
+     "is_selected": true
+    },
+    {
+     "key": "PANEL COVERING",
+     "name": "Panel Covering",
+     "required_count": 1,
+     "selection_group": {
+      "key": "ASPECTS",
+      "name": "A S P E C T S",
+      "required_count": 2,
+      "option_count": 3
+     },
+     "input": {
+      "kind": "resource",
+      "uuid": "392b4dca-449a-4d4d-8fef-beab024d9ee7",
+      "name": "Lindinium",
+      "quantity": null,
+      "quantity_scu": 0.03,
+      "min_quality": 0,
+      "web_url": "https://api.star-citizen.wiki/commodities/87327e0c-86a7-4c6b-82c3-d0c8fe6bf15f"
+     },
+     "modifiers": [
+      {
+       "property_key": "armor_damagemitigation",
+       "property_uuid": null,
+       "label": "Damage Mitigation",
+       "better_when": "neutral",
+       "quality_range": {
+        "min": null,
+        "max": null
+       },
+       "modifier_range": {
+        "at_min_quality": null,
+        "at_max_quality": null
+       },
+       "value_range_type": null,
+       "value_segments": null
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 0,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": false,
+     "is_selected": false
+    }
+   ],
+   "aspect_groups": [
+    {
+     "key": "ASPECTS",
+     "name": "A S P E C T S",
+     "display_name": null,
+     "required_count": 2,
+     "option_count": 3,
+     "is_choice_group": true,
+     "selected_count": 2,
+     "aspect_indexes": [
+      0,
+      1,
+      2
+     ]
+    }
+   ],
+   "has_interactive_aspects": true
+  },
+  "unlocking_missions_grouped": [],
+  "web_url": "https://api.star-citizen.wiki/blueprints/aztalan-legs",
+  "version": "5.0.0-LIVE.13486822"
+ },
+ {
+  "uuid": "348f097c-8318-4e4f-81a5-2c7f0e02d586",
+  "key": "BP_CRAFT_qrt_combat_medium_core_01_02_01",
+  "output_item_uuid": "8ba85453-091a-4471-8be5-6bbc75487a33",
+  "output_name": "Testudo Core Purgatory Camo",
+  "output": {
+   "uuid": "8ba85453-091a-4471-8be5-6bbc75487a33",
+   "name": "Testudo Core Purgatory Camo",
+   "class": "qrt_combat_medium_core_01_02_01",
+   "type": "Char_Armor_Torso",
+   "type_label": "Torso (Armor)",
+   "sub_type": "Medium",
+   "subtype": "Medium",
+   "grade": "1",
+   "item_web_url": "https://api.star-citizen.wiki/items/8ba85453-091a-4471-8be5-6bbc75487a33"
+  },
+  "craft_time_seconds": 210,
+  "is_available_by_default": false,
+  "dismantle": {
+   "time_seconds": 15,
+   "time_label": "15 seconds",
+   "efficiency": 0.5
+  },
+  "dismantle_returns": [
+   {
+    "name": "Aslarite",
+    "resource_type_uuid": "fde0cd65-8827-4b23-804d-cc8845dfa7ac",
+    "quantity_scu": 0.01,
+    "link": "https://api.star-citizen.wiki/api/commodities/fde0cd65-8827-4b23-804d-cc8845dfa7ac",
+    "web_url": "https://api.star-citizen.wiki/commodities/fde0cd65-8827-4b23-804d-cc8845dfa7ac"
+   }
+  ],
+  "aspects": {
+   "aspects": [
+    {
+     "key": "ARMOURED CARAPACE",
+     "name": "Armored Carapace",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "989f9b73-f636-4f35-a81d-579dcbe3f0ab",
+      "name": "Ouratite",
+      "quantity": null,
+      "quantity_scu": 0.05,
+      "min_quality": 0,
+      "web_url": "https://api.star-citizen.wiki/commodities/ca3ae4c1-3483-4985-ba61-50412994dc83"
+     },
+     "modifiers": [
+      {
+       "property_key": "armor_damagemitigation",
+       "property_uuid": null,
+       "label": "Damage Mitigation",
+       "better_when": "higher",
+       "quality_range": {
+        "min": 0,
+        "max": 1000
+       },
+       "modifier_range": {
+        "at_min_quality": 0.9,
+        "at_max_quality": 1.1
+       },
+       "value_range_type": "linear",
+       "value_segments": null
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 0,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": true,
+     "is_selected": true
+    },
+    {
+     "key": "INSULATIVE LINER",
+     "name": "Insulative Liner",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "fde0cd65-8827-4b23-804d-cc8845dfa7ac",
+      "name": "Aslarite",
+      "quantity": null,
+      "quantity_scu": 0.02,
+      "min_quality": 0,
+      "web_url": "https://api.star-citizen.wiki/commodities/f0c1f30b-001c-4a80-ac20-27df27183056"
+     },
+     "modifiers": [
+      {
+       "property_key": "armor_temperaturemin",
+       "property_uuid": null,
+       "label": "Min Temp",
+       "better_when": "higher",
+       "quality_range": {
+        "min": 500,
+        "max": 1000
+       },
+       "modifier_range": {
+        "at_min_quality": 1,
+        "at_max_quality": 1.2
+       },
+       "value_range_type": "linear",
+       "value_segments": null
+      },
+      {
+       "property_key": "armor_temperaturemax",
+       "property_uuid": null,
+       "label": "Max Temp",
+       "better_when": "higher",
+       "quality_range": {
+        "min": 500,
+        "max": 1000
+       },
+       "modifier_range": {
+        "at_min_quality": 1,
+        "at_max_quality": 1.2
+       },
+       "value_range_type": "linear",
+       "value_segments": null
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 500,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": true,
+     "is_selected": true
+    },
+    {
+     "key": "SUPPORT STRUCTURE",
+     "name": "Support Structure",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "8cd317a3-df9b-4315-8ac3-0f1fca42dfd4",
+      "name": "Stileron",
+      "quantity": null,
+      "quantity_scu": 0.05,
+      "min_quality": 0,
+      "web_url": "https://api.star-citizen.wiki/commodities/32bafbd4-c52a-476d-b31c-97c4b3102471"
+     },
+     "modifiers": [
+      {
+       "property_key": "armor_damagemitigation",
+       "property_uuid": null,
+       "label": "Damage Mitigation",
+       "better_when": "neutral",
+       "quality_range": {
+        "min": null,
+        "max": null
+       },
+       "modifier_range": {
+        "at_min_quality": null,
+        "at_max_quality": null
+       },
+       "value_range_type": null,
+       "value_segments": null
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 0,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": false,
+     "is_selected": true
+    }
+   ],
+   "aspect_groups": [
+    {
+     "key": "__aspect_0",
+     "name": "Armored Carapace",
+     "display_name": "Armored Carapace",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      0
+     ]
+    },
+    {
+     "key": "__aspect_1",
+     "name": "Insulative Liner",
+     "display_name": "Insulative Liner",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      1
+     ]
+    },
+    {
+     "key": "__aspect_2",
+     "name": "Support Structure",
+     "display_name": "Support Structure",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      2
+     ]
+    }
+   ],
+   "has_interactive_aspects": true
+  },
+  "unlocking_missions_grouped": [],
+  "web_url": "https://api.star-citizen.wiki/blueprints/testudo-core-purgatory-camo",
+  "version": "5.0.0-LIVE.13486822"
+ },
+ {
+  "uuid": "342314db-2713-4e37-9982-6fb66a8fd871",
+  "key": "BP_CRAFT_POWR_JUST_S01_Breton_SCItem",
+  "output_item_uuid": "e533d75c-9275-48e9-bc93-f49a2c113bc5",
+  "output_name": "Breton",
+  "output": {
+   "uuid": "e533d75c-9275-48e9-bc93-f49a2c113bc5",
+   "name": "Breton",
+   "class": "powr_just_s01_breton_scitem",
+   "type": "PowerPlant",
+   "type_label": "Power Plant",
+   "sub_type": "Power",
+   "subtype": "Power",
+   "grade": "1",
+   "item_web_url": "https://api.star-citizen.wiki/items/e533d75c-9275-48e9-bc93-f49a2c113bc5"
+  },
+  "craft_time_seconds": 840,
+  "is_available_by_default": false,
+  "dismantle": {
+   "time_seconds": 15,
+   "time_label": "15 seconds",
+   "efficiency": 0.5
+  },
+  "dismantle_returns": [
+   {
+    "name": "Laranite",
+    "resource_type_uuid": "7f4599b0-a2b2-4178-8c7e-13292054ab20",
+    "quantity_scu": 0.07,
+    "link": "https://api.star-citizen.wiki/api/commodities/7f4599b0-a2b2-4178-8c7e-13292054ab20",
+    "web_url": "https://api.star-citizen.wiki/commodities/7f4599b0-a2b2-4178-8c7e-13292054ab20"
+   }
+  ],
+  "aspects": {
+   "aspects": [
+    {
+     "key": "SHELL",
+     "name": "Shell",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "86d00bd8-08f7-4231-b375-a609803fc46d",
+      "name": "Riccite",
+      "quantity": null,
+      "quantity_scu": 0.35,
+      "min_quality": 1,
+      "web_url": "https://api.star-citizen.wiki/commodities/c3697191-8ad0-43a9-af7a-29c0ad58de34"
+     },
+     "modifiers": [
+      {
+       "property_key": "health_maxhealth",
+       "property_uuid": null,
+       "label": "Integrity",
+       "better_when": "higher",
+       "quality_range": {
+        "min": 0,
+        "max": 500
+       },
+       "modifier_range": {
+        "at_min_quality": 0.8,
+        "at_max_quality": 1
+       },
+       "value_range_type": "linear",
+       "value_segments": [
+        {
+         "quality_min": 0,
+         "quality_max": 500,
+         "modifier_at_start": 0.8,
+         "modifier_at_end": 1
+        },
+        {
+         "quality_min": 501,
+         "quality_max": 1000,
+         "modifier_at_start": 1,
+         "modifier_at_end": 1.2
+        }
+       ]
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 1,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": true,
+     "is_selected": true
+    },
+    {
+     "key": "VOLTAGE REGULATOR",
+     "name": "Voltage Regulator",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "7f4599b0-a2b2-4178-8c7e-13292054ab20",
+      "name": "Laranite",
+      "quantity": null,
+      "quantity_scu": 0.14,
+      "min_quality": 1,
+      "web_url": "https://api.star-citizen.wiki/commodities/7b7178c1-b0f0-4760-89de-9a3e3851e7a8"
+     },
+     "modifiers": [
+      {
+       "property_key": "itemresource_powergeneration",
+       "property_uuid": null,
+       "label": "Power Pips",
+       "better_when": "neutral",
+       "quality_range": {
+        "min": 0,
+        "max": 249
+       },
+       "modifier_range": {
+        "at_min_quality": null,
+        "at_max_quality": null
+       },
+       "value_range_type": "linear_integer_additive",
+       "value_segments": [
+        {
+         "quality_min": 0,
+         "quality_max": 249,
+         "modifier_at_start": 1,
+         "modifier_at_end": 1
+        },
+        {
+         "quality_min": 250,
+         "quality_max": 499,
+         "modifier_at_start": 1,
+         "modifier_at_end": 1
+        },
+        {
+         "quality_min": 500,
+         "quality_max": 699,
+         "modifier_at_start": 1,
+         "modifier_at_end": 1
+        },
+        {
+         "quality_min": 700,
+         "quality_max": 899,
+         "modifier_at_start": 1,
+         "modifier_at_end": 1
+        },
+        {
+         "quality_min": 900,
+         "quality_max": 1000,
+         "modifier_at_start": 1,
+         "modifier_at_end": 1
+        }
+       ]
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 1,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": false,
+     "is_selected": true
+    },
+    {
+     "key": "STATOR CORES",
+     "name": "Stator Cores",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "86d00bd8-08f7-4231-b375-a609803fc46d",
+      "name": "Riccite",
+      "quantity": null,
+      "quantity_scu": 0.24,
+      "min_quality": 1,
+      "web_url": "https://api.star-citizen.wiki/commodities/c3697191-8ad0-43a9-af7a-29c0ad58de34"
+     },
+     "modifiers": [
+      {
+       "property_key": "itemresource_powergeneration",
+       "property_uuid": null,
+       "label": "Power Pips",
+       "better_when": "neutral",
+       "quality_range": {
+        "min": 0,
+        "max": 399
+       },
+       "modifier_range": {
+        "at_min_quality": null,
+        "at_max_quality": null
+       },
+       "value_range_type": "linear_integer_additive",
+       "value_segments": [
+        {
+         "quality_min": 0,
+         "quality_max": 399,
+         "modifier_at_start": 1,
+         "modifier_at_end": 1
+        },
+        {
+         "quality_min": 400,
+         "quality_max": 899,
+         "modifier_at_start": 1,
+         "modifier_at_end": 1
+        },
+        {
+         "quality_min": 900,
+         "quality_max": 1000,
+         "modifier_at_start": 1,
+         "modifier_at_end": 1
+        }
+       ]
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 1,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": false,
+     "is_selected": true
+    }
+   ],
+   "aspect_groups": [
+    {
+     "key": "__aspect_0",
+     "name": "Shell",
+     "display_name": "Shell",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      0
+     ]
+    },
+    {
+     "key": "__aspect_1",
+     "name": "Voltage Regulator",
+     "display_name": "Voltage Regulator",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      1
+     ]
+    },
+    {
+     "key": "__aspect_2",
+     "name": "Stator Cores",
+     "display_name": "Stator Cores",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      2
+     ]
+    }
+   ],
+   "has_interactive_aspects": true
+  },
+  "unlocking_missions_grouped": [],
+  "web_url": "https://api.star-citizen.wiki/blueprints/breton",
+  "version": "5.0.0-LIVE.13486822"
+ },
+ {
+  "uuid": "8a4f43a8-5f3d-4557-9756-01e1e77fbc2c",
+  "key": "BP_CRAFT_RADR_GNRP_S03_Idris_TEMP",
+  "output_item_uuid": "944a73bb-974c-4e4c-ab0f-6f9cd062c5a5",
+  "output": {
+   "uuid": "944a73bb-974c-4e4c-ab0f-6f9cd062c5a5",
+   "name": null,
+   "class": "radr_gnrp_s03_idris_temp",
+   "type": "Radar",
+   "type_label": "Radar",
+   "sub_type": "MidRangeRadar",
+   "subtype": "MidRangeRadar",
+   "grade": "1",
+   "item_web_url": "https://api.star-citizen.wiki/items/944a73bb-974c-4e4c-ab0f-6f9cd062c5a5"
+  },
+  "craft_time_seconds": 960,
+  "is_available_by_default": false,
+  "dismantle": {
+   "time_seconds": 15,
+   "time_label": "15 seconds",
+   "efficiency": 0.5
+  },
+  "dismantle_returns": [
+   {
+    "name": "Bexalite",
+    "resource_type_uuid": "999e3149-fd10-49ac-914f-8911e61c6122",
+    "quantity_scu": 0.4,
+    "link": "https://api.star-citizen.wiki/api/commodities/999e3149-fd10-49ac-914f-8911e61c6122",
+    "web_url": "https://api.star-citizen.wiki/commodities/999e3149-fd10-49ac-914f-8911e61c6122"
+   },
+   {
+    "name": "Borase",
+    "resource_type_uuid": "33bff393-42f1-4f70-85a1-71e695ed2a5a",
+    "quantity_scu": 1,
+    "link": "https://api.star-citizen.wiki/api/commodities/33bff393-42f1-4f70-85a1-71e695ed2a5a",
+    "web_url": "https://api.star-citizen.wiki/commodities/33bff393-42f1-4f70-85a1-71e695ed2a5a"
+   }
+  ],
+  "aspects": {
+   "aspects": [
+    {
+     "key": "CASE",
+     "name": "Case",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "33bff393-42f1-4f70-85a1-71e695ed2a5a",
+      "name": "Borase",
+      "quantity": null,
+      "quantity_scu": 2,
+      "min_quality": 1,
+      "web_url": "https://api.star-citizen.wiki/commodities/728a3d7e-9567-4e1c-87fd-2bd45b458aa6"
+     },
+     "modifiers": [
+      {
+       "property_key": "health_maxhealth",
+       "property_uuid": null,
+       "label": "Integrity",
+       "better_when": "higher",
+       "quality_range": {
+        "min": 0,
+        "max": 500
+       },
+       "modifier_range": {
+        "at_min_quality": 0.8,
+        "at_max_quality": 1
+       },
+       "value_range_type": "linear",
+       "value_segments": [
+        {
+         "quality_min": 0,
+         "quality_max": 500,
+         "modifier_at_start": 0.8,
+         "modifier_at_end": 1
+        },
+        {
+         "quality_min": 501,
+         "quality_max": 1000,
+         "modifier_at_start": 1,
+         "modifier_at_end": 1.2
+        }
+       ]
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 1,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": true,
+     "is_selected": true
+    },
+    {
+     "key": "TRANSMITTER",
+     "name": "Transmitter",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "999e3149-fd10-49ac-914f-8911e61c6122",
+      "name": "Bexalite",
+      "quantity": null,
+      "quantity_scu": 0.8,
+      "min_quality": 1,
+      "web_url": "https://api.star-citizen.wiki/commodities/3848c27d-49cc-4fdb-9a18-e93770bc8bc2"
+     },
+     "modifiers": [
+      {
+       "property_key": "radar_minaimassistdistance",
+       "property_uuid": null,
+       "label": "Min. Assist Distance",
+       "better_when": "higher",
+       "quality_range": {
+        "min": 0,
+        "max": 500
+       },
+       "modifier_range": {
+        "at_min_quality": 0.8,
+        "at_max_quality": 1
+       },
+       "value_range_type": "linear",
+       "value_segments": [
+        {
+         "quality_min": 0,
+         "quality_max": 500,
+         "modifier_at_start": 0.8,
+         "modifier_at_end": 1
+        },
+        {
+         "quality_min": 501,
+         "quality_max": 1000,
+         "modifier_at_start": 1,
+         "modifier_at_end": 1.2
+        }
+       ]
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 1,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": true,
+     "is_selected": true
+    },
+    {
+     "key": "SIGNAL PROCESSOR",
+     "name": "Signal Provessor",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "8cd317a3-df9b-4315-8ac3-0f1fca42dfd4",
+      "name": "Stileron",
+      "quantity": null,
+      "quantity_scu": 0.8,
+      "min_quality": 1,
+      "web_url": "https://api.star-citizen.wiki/commodities/32bafbd4-c52a-476d-b31c-97c4b3102471"
+     },
+     "modifiers": [
+      {
+       "property_key": "radar_maxaimassistdistance",
+       "property_uuid": null,
+       "label": "Max. Assist Distance",
+       "better_when": "higher",
+       "quality_range": {
+        "min": 0,
+        "max": 500
+       },
+       "modifier_range": {
+        "at_min_quality": 0.8,
+        "at_max_quality": 1
+       },
+       "value_range_type": "linear",
+       "value_segments": [
+        {
+         "quality_min": 0,
+         "quality_max": 500,
+         "modifier_at_start": 0.8,
+         "modifier_at_end": 1
+        },
+        {
+         "quality_min": 501,
+         "quality_max": 1000,
+         "modifier_at_start": 1,
+         "modifier_at_end": 1.2
+        }
+       ]
+      }
+     ],
+     "initial_quality": 500,
+     "slider_min": 1,
+     "slider_max": 1000,
+     "has_modifiers": true,
+     "has_dynamic_modifiers": true,
+     "is_selected": true
+    }
+   ],
+   "aspect_groups": [
+    {
+     "key": "__aspect_0",
+     "name": "Case",
+     "display_name": "Case",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      0
+     ]
+    },
+    {
+     "key": "__aspect_1",
+     "name": "Transmitter",
+     "display_name": "Transmitter",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      1
+     ]
+    },
+    {
+     "key": "__aspect_2",
+     "name": "Signal Provessor",
+     "display_name": "Signal Provessor",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      2
+     ]
+    }
+   ],
+   "has_interactive_aspects": true
+  },
+  "unlocking_missions_grouped": [],
+  "web_url": "https://api.star-citizen.wiki/blueprints/bp-craft-radr-gnrp-s03-idris-temp",
+  "version": "5.0.0-LIVE.13486822"
+ }
+]

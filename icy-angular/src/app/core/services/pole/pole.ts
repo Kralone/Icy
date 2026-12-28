@@ -196,6 +196,12 @@ const TOOLS: Record<PoleKey, PoleToolGroup[]> = {
           description: 'Où trouver chaque minerai et avec quel équipement.',
           route: '/icy/outils/ressources-minage',
           imageUrl: 'https://media.starcitizen.tools/thumb/6/64/Refinery_01_V2-Min.jpg/1200px-Refinery_01_V2-Min.jpg.webp?b5eg9'
+        },
+        {
+          label: 'Craft',
+          description: 'Plans de fabrication : matériaux à réunir, effet de leur qualité et missions qui débloquent les plans.',
+          route: '/icy/outils/craft',
+          imageUrl: IMAGES.INDUSTRIE
         }
       ]
     },

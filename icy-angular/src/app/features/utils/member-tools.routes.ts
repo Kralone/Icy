@@ -53,6 +53,10 @@ export const memberToolsRoutes: Routes = [
     loadComponent: () => import('./ship-market/ship-market.component').then(m => m.ShipMarketComponent)
   },
   {
+    path: 'craft',
+    loadComponent: () => import('./craft/craft.component').then(m => m.CraftComponent)
+  },
+  {
     path: 'wikelo',
     loadComponent: () => import('./wikelo/wikelo.component').then(m => m.WikeloComponent)
   },
