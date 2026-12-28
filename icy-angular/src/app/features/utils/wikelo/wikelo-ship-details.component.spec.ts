@@ -44,8 +44,8 @@ describe('Wikelo ship exchange details', () => {
   it('falls back to the published texts when no structured detail is available', () => {
     const element = render(baseShip);
     expect(component.ingredients()).toEqual([
-      { name: 'Metamaterial Test #173', quantity: '11 ×', imageUrl: null, craft: null },
-      { name: 'Metamaterial Test #188', quantity: '11 ×', imageUrl: null, craft: null }
+      { name: 'Metamaterial Test #173', quantity: '11 ×', imageUrl: '/assets/images/wikelo/metamaterial-test-173.webp', craft: null },
+      { name: 'Metamaterial Test #188', quantity: '11 ×', imageUrl: '/assets/images/wikelo/metamaterial-test-188.webp', craft: null }
     ]);
     expect(element.querySelector('.craft')).toBeNull();
     const group = component.equipmentGroups()[0];
@@ -55,6 +55,26 @@ describe('Wikelo ship exchange details', () => {
     ]);
     // Sans caractéristiques, la carte n'est pas un bouton : rien à ouvrir.
     expect(element.querySelector('button.equipment-card')).toBeNull();
+  });
+
+  it('gives a metamaterial its bundled picture only when the catalogue has none', () => {
+    const src = (item: Element) => item.querySelector('.ingredient-main img')?.getAttribute('src') ?? null;
+    const known = { ...metamaterial, uuid: '6a0f515c-5c09-43a0-b8c7-27fab55301d9' };
+    const fromCatalogue = { ...known, imageUrl: 'https://media.example/meta-188.png' };
+    const other = { name: 'Wikelo Favor', quantity: '50', uuid: 'favor' };
+    const element = render({ ...baseShip, ingredients: [known, fromCatalogue, other] });
+    expect(Array.from(element.querySelectorAll('.ingredient')).map(src)).toEqual([
+      '/assets/images/wikelo/metamaterial-test-188.webp', 'https://media.example/meta-188.png', null]);
+
+    // Offre publiée avant l'ajout des identifiants : le nom exact suffit, un nom voisin non.
+    const legacy = render({ ...baseShip, costText: '11 × Metamaterial Test #173 | 2 × Metamaterial Test #1730' });
+    expect(Array.from(legacy.querySelectorAll('.ingredient')).map(src)).toEqual([
+      '/assets/images/wikelo/metamaterial-test-173.webp', null]);
+  });
+
+  it('shows no counter beside the section titles', () => {
+    const element = render({ ...baseShip, ingredients: [metamaterial], equipment: [tempest, cannon] });
+    expect(texts(element.querySelectorAll('h4'))).toEqual(['Ingrédients', 'Équipement inclus']);
   });
 
   it('shows the craft of a metamaterial with quality, totals and alternatives kept apart', () => {

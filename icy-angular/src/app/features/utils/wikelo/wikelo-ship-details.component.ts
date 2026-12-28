@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, i
 import { CatalogIconComponent, CatalogIconKey } from '../../../shared/catalog-icon/catalog-icon.component';
 import { WikeloCraftMaterial, WikeloShip, WikeloShipEquipmentItem, WikeloShipIngredient } from '../../../model/wikelo-ship.model';
 import { itemDetails, splitIngredients, textEquipment } from './wikelo-ship-text';
+import { bundledWikeloImage } from './wikelo-bundled-images';
 
 export interface MaterialView { name: string; quantity: string; total: string | null; minQuality: number | null; imageUrl: string | null; icon: CatalogIconKey; }
 export interface SlotView { name: string; options: MaterialView[]; }
@@ -109,7 +110,10 @@ export class WikeloShipDetailsComponent {
   readonly ingredients = computed<IngredientView[]>(() => {
     const ship = this.ship();
     if (ship.ingredients?.length) return ship.ingredients.map(ingredient => this.ingredientView(ingredient));
-    return splitIngredients(ship.costText).map(value => ({ ...itemDetails(value), imageUrl: null, craft: null }));
+    return splitIngredients(ship.costText).map(value => {
+      const details = itemDetails(value);
+      return { ...details, imageUrl: bundledWikeloImage(null, details.name), craft: null };
+    });
   });
 
   readonly equipmentGroups = computed<EquipmentGroup[]>(() => {
@@ -128,7 +132,6 @@ export class WikeloShipDetailsComponent {
     return [{ title: 'Composants', items: components }, { title: 'Armement', items: weapons }].filter(group => group.items.length);
   });
 
-  readonly equipmentCount = computed(() => this.equipmentGroups().reduce((total, group) => total + group.items.length, 0));
 
   constructor() {
     if (typeof document === 'undefined') return;
@@ -210,7 +213,8 @@ export class WikeloShipDetailsComponent {
   private ingredientView(ingredient: WikeloShipIngredient): IngredientView {
     const units = /^\d+(?:\.\d+)?$/.test(ingredient.quantity) ? Number(ingredient.quantity) : null;
     return {
-      name: ingredient.name, quantity: this.quantityLabel(ingredient.quantity), imageUrl: ingredient.imageUrl ?? null,
+      name: ingredient.name, quantity: this.quantityLabel(ingredient.quantity),
+      imageUrl: ingredient.imageUrl ?? bundledWikeloImage(ingredient.uuid, ingredient.name),
       craft: ingredient.craft?.slots?.length ? {
         duration: craftDuration(ingredient.craft.craftSeconds),
         slots: ingredient.craft.slots.map(slot => ({
