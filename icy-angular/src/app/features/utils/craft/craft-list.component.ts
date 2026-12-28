@@ -31,7 +31,8 @@ function amountOf(total: CraftMaterialTotal): string {
 /** Un objet à fabriquer, résumé pour le nombre d'exemplaires demandé. */
 interface CraftRow {
   line: CraftListLine;
-  materials: Array<{ name: string; amount: string; minQuality: number }>;
+  /** `partial` : une pièce du plan n'a pas de quantité connue, la quantité affichée est un minimum. */
+  materials: Array<{ name: string; amount: string; minQuality: number; partial: boolean }>;
   duration: string;
   sourceIcon: CraftIconKey;
   /** Titre de la mission, ou l'état du plan ; un passage variable du titre s'affiche en italique. */
@@ -97,7 +98,12 @@ export class CraftListComponent {
       // Même ordre que les pièces du plan, pour retrouver la ligne affichée dans la liste des plans.
       materials: materialTotals([line])
         .sort((left, right) => order.indexOf(left.material.id) - order.indexOf(right.material.id))
-        .map((total) => ({ name: total.material.name, amount: amountOf(total), minQuality: total.minQuality })),
+        .map((total) => ({
+          name: total.material.name,
+          amount: amountOf(total),
+          minQuality: total.minQuality,
+          partial: total.incomplete && (total.scu > 0 || total.quantity > 0),
+        })),
       duration: formatDuration(seconds),
       sourceIcon: SOURCE_ICONS[plan.sourceKind],
       source: plan.sourceKind === 'mission' && mission ? mission.parts

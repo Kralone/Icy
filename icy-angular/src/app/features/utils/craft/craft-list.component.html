@@ -24,7 +24,7 @@
               </span>
             </div>
             <p class="craft-materials">
-              @for (material of craft.materials; track material.name) { <span class="chip"><b>{{ material.amount }}</b> {{ material.name }}@if (material.minQuality > 1) { <i>qualité {{ material.minQuality }} min.</i> }</span> }
+              @for (material of craft.materials; track material.name) { <span class="chip"><b>{{ material.amount }}</b> {{ material.name }}@if (material.partial) { <i>total incomplet</i> }@if (material.minQuality > 1) { <i>qualité {{ material.minQuality }} min.</i> }</span> }
             </p>
             <p class="craft-facts">
               <span><app-craft-icon key="clock" />{{ craft.duration }}</span>
