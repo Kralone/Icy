@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { OreLocation } from '../../../core/services/ore/ore-location.service';
@@ -21,13 +22,14 @@ interface MaterialRow extends CraftMaterialTotal {
   amount: string;
   places: CraftMiningPlace[];
   morePlaces: number;
+  placeCount: number;
 }
 
-/** Liste de fabrication : objets choisis, matériaux à réunir et lieux où les miner. */
+/** Liste de fabrication : objets choisis, matériaux à réunir et, sur demande, lieux où les miner. */
 @Component({
   selector: 'app-craft-list',
   standalone: true,
-  imports: [RouterLink, CatalogIconComponent, CraftIconComponent],
+  imports: [NgTemplateOutlet, RouterLink, CatalogIconComponent, CraftIconComponent],
   templateUrl: './craft-list.component.html',
   styleUrl: './craft-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -42,6 +44,10 @@ export class CraftListComponent {
   readonly copied = signal(false);
   /** Vrai entre le premier appui sur « Vider la liste » et sa confirmation. */
   readonly confirming = signal(false);
+  /** Faux quand les objets sont repliés pour laisser la place aux matériaux. */
+  readonly objectsOpen = signal(true);
+  /** Matériaux dont les lieux de minage sont dépliés. */
+  readonly openMaterials = signal<ReadonlySet<string>>(new Set());
 
   readonly objectCount = computed(() => this.lines().reduce((sum, line) => sum + line.count, 0));
   readonly duration = computed(() => formatDuration(totalCraftSeconds(this.lines())));
@@ -56,7 +62,8 @@ export class CraftListComponent {
         // Une quantité absente des données n'est jamais présentée comme « × 0 ».
         amount: total.scu > 0 ? formatScu(total.scu) : total.quantity > 0 || !total.incomplete ? `× ${total.quantity}` : 'Quantité non renseignée',
         places: places.slice(0, PLACE_PREVIEW),
-        morePlaces: Math.max(0, places.length - PLACE_PREVIEW)
+        morePlaces: Math.max(0, places.length - PLACE_PREVIEW),
+        placeCount: places.length
       };
     });
   });
@@ -72,6 +79,14 @@ export class CraftListComponent {
   clear(): void {
     this.confirming.set(false);
     this.cleared.emit();
+  }
+
+  toggleMaterial(id: string): void {
+    this.openMaterials.update((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }
 
   percent(value: number | null): string {
