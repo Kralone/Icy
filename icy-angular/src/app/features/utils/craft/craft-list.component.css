@@ -16,9 +16,10 @@ ul { list-style: none; margin: 0; padding: 0; }
 .crafts > li { padding: 8px 0 10px; }
 .craft-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .craft-materials, .craft-facts { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 0; }
-.chip { font-size: 13px; line-height: 1.5; color: #b9c7d4; white-space: nowrap; }
-.chip b { color: #f4f8fc; font-weight: 600; font-variant-numeric: tabular-nums; }
-.chip i { margin-left: 6px; font-size: 12px; font-style: normal; color: #fcd34d; }
+/* Un matériau passe d'abord entier à la ligne ; il ne se coupe que s'il dépasse à lui seul la largeur. */
+.chip { min-width: 0; font-size: 13px; line-height: 1.5; color: #b9c7d4; }
+.chip b { color: #f4f8fc; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chip i { margin-left: 6px; font-size: 12px; font-style: normal; color: #fcd34d; white-space: nowrap; }
 .craft-facts { font-size: 12.5px; line-height: 1.5; color: var(--muted); --craft-icon-size: 14px; }
 .craft-facts > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
 .craft-facts app-craft-icon { flex: none; color: #7f95a8; }
