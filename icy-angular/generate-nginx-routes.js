@@ -270,12 +270,20 @@ function collectRoutePaths(entry = DEFAULT_ENTRY, exportName = DEFAULT_EXPORT) {
 }
 
 function toNginxMapEntry(routePath) {
+  // Seuls ces caractères sont écrits dans le fichier nginx : ni guillemet, ni point-virgule, ni
+  // antislash ne peuvent en modifier le sens.
+  const segments = routePath === '/' ? [''] : routePath.split('/');
+  const valid =
+    routePath.startsWith('/') &&
+    segments.every((segment, index) => (index === 0 ? segment === '' : STATIC_SEGMENT.test(segment) || PARAM_SEGMENT.test(segment)));
+  if (!valid) {
+    throw new RouteReadError(`L'adresse « ${routePath} » ne peut pas être écrite dans la liste nginx.`);
+  }
   if (!routePath.includes(':')) {
     return `"${routePath}" 1;`;
   }
-  const pattern = routePath
-    .split('/')
-    .map((segment) => (segment.startsWith(':') ? '[^/]+' : segment.replace(/[.~]/g, '\\$&')))
+  const pattern = segments
+    .map((segment) => (segment.startsWith(':') ? '[^/]+' : segment.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')))
     .join('/');
   return `"~^${pattern}$" 1;`;
 }

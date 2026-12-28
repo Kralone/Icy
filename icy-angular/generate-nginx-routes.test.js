@@ -96,4 +96,7 @@ test('la liste est écrite au format d\'une map nginx', () => {
     '"~^/icy/operations/[^/]+/edit$" 1;',
     '"~^/fichier\\.v2/[^/]+$" 1;'
   ]);
+  for (const unsafe of ['/a"; default 1; "', '/a\\b/:id', '/a b', 'sans-barre', '/a//b', '/a;b']) {
+    assert.throws(() => renderNginxMap([unsafe]), RouteReadError, unsafe);
+  }
 });
