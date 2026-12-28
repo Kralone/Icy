@@ -129,6 +129,19 @@ describe('Wikelo ship exchange details', () => {
     expect(element.querySelector('.stats-panel')).toBeNull();
   });
 
+  it('keeps a click inside the pinned stats from reaching the exchange card', () => {
+    const element = render({ ...baseShip, equipment: [tempest] });
+    element.querySelector<HTMLButtonElement>('button.equipment-card')!.click();
+    fixture.detectChanges();
+    // La carte de l'échange se replie sur un clic hors bouton ou lien : celui-ci ne doit pas lui parvenir.
+    const cardClick = vi.fn();
+    element.addEventListener('click', cardClick);
+    element.querySelector<HTMLElement>('.stats-panel dd')!.click();
+    fixture.detectChanges();
+    expect(cardClick).not.toHaveBeenCalled();
+    expect(element.querySelector('.stats-panel')).not.toBeNull();
+  });
+
   it('stays open while its own content scrolls and closes when the page scrolls', () => {
     const element = render({ ...baseShip, equipment: [tempest] });
     element.querySelector<HTMLButtonElement>('button.equipment-card')!.click();
