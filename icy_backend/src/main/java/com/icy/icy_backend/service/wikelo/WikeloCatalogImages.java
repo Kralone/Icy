@@ -27,8 +27,13 @@ public class WikeloCatalogImages {
                 WHERE source = :source AND active AND NOT image_is_fallback AND external_id IN (:ids)
                 """, Map.of("source", CatalogMapper.WIKI_SOURCE, "ids", ids), rs -> {
             String url = rs.getString(2);
-            if (url != null && url.startsWith("https://")) images.put(rs.getString(1), url);
+            if (usable(url)) images.put(rs.getString(1), url);
         });
         return images;
+    }
+
+    /** Adresse HTTPS de la source, ou chemin du site choisi par un administrateur dans la correction d'image. */
+    private static boolean usable(String url) {
+        return url != null && (url.startsWith("https://") || url.startsWith("/images/") || url.startsWith("/assets/"));
     }
 }

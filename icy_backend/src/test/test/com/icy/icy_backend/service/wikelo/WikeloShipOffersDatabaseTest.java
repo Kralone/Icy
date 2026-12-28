@@ -93,11 +93,16 @@ class WikeloShipOffersDatabaseTest {
         entry("items", TEMPEST, "SHIP_COMPONENT", "Tempest", "https://media.example/tempest.png", false, "{}");
         entry("items", FULGUR, "SHIP_COMPONENT", "Fulgur", "/assets/images/catalog/catalog-fallback.svg", true, "{}");
         entry("commodities", "wikelo-test-commodity", "COMMODITY", "Savrilium", "https://media.example/metal.png", false, "{}");
+        // Image posée à la main par un administrateur sur une fiche que la source laisse sans visuel.
+        entry("items", "wikelo-test-metamaterial", "ITEM", "Metamaterial Test #188", "/images/wikelo/metamaterial-188.webp", false, "{}");
+        entry("items", "wikelo-test-insecure", "ITEM", "Sans HTTPS", "http://media.example/item.png", false, "{}");
         var images = new WikeloCatalogImages(named);
 
-        assertThat(images.byExternalId(List.of(TEMPEST, FULGUR, "wikelo-test-commodity", "absent")))
+        assertThat(images.byExternalId(List.of(TEMPEST, FULGUR, "wikelo-test-commodity", "wikelo-test-metamaterial",
+                "wikelo-test-insecure", "absent")))
                 .isEqualTo(Map.of(TEMPEST, "https://media.example/tempest.png",
-                        "wikelo-test-commodity", "https://media.example/metal.png"));
+                        "wikelo-test-commodity", "https://media.example/metal.png",
+                        "wikelo-test-metamaterial", "/images/wikelo/metamaterial-188.webp"));
         assertThat(images.byExternalId(List.of())).isEmpty();
     }
 }
