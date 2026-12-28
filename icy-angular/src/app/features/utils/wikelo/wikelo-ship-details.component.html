@@ -1,0 +1,107 @@
+<section class="ingredients">
+  <h4>Ingrédients <span>{{ ingredients().length }}</span></h4>
+  @if (ingredients().length) {
+    <ul class="ingredient-list">
+      @for (ingredient of ingredients(); track $index) {
+        <li class="ingredient" [class.ingredient--craft]="ingredient.craft">
+          <div class="ingredient-main">
+            <span class="thumb">
+              @if (image(ingredient.imageUrl); as url) { <img [src]="url" alt="" loading="lazy" (error)="imageFailed(url)"> }
+              @else { <app-catalog-icon key="item" /> }
+            </span>
+            @if (ingredient.quantity) { <strong class="quantity">{{ ingredient.quantity }}</strong> }
+            <span class="ingredient-name">{{ ingredient.name }}</span>
+          </div>
+          @if (ingredient.craft; as craft) {
+            <div class="craft">
+              <p class="craft-title">Fabrication d’une unité @if (craft.duration) { <span>{{ craft.duration }}</span> }</p>
+              <ul class="craft-slots">
+                @for (slot of craft.slots; track $index) {
+                  <li class="craft-slot">
+                    <p class="slot-name">{{ slot.name }} @if (slot.options.length > 1) { <span class="slot-choice">un seul au choix</span> }</p>
+                    <ul class="slot-options">
+                      @for (material of slot.options; track $index) {
+                        @if (!$first) { <li class="slot-or" aria-hidden="true">ou</li> }
+                        <li class="material">
+                          <span class="thumb thumb--small">
+                            @if (image(material.imageUrl); as url) { <img [src]="url" alt="" loading="lazy" (error)="imageFailed(url)"> }
+                            @else { <app-catalog-icon [key]="material.icon" /> }
+                          </span>
+                          <span class="material-text">
+                            <span class="material-line"><strong class="quantity">{{ material.quantity }}</strong> <span>{{ material.name }}</span></span>
+                            @if (material.minQuality || material.total) {
+                              <span class="material-notes">
+                                @if (material.minQuality) { <span class="quality">Qualité min. {{ material.minQuality }}</span> }
+                                @if (material.total) { <span class="total">{{ material.total }}</span> }
+                              </span>
+                            }
+                          </span>
+                        </li>
+                      }
+                    </ul>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  } @else { <p class="muted">Non renseignés.</p> }
+</section>
+@if (equipmentCount()) {
+  <section class="equipment">
+    <h4>Équipement inclus <span>{{ equipmentCount() }}</span></h4>
+    @for (group of equipmentGroups(); track group.title) {
+      @if (group.title) { <h5>{{ group.title }}</h5> }
+      <ul class="equipment-list">
+        @for (item of group.items; track item.key) {
+          <li>
+            @if (item.stats.length) {
+              <button type="button" class="equipment-card" [class.equipment-card--open]="activeKey() === item.key"
+                [attr.aria-expanded]="activeKey() === item.key" [attr.aria-controls]="activeKey() === item.key ? panelId(item) : null"
+                (mouseenter)="preview(item, $event)" (mouseleave)="endPreview()" (focus)="preview(item, $event)" (blur)="endPreview()"
+                (click)="togglePin(item, $event)" (keydown.escape)="onEscape($event)">
+                <span class="thumb">
+                  @if (image(item.imageUrl); as url) { <img [src]="url" alt="" loading="lazy" (error)="imageFailed(url)"> }
+                  @else { <app-catalog-icon [key]="item.icon" /> }
+                </span>
+                <span class="equipment-text">
+                  <span class="equipment-heading"><span class="equipment-type">{{ item.typeLabel }}@if (item.detail) { · {{ item.detail }} }</span>@if (item.quantity) { <strong class="quantity">{{ item.quantity }}</strong> }</span>
+                  <span class="equipment-name">{{ item.name }}</span>
+                  @if (item.size || item.grade || item.itemClass) {
+                    <span class="badges">@if (item.size) { <span>{{ item.size }}</span> }@if (item.grade) { <span class="badge-grade">{{ item.grade }}</span> }@if (item.itemClass) { <span class="badge-class">{{ item.itemClass }}</span> }</span>
+                  }
+                </span>
+              </button>
+              @if (activeKey() === item.key) {
+                <div class="stats-panel" role="group" [id]="panelId(item)" [attr.aria-label]="'Caractéristiques de ' + item.name"
+                  [style.left.px]="panelPosition().left" [style.width.px]="panelPosition().width" [style.top.px]="panelPosition().top" [style.bottom.px]="panelPosition().bottom"
+                  (keydown.escape)="onEscape($event)">
+                  <p class="stats-title">{{ item.name }}</p>
+                  <p class="stats-subtitle">{{ item.typeLabel }}@if (item.manufacturer) { · {{ item.manufacturer }} }</p>
+                  <dl>@for (stat of item.stats; track stat.label) { <div><dt>{{ stat.label }}</dt><dd>{{ stat.value }}</dd></div> }</dl>
+                  @if (pinned() && item.sourceUrl) { <a [href]="item.sourceUrl" target="_blank" rel="noopener noreferrer">Fiche Star Citizen Wiki</a> }
+                </div>
+              }
+            } @else {
+              <div class="equipment-card">
+                <span class="thumb">
+                  @if (image(item.imageUrl); as url) { <img [src]="url" alt="" loading="lazy" (error)="imageFailed(url)"> }
+                  @else { <app-catalog-icon [key]="item.icon" /> }
+                </span>
+                <span class="equipment-text">
+                  <span class="equipment-heading"><span class="equipment-type">{{ item.typeLabel }}@if (item.detail) { · {{ item.detail }} }</span>@if (item.quantity) { <strong class="quantity">{{ item.quantity }}</strong> }</span>
+                  <span class="equipment-name">{{ item.name }}</span>
+                  @if (item.size || item.grade || item.itemClass) {
+                    <span class="badges">@if (item.size) { <span>{{ item.size }}</span> }@if (item.grade) { <span class="badge-grade">{{ item.grade }}</span> }@if (item.itemClass) { <span class="badge-class">{{ item.itemClass }}</span> }</span>
+                  }
+                </span>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

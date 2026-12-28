@@ -81,9 +81,20 @@ public class WikeloEquipmentRecipeStore {
             if (recipe == null || blank(recipe.id()) || blank(recipe.name()) || blank(recipe.sourceUrl())
                     || !ids.add(recipe.id()) || recipe.ingredients() == null || recipe.rewards() == null || recipe.rewards().isEmpty())
                 throw new IllegalStateException("Recettes Wikelo incomplètes ou dupliquées ; publication précédente conservée");
-            for (var ingredient : recipe.ingredients())
+            for (var ingredient : recipe.ingredients()) {
                 if (ingredient == null || blank(ingredient.name()) || blank(ingredient.quantity()))
                     throw new IllegalStateException("Ingrédient Wikelo incomplet");
+                if (ingredient.craft() == null) continue;
+                if (ingredient.craft().slots() == null || ingredient.craft().slots().isEmpty())
+                    throw new IllegalStateException("Fabrication Wikelo incomplète");
+                for (var slot : ingredient.craft().slots()) {
+                    if (slot == null || blank(slot.name()) || slot.options() == null || slot.options().isEmpty())
+                        throw new IllegalStateException("Fabrication Wikelo incomplète");
+                    for (var material : slot.options())
+                        if (material == null || blank(material.name()) || blank(material.quantity()))
+                            throw new IllegalStateException("Fabrication Wikelo incomplète");
+                }
+            }
             for (var reward : recipe.rewards())
                 if (reward == null || blank(reward.name()) || blank(reward.quantity()))
                     throw new IllegalStateException("Récompense Wikelo incomplète");

@@ -1,0 +1,655 @@
+{
+ "d31e71e2-38f1-4773-8c4f-2507ca0470db": {
+  "uuid": "d31e71e2-38f1-4773-8c4f-2507ca0470db",
+  "key": "BP_CRAFT_Carryable_2H_SQ_CollectorMaterial_002",
+  "category_uuid": "7a141fa2-f4cb-4ae9-83fb-74251f0ca718",
+  "output_item_uuid": "8fbead8a-4e5b-4d63-bb80-442151e29094",
+  "output_name": "Metamaterial Test #152",
+  "output_class": "carryable_2h_sq_collectormaterial_002",
+  "craft_time_seconds": 70,
+  "craft_time_label": "1 minute 10 seconds",
+  "is_available_by_default": false,
+  "game_version": "5.0.0-LIVE.13486822",
+  "ingredient_count": 3,
+  "unlocking_missions_count": 3,
+  "ingredients": [
+   {
+    "name": "Titanium",
+    "kind": "resource",
+    "resource_type_uuid": "07570c9f-fdf6-4bca-a56b-c42809ec0e01",
+    "item_uuid": null,
+    "quantity_scu": 6,
+    "quantity": null,
+    "link": "https://api.star-citizen.wiki/api/commodities/64978449-1d87-4a16-ba55-4b5f94fee217?version=5.0.0-LIVE.13486822",
+    "web_url": "https://api.star-citizen.wiki/commodities/64978449-1d87-4a16-ba55-4b5f94fee217?version=5.0.0-LIVE.13486822"
+   },
+   {
+    "name": "Riccite",
+    "kind": "resource",
+    "resource_type_uuid": "86d00bd8-08f7-4231-b375-a609803fc46d",
+    "item_uuid": null,
+    "quantity_scu": 2,
+    "quantity": null,
+    "link": "https://api.star-citizen.wiki/api/commodities/c3697191-8ad0-43a9-af7a-29c0ad58de34?version=5.0.0-LIVE.13486822",
+    "web_url": "https://api.star-citizen.wiki/commodities/c3697191-8ad0-43a9-af7a-29c0ad58de34?version=5.0.0-LIVE.13486822"
+   },
+   {
+    "name": "Yormandi Eye",
+    "kind": "item",
+    "resource_type_uuid": null,
+    "item_uuid": "124da32f-de8f-45f6-a2f1-81fd47752b2d",
+    "quantity_scu": null,
+    "quantity": 4,
+    "link": "https://api.star-citizen.wiki/api/items/124da32f-de8f-45f6-a2f1-81fd47752b2d?version=5.0.0-LIVE.13486822",
+    "web_url": "https://api.star-citizen.wiki/items/124da32f-de8f-45f6-a2f1-81fd47752b2d?version=5.0.0-LIVE.13486822"
+   }
+  ],
+  "web_url": "https://api.star-citizen.wiki/blueprints/metamaterial-test-152?version=5.0.0-LIVE.13486822",
+  "output_item_web_url": "https://api.star-citizen.wiki/items/8fbead8a-4e5b-4d63-bb80-442151e29094?version=5.0.0-LIVE.13486822",
+  "requirement_groups": [
+   {
+    "key": "SUBSTRATE",
+    "name": "Substrate",
+    "kind": "group",
+    "required_count": 1,
+    "modifiers": [],
+    "children": [
+     {
+      "key": null,
+      "kind": "resource",
+      "uuid": "07570c9f-fdf6-4bca-a56b-c42809ec0e01",
+      "name": "Titanium",
+      "required_count": null,
+      "quantity": null,
+      "quantity_scu": 6,
+      "min_quality": 700,
+      "modifiers": [],
+      "ore_uuid": "64978449-1d87-4a16-ba55-4b5f94fee217"
+     }
+    ]
+   },
+   {
+    "key": "LATTICE",
+    "name": "Lattice",
+    "kind": "group",
+    "required_count": 1,
+    "modifiers": [],
+    "children": [
+     {
+      "key": null,
+      "kind": "resource",
+      "uuid": "86d00bd8-08f7-4231-b375-a609803fc46d",
+      "name": "Riccite",
+      "required_count": null,
+      "quantity": null,
+      "quantity_scu": 2,
+      "min_quality": 700,
+      "modifiers": [],
+      "ore_uuid": "c3697191-8ad0-43a9-af7a-29c0ad58de34"
+     }
+    ]
+   },
+   {
+    "key": "FILAMENT COATING",
+    "name": "Filament Coating",
+    "kind": "group",
+    "required_count": 1,
+    "modifiers": [],
+    "children": [
+     {
+      "key": null,
+      "kind": "item",
+      "uuid": "124da32f-de8f-45f6-a2f1-81fd47752b2d",
+      "name": "Yormandi Eye",
+      "required_count": null,
+      "quantity": 4,
+      "quantity_scu": null,
+      "min_quality": 0,
+      "modifiers": []
+     }
+    ]
+   }
+  ],
+  "aspects": {
+   "aspects": [
+    {
+     "key": "SUBSTRATE",
+     "name": "Substrate",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "07570c9f-fdf6-4bca-a56b-c42809ec0e01",
+      "name": "Titanium",
+      "quantity": null,
+      "quantity_scu": 6,
+      "min_quality": 700,
+      "web_url": "https://api.star-citizen.wiki/commodities/64978449-1d87-4a16-ba55-4b5f94fee217?version=5.0.0-LIVE.13486822"
+     },
+     "modifiers": [],
+     "initial_quality": 700,
+     "slider_min": 700,
+     "slider_max": 1000,
+     "has_modifiers": false,
+     "has_dynamic_modifiers": false,
+     "is_selected": true
+    },
+    {
+     "key": "LATTICE",
+     "name": "Lattice",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "86d00bd8-08f7-4231-b375-a609803fc46d",
+      "name": "Riccite",
+      "quantity": null,
+      "quantity_scu": 2,
+      "min_quality": 700,
+      "web_url": "https://api.star-citizen.wiki/commodities/c3697191-8ad0-43a9-af7a-29c0ad58de34?version=5.0.0-LIVE.13486822"
+     },
+     "modifiers": [],
+     "initial_quality": 700,
+     "slider_min": 700,
+     "slider_max": 1000,
+     "has_modifiers": false,
+     "has_dynamic_modifiers": false,
+     "is_selected": true
+    },
+    {
+     "key": "FILAMENT COATING",
+     "name": "Filament Coating",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "item",
+      "uuid": "124da32f-de8f-45f6-a2f1-81fd47752b2d",
+      "name": "Yormandi Eye",
+      "quantity": 4,
+      "quantity_scu": null,
+      "min_quality": 0,
+      "web_url": "https://api.star-citizen.wiki/items/124da32f-de8f-45f6-a2f1-81fd47752b2d?version=5.0.0-LIVE.13486822"
+     },
+     "modifiers": [],
+     "initial_quality": 500,
+     "slider_min": 0,
+     "slider_max": 1000,
+     "has_modifiers": false,
+     "has_dynamic_modifiers": false,
+     "is_selected": true
+    }
+   ],
+   "aspect_groups": [
+    {
+     "key": "__aspect_0",
+     "name": "Substrate",
+     "display_name": "Substrate",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      0
+     ]
+    },
+    {
+     "key": "__aspect_1",
+     "name": "Lattice",
+     "display_name": "Lattice",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      1
+     ]
+    },
+    {
+     "key": "__aspect_2",
+     "name": "Filament Coating",
+     "display_name": "Filament Coating",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      2
+     ]
+    }
+   ],
+   "has_interactive_aspects": false
+  },
+  "link": "https://api.star-citizen.wiki/api/blueprints/d31e71e2-38f1-4773-8c4f-2507ca0470db?version=5.0.0-LIVE.13486822"
+ },
+ "8bdcdcfb-105f-40f6-9807-4609be3e31b9": {
+  "uuid": "8bdcdcfb-105f-40f6-9807-4609be3e31b9",
+  "key": "BP_CRAFT_Carryable_2H_CY_CollectorMaterial_003",
+  "category_uuid": "7a141fa2-f4cb-4ae9-83fb-74251f0ca718",
+  "output_item_uuid": "201c173f-902d-48f7-8312-c48d513a1fed",
+  "output_name": "Metamaterial Test #173",
+  "output_class": "carryable_2h_cy_collectormaterial_003",
+  "craft_time_seconds": 70,
+  "craft_time_label": "1 minute 10 seconds",
+  "is_available_by_default": false,
+  "game_version": "5.0.0-LIVE.13486822",
+  "ingredient_count": 3,
+  "unlocking_missions_count": 4,
+  "ingredients": [
+   {
+    "name": "Savrilium",
+    "kind": "resource",
+    "resource_type_uuid": "4a47cad8-0271-4048-b19b-d9b52521fc20",
+    "item_uuid": null,
+    "quantity_scu": 10,
+    "quantity": null,
+    "link": "https://api.star-citizen.wiki/api/commodities/d76ea7ef-5116-488c-93d3-71e02bada13d?version=5.0.0-LIVE.13486822",
+    "web_url": "https://api.star-citizen.wiki/commodities/d76ea7ef-5116-488c-93d3-71e02bada13d?version=5.0.0-LIVE.13486822"
+   },
+   {
+    "name": "WiDoW",
+    "kind": "resource",
+    "resource_type_uuid": "a69c19f9-f33e-4c87-bfd2-09663585d158",
+    "item_uuid": null,
+    "quantity_scu": 8,
+    "quantity": null,
+    "link": "https://api.star-citizen.wiki/api/commodities/a69c19f9-f33e-4c87-bfd2-09663585d158?version=5.0.0-LIVE.13486822",
+    "web_url": "https://api.star-citizen.wiki/commodities/a69c19f9-f33e-4c87-bfd2-09663585d158?version=5.0.0-LIVE.13486822"
+   },
+   {
+    "name": "Pouchweed",
+    "kind": "item",
+    "resource_type_uuid": null,
+    "item_uuid": "a2a73bef-37b0-4b7a-aad0-7f76451af4ab",
+    "quantity_scu": null,
+    "quantity": 4,
+    "link": "https://api.star-citizen.wiki/api/items/a2a73bef-37b0-4b7a-aad0-7f76451af4ab?version=5.0.0-LIVE.13486822",
+    "web_url": "https://api.star-citizen.wiki/items/a2a73bef-37b0-4b7a-aad0-7f76451af4ab?version=5.0.0-LIVE.13486822"
+   }
+  ],
+  "web_url": "https://api.star-citizen.wiki/blueprints/metamaterial-test-173?version=5.0.0-LIVE.13486822",
+  "output_item_web_url": "https://api.star-citizen.wiki/items/201c173f-902d-48f7-8312-c48d513a1fed?version=5.0.0-LIVE.13486822",
+  "requirement_groups": [
+   {
+    "key": "SUBSTRATE",
+    "name": "Substrate",
+    "kind": "group",
+    "required_count": 1,
+    "modifiers": [],
+    "children": [
+     {
+      "key": null,
+      "kind": "resource",
+      "uuid": "4a47cad8-0271-4048-b19b-d9b52521fc20",
+      "name": "Savrilium",
+      "required_count": null,
+      "quantity": null,
+      "quantity_scu": 10,
+      "min_quality": 600,
+      "modifiers": [],
+      "ore_uuid": "d76ea7ef-5116-488c-93d3-71e02bada13d"
+     }
+    ]
+   },
+   {
+    "key": "LATTICE",
+    "name": "Lattice",
+    "kind": "group",
+    "required_count": 1,
+    "modifiers": [],
+    "children": [
+     {
+      "key": null,
+      "kind": "resource",
+      "uuid": "a69c19f9-f33e-4c87-bfd2-09663585d158",
+      "name": "WiDoW",
+      "required_count": null,
+      "quantity": null,
+      "quantity_scu": 8,
+      "min_quality": 0,
+      "modifiers": []
+     }
+    ]
+   },
+   {
+    "key": "FILAMENT COATING",
+    "name": "Filament Coating",
+    "kind": "group",
+    "required_count": 1,
+    "modifiers": [],
+    "children": [
+     {
+      "key": null,
+      "kind": "item",
+      "uuid": "a2a73bef-37b0-4b7a-aad0-7f76451af4ab",
+      "name": "Pouchweed",
+      "required_count": null,
+      "quantity": 4,
+      "quantity_scu": null,
+      "min_quality": 0,
+      "modifiers": []
+     }
+    ]
+   }
+  ],
+  "aspects": {
+   "aspects": [
+    {
+     "key": "SUBSTRATE",
+     "name": "Substrate",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "4a47cad8-0271-4048-b19b-d9b52521fc20",
+      "name": "Savrilium",
+      "quantity": null,
+      "quantity_scu": 10,
+      "min_quality": 600,
+      "web_url": "https://api.star-citizen.wiki/commodities/d76ea7ef-5116-488c-93d3-71e02bada13d?version=5.0.0-LIVE.13486822"
+     },
+     "modifiers": [],
+     "initial_quality": 600,
+     "slider_min": 600,
+     "slider_max": 1000,
+     "has_modifiers": false,
+     "has_dynamic_modifiers": false,
+     "is_selected": true
+    },
+    {
+     "key": "LATTICE",
+     "name": "Lattice",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "resource",
+      "uuid": "a69c19f9-f33e-4c87-bfd2-09663585d158",
+      "name": "WiDoW",
+      "quantity": null,
+      "quantity_scu": 8,
+      "min_quality": 0,
+      "web_url": "https://api.star-citizen.wiki/commodities/a69c19f9-f33e-4c87-bfd2-09663585d158?version=5.0.0-LIVE.13486822"
+     },
+     "modifiers": [],
+     "initial_quality": 500,
+     "slider_min": 0,
+     "slider_max": 1000,
+     "has_modifiers": false,
+     "has_dynamic_modifiers": false,
+     "is_selected": true
+    },
+    {
+     "key": "FILAMENT COATING",
+     "name": "Filament Coating",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "item",
+      "uuid": "a2a73bef-37b0-4b7a-aad0-7f76451af4ab",
+      "name": "Pouchweed",
+      "quantity": 4,
+      "quantity_scu": null,
+      "min_quality": 0,
+      "web_url": "https://api.star-citizen.wiki/items/a2a73bef-37b0-4b7a-aad0-7f76451af4ab?version=5.0.0-LIVE.13486822"
+     },
+     "modifiers": [],
+     "initial_quality": 500,
+     "slider_min": 0,
+     "slider_max": 1000,
+     "has_modifiers": false,
+     "has_dynamic_modifiers": false,
+     "is_selected": true
+    }
+   ],
+   "aspect_groups": [
+    {
+     "key": "__aspect_0",
+     "name": "Substrate",
+     "display_name": "Substrate",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      0
+     ]
+    },
+    {
+     "key": "__aspect_1",
+     "name": "Lattice",
+     "display_name": "Lattice",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      1
+     ]
+    },
+    {
+     "key": "__aspect_2",
+     "name": "Filament Coating",
+     "display_name": "Filament Coating",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      2
+     ]
+    }
+   ],
+   "has_interactive_aspects": false
+  },
+  "link": "https://api.star-citizen.wiki/api/blueprints/8bdcdcfb-105f-40f6-9807-4609be3e31b9?version=5.0.0-LIVE.13486822"
+ },
+ "b4b94507-305b-4884-81dd-e3813b24c5e7": {
+  "uuid": "b4b94507-305b-4884-81dd-e3813b24c5e7",
+  "key": "BP_CRAFT_Carryable_2H_CY_CollectorMaterial_006",
+  "category_uuid": "7a141fa2-f4cb-4ae9-83fb-74251f0ca718",
+  "output_item_uuid": "6a0f515c-5c09-43a0-b8c7-27fab55301d9",
+  "output_name": "Metamaterial Test #188",
+  "output_class": "carryable_2h_cy_collectormaterial_006",
+  "craft_time_seconds": 70,
+  "craft_time_label": "1 minute 10 seconds",
+  "is_available_by_default": false,
+  "game_version": "5.0.0-LIVE.13486822",
+  "ingredient_count": 3,
+  "unlocking_missions_count": 3,
+  "ingredients": [
+   {
+    "name": "Carinite (Pure)",
+    "kind": "item",
+    "resource_type_uuid": null,
+    "item_uuid": "9904aaa2-9a13-48d2-a48d-7494e60d012f",
+    "quantity_scu": null,
+    "quantity": 1,
+    "link": "https://api.star-citizen.wiki/api/items/9904aaa2-9a13-48d2-a48d-7494e60d012f?version=5.0.0-LIVE.13486822",
+    "web_url": "https://api.star-citizen.wiki/items/9904aaa2-9a13-48d2-a48d-7494e60d012f?version=5.0.0-LIVE.13486822"
+   },
+   {
+    "name": "Elespo",
+    "kind": "resource",
+    "resource_type_uuid": "ca524406-0e3e-4d5e-baad-8a6c7b42054b",
+    "item_uuid": null,
+    "quantity_scu": 4,
+    "quantity": null,
+    "link": "https://api.star-citizen.wiki/api/commodities/ca524406-0e3e-4d5e-baad-8a6c7b42054b?version=5.0.0-LIVE.13486822",
+    "web_url": "https://api.star-citizen.wiki/commodities/ca524406-0e3e-4d5e-baad-8a6c7b42054b?version=5.0.0-LIVE.13486822"
+   },
+   {
+    "name": "Valakkar Fang (Apex)",
+    "kind": "item",
+    "resource_type_uuid": null,
+    "item_uuid": "68ccd2a1-6c7f-4373-af4f-501e7a7db99e",
+    "quantity_scu": null,
+    "quantity": 4,
+    "link": "https://api.star-citizen.wiki/api/items/68ccd2a1-6c7f-4373-af4f-501e7a7db99e?version=5.0.0-LIVE.13486822",
+    "web_url": "https://api.star-citizen.wiki/items/68ccd2a1-6c7f-4373-af4f-501e7a7db99e?version=5.0.0-LIVE.13486822"
+   }
+  ],
+  "web_url": "https://api.star-citizen.wiki/blueprints/metamaterial-test-188?version=5.0.0-LIVE.13486822",
+  "output_item_web_url": "https://api.star-citizen.wiki/items/6a0f515c-5c09-43a0-b8c7-27fab55301d9?version=5.0.0-LIVE.13486822",
+  "requirement_groups": [
+   {
+    "key": "SUBSTRATE",
+    "name": "Substrate",
+    "kind": "group",
+    "required_count": 1,
+    "modifiers": [],
+    "children": [
+     {
+      "key": null,
+      "kind": "item",
+      "uuid": "9904aaa2-9a13-48d2-a48d-7494e60d012f",
+      "name": "Carinite (Pure)",
+      "required_count": null,
+      "quantity": 1,
+      "quantity_scu": null,
+      "min_quality": 0,
+      "modifiers": []
+     }
+    ]
+   },
+   {
+    "key": "LATTICE",
+    "name": "Lattice",
+    "kind": "group",
+    "required_count": 1,
+    "modifiers": [],
+    "children": [
+     {
+      "key": null,
+      "kind": "resource",
+      "uuid": "ca524406-0e3e-4d5e-baad-8a6c7b42054b",
+      "name": "Elespo",
+      "required_count": null,
+      "quantity": null,
+      "quantity_scu": 4,
+      "min_quality": 0,
+      "modifiers": []
+     },
+     {
+      "key": null,
+      "kind": "item",
+      "uuid": "68ccd2a1-6c7f-4373-af4f-501e7a7db99e",
+      "name": "Valakkar Fang (Apex)",
+      "required_count": null,
+      "quantity": 4,
+      "quantity_scu": null,
+      "min_quality": 0,
+      "modifiers": []
+     }
+    ]
+   }
+  ],
+  "aspects": {
+   "aspects": [
+    {
+     "key": "SUBSTRATE",
+     "name": "Substrate",
+     "required_count": 1,
+     "selection_group": null,
+     "input": {
+      "kind": "item",
+      "uuid": "9904aaa2-9a13-48d2-a48d-7494e60d012f",
+      "name": "Carinite (Pure)",
+      "quantity": 1,
+      "quantity_scu": null,
+      "min_quality": 0,
+      "web_url": "https://api.star-citizen.wiki/items/9904aaa2-9a13-48d2-a48d-7494e60d012f?version=5.0.0-LIVE.13486822"
+     },
+     "modifiers": [],
+     "initial_quality": 500,
+     "slider_min": 0,
+     "slider_max": 1000,
+     "has_modifiers": false,
+     "has_dynamic_modifiers": false,
+     "is_selected": true
+    },
+    {
+     "key": "LATTICE",
+     "name": "Lattice",
+     "required_count": 1,
+     "selection_group": {
+      "key": "LATTICE",
+      "name": "Lattice",
+      "required_count": 1,
+      "option_count": 2
+     },
+     "input": {
+      "kind": "resource",
+      "uuid": "ca524406-0e3e-4d5e-baad-8a6c7b42054b",
+      "name": "Elespo",
+      "quantity": null,
+      "quantity_scu": 4,
+      "min_quality": 0,
+      "web_url": "https://api.star-citizen.wiki/commodities/ca524406-0e3e-4d5e-baad-8a6c7b42054b?version=5.0.0-LIVE.13486822"
+     },
+     "modifiers": [],
+     "initial_quality": 500,
+     "slider_min": 0,
+     "slider_max": 1000,
+     "has_modifiers": false,
+     "has_dynamic_modifiers": false,
+     "is_selected": true
+    },
+    {
+     "key": "LATTICE",
+     "name": "Lattice",
+     "required_count": 1,
+     "selection_group": {
+      "key": "LATTICE",
+      "name": "Lattice",
+      "required_count": 1,
+      "option_count": 2
+     },
+     "input": {
+      "kind": "item",
+      "uuid": "68ccd2a1-6c7f-4373-af4f-501e7a7db99e",
+      "name": "Valakkar Fang (Apex)",
+      "quantity": 4,
+      "quantity_scu": null,
+      "min_quality": 0,
+      "web_url": "https://api.star-citizen.wiki/items/68ccd2a1-6c7f-4373-af4f-501e7a7db99e?version=5.0.0-LIVE.13486822"
+     },
+     "modifiers": [],
+     "initial_quality": 500,
+     "slider_min": 0,
+     "slider_max": 1000,
+     "has_modifiers": false,
+     "has_dynamic_modifiers": false,
+     "is_selected": false
+    }
+   ],
+   "aspect_groups": [
+    {
+     "key": "__aspect_0",
+     "name": "Substrate",
+     "display_name": "Substrate",
+     "required_count": 1,
+     "option_count": 1,
+     "is_choice_group": false,
+     "selected_count": 1,
+     "aspect_indexes": [
+      0
+     ]
+    },
+    {
+     "key": "LATTICE",
+     "name": "Lattice",
+     "display_name": "Lattice",
+     "required_count": 1,
+     "option_count": 2,
+     "is_choice_group": true,
+     "selected_count": 1,
+     "aspect_indexes": [
+      1,
+      2
+     ]
+    }
+   ],
+   "has_interactive_aspects": false
+  },
+  "link": "https://api.star-citizen.wiki/api/blueprints/b4b94507-305b-4884-81dd-e3813b24c5e7?version=5.0.0-LIVE.13486822"
+ }
+}

@@ -79,15 +79,7 @@
                 </div>
                 @if (isExpanded(offerKey(ship))) {
                   <div class="offer-details" [id]="'offer-details-' + ship.id" @detailsExpand>
-                    <section class="ingredients-section"><h4>Ingrédients <span>{{ ingredientDetails(ship).length }}</span></h4>
-                      @if (ingredientDetails(ship).length) { <ul class="item-grid ingredient-list">@for (ingredient of ingredientDetails(ship); track $index) { <li>@if (ingredient.quantity) { <strong class="quantity">{{ ingredient.quantity }}</strong> }<span>{{ ingredient.name }}</span></li> }</ul> }
-                      @else { <p class="muted">Non renseignés.</p> }
-                    </section>
-                    @if (equipmentDetails(ship).length) {
-                      <section class="equipment-section"><h4>Équipement inclus <span>{{ equipmentDetails(ship).length }}</span></h4>
-                        <ul class="item-grid equipment-list">@for (component of equipmentDetails(ship); track $index) { <li><div class="item-heading">@if (component.category) { <span class="component-category">{{ component.category }}</span> }@if (component.quantity) { <strong class="quantity">{{ component.quantity }}</strong> }</div><span class="component-name">{{ component.name }}</span>@if (component.grade) { <span class="component-grade">{{ component.grade }}</span> }</li> }</ul>
-                      </section>
-                    }
+                    <app-wikelo-ship-details [ship]="ship" />
                     @if (ship.rewardsText) {
                       <section><h4>Récompenses supplémentaires</h4><ul class="item-grid">@for (reward of toParts(ship.rewardsText); track $index) { <li>{{ reward }}</li> }</ul></section>
                     }

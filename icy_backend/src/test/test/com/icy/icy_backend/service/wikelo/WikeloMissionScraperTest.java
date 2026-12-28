@@ -77,4 +77,48 @@ class WikeloMissionScraperTest {
         assertThatThrownBy(() -> source(url -> page(f8, 1, 1)).scrape()).hasMessageContaining("vide");
         assertThat(urls).hasSize(1);
     }
+
+    private ObjectNode ironclad() throws Exception {
+        try (var input = getClass().getResourceAsStream("/wikelo/ironclad-assault-mission-5.0.json")) {
+            return (ObjectNode) mapper.readTree(input).path("data");
+        }
+    }
+    private JsonNode blueprint(String url) {
+        try (var input = getClass().getResourceAsStream("/wikelo/metamaterial-blueprints-5.0.json")) {
+            for (JsonNode blueprint : mapper.readTree(input))
+                if (url.contains("/blueprints/" + blueprint.path("uuid").asText() + "?")) return detail(blueprint);
+        } catch (java.io.IOException exception) { throw new AssertionError(exception); }
+        throw new AssertionError(url);
+    }
+
+    @Test void attachesTheCraftBlueprintToEachMetamaterialOrder() throws Exception {
+        var mission = ironclad();
+        var missions = source(url -> url.contains("page%5B") ? page(mission, 1, 1)
+                : url.contains("/blueprints/") ? blueprint(url) : detail(mission)).scrape();
+        assertThat(missions.get(0).path("hauling_orders")).hasSize(3).allSatisfy(order -> {
+            assertThat(order.path("craft_blueprint").path("output_item_uuid").asText()).isEqualTo(order.path("uuid").asText());
+            assertThat(order.path("craft_blueprint").path("requirement_groups")).isNotEmpty();
+        });
+        assertThat(urls.stream().filter(url -> url.contains("/blueprints/"))).hasSize(3)
+                .allSatisfy(url -> assertThat(url).endsWith("?version=5.0.0-LIVE.13486822"));
+    }
+
+    @Test void ignoresRewardBlueprintsThatNoOrderAsksFor() throws Exception {
+        var mission = ironclad();
+        for (JsonNode order : mission.path("hauling_orders")) ((ObjectNode) order).put("uuid", "another-item");
+        var missions = source(url -> url.contains("page%5B") ? page(mission, 1, 1) : detail(mission)).scrape();
+        assertThat(urls).noneMatch(url -> url.contains("/blueprints/"));
+        assertThat(missions.get(0).path("hauling_orders")).noneMatch(order -> order.has("craft_blueprint"));
+    }
+
+    @Test void refusesABlueprintOfAnotherVersionOrOutput() throws Exception {
+        var mission = ironclad();
+        assertThatThrownBy(() -> source(url -> {
+            if (url.contains("page%5B")) return page(mission, 1, 1);
+            if (!url.contains("/blueprints/")) return detail(mission);
+            var wrong = (ObjectNode) blueprint(url).deepCopy();
+            ((ObjectNode) wrong.path("data")).put("game_version", "4.10.3-LIVE.13165946");
+            return wrong;
+        }).scrape()).hasMessageContaining("Plan de fabrication");
+    }
 }

@@ -1,6 +1,8 @@
 package com.icy.icy_backend.service.wikelo;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,6 +10,7 @@ import java.util.List;
 /** Imports released, deterministic contracts from the versioned Wiki game-data API. */
 @Service
 public class WikeloEquipmentRecipeScraper {
+    private static final Logger logger = LoggerFactory.getLogger(WikeloEquipmentRecipeScraper.class);
     private final WikeloMissionScraper missions;
 
     public WikeloEquipmentRecipeScraper(WikeloMissionScraper missions) { this.missions = missions; }
@@ -41,7 +44,8 @@ public class WikeloEquipmentRecipeScraper {
             if (order.path("items").size() > 0 || order.path("or_options").size() > 0) return null; // Alternative item pools require a richer contract.
             boolean scu = !order.path("max_scu").isNull() && order.has("max_scu");
             ingredients.add(new WikeloEquipmentRecipe.Ingredient(required(order, "name"),
-                    amount(order, scu ? "min_scu" : "min_amount", scu ? "max_scu" : "max_amount") + (scu ? " SCU" : "")));
+                    amount(order, scu ? "min_scu" : "min_amount", scu ? "max_scu" : "max_amount") + (scu ? " SCU" : ""),
+                    blankToNull(order.path("uuid").asText("")), craft(order), null));
         }
         var items = new ArrayList<WikeloEquipmentRecipe.Reward>();
         for (JsonNode reward : rewards) {
@@ -54,6 +58,48 @@ public class WikeloEquipmentRecipeScraper {
         return new WikeloEquipmentRecipe(required(mission, "uuid"), required(mission, "title"), reputation,
                 required(mission, "web_url"), WikeloMissionScraper.version(mission), ingredients, items);
     }
+
+    /**
+     * Fabrication de l'ingrédient, lue dans le plan rattaché par {@link WikeloMissionScraper}. Chaque groupe
+     * du plan devient un emplacement à remplir avec un seul de ses matériaux. Un plan d'une autre forme
+     * n'est pas affiché plutôt que d'être simplifié à tort.
+     */
+    static WikeloEquipmentRecipe.Craft craft(JsonNode order) {
+        JsonNode blueprint = order.path("craft_blueprint");
+        JsonNode groups = blueprint.path("requirement_groups");
+        if (!blueprint.isObject()) return null;
+        var slots = new ArrayList<WikeloEquipmentRecipe.Slot>();
+        if (groups.isArray()) for (JsonNode group : groups) {
+            JsonNode children = group.path("children");
+            String name = group.path("name").asText("").strip();
+            if (group.path("required_count").asInt(0) != 1 || !children.isArray() || children.isEmpty() || name.isBlank())
+                return unsupported(order);
+            var options = new ArrayList<WikeloEquipmentRecipe.Material>();
+            for (JsonNode child : children) {
+                String kind = child.path("kind").asText("");
+                JsonNode quantity = child.path("resource".equals(kind) ? "quantity_scu" : "quantity");
+                String material = child.path("name").asText("").strip();
+                if (!("resource".equals(kind) || "item".equals(kind)) || material.isBlank()
+                        || !quantity.isNumber() || quantity.asDouble() <= 0) return unsupported(order);
+                int quality = child.path("min_quality").asInt(0);
+                options.add(new WikeloEquipmentRecipe.Material(blankToNull(child.path("uuid").asText("")), kind, material,
+                        quantity.asText() + ("resource".equals(kind) ? " SCU" : ""), quality > 0 ? quality : null, null));
+            }
+            slots.add(new WikeloEquipmentRecipe.Slot(name, List.copyOf(options)));
+        }
+        if (slots.isEmpty()) return unsupported(order);
+        JsonNode seconds = blueprint.path("craft_time_seconds");
+        return new WikeloEquipmentRecipe.Craft(seconds.isNumber() && seconds.asInt() > 0 ? seconds.asInt() : null,
+                List.copyOf(slots));
+    }
+
+    private static WikeloEquipmentRecipe.Craft unsupported(JsonNode order) {
+        logger.warn("Plan de fabrication Wikelo non pris en charge pour {} : recette non affichée",
+                order.path("name").asText());
+        return null;
+    }
+
+    private static String blankToNull(String value) { return value == null || value.isBlank() ? null : value; }
 
     private boolean released(JsonNode node) {
         return node.path("released").asBoolean(false) && !node.path("not_for_release").asBoolean()

@@ -19,6 +19,8 @@ import { AuthService } from '../../../core/services/auth/auth.service';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { utilityRouteFor } from '../utility-route-context';
+import { WikeloShipDetailsComponent } from './wikelo-ship-details.component';
+import { itemDetails, splitIngredients, textEquipment, toParts } from './wikelo-ship-text';
 
 type EquipmentView = 'weapons' | 'armor' | 'other';
 
@@ -95,7 +97,7 @@ type EquipmentPresentation = { characteristics: EquipmentCharacteristic[]; parag
 @Component({
   standalone: true,
   selector: 'app-wikelo',
-  imports: [FormsModule, RouterLink, A11yModule, AsyncStateComponent, NgTemplateOutlet],
+  imports: [FormsModule, RouterLink, A11yModule, AsyncStateComponent, NgTemplateOutlet, WikeloShipDetailsComponent],
   templateUrl: './wikelo.component.html',
   // Sections de disponibilité et sets d'armure : feuille séparée, sous le budget de style par fichier.
   styleUrls: ['./wikelo.component.css', './wikelo-sets.component.css'],
@@ -377,7 +379,13 @@ export class WikeloComponent implements OnInit {
       const name = this.normalizeName(ship.shipName);
       const components = this.normalizeName(ship.componentsText ?? '');
       const cost = this.normalizeName(ship.costText ?? '');
-      return name.includes(normalizedSearch) || components.includes(normalizedSearch) || cost.includes(normalizedSearch);
+      // Matériaux de fabrication et équipement détaillé : cherchables comme le coût et l'équipement publiés.
+      const details = this.normalizeName([
+        ...(ship.ingredients ?? []).flatMap(ingredient => (ingredient.craft?.slots ?? []).flatMap(slot => slot.options.map(material => material.name))),
+        ...(ship.equipment ?? []).map(item => item.name)
+      ].join(' '));
+      return name.includes(normalizedSearch) || components.includes(normalizedSearch) || cost.includes(normalizedSearch)
+        || details.includes(normalizedSearch);
     });
   }
 
@@ -434,20 +442,7 @@ export class WikeloComponent implements OnInit {
   }
 
   equipmentDetails(ship: WikeloShip): Array<{ category: string; name: string; quantity: string | null; grade: string | null }> {
-    const labels: Record<string, string> = {
-      component: 'Composant', 'power plant': 'Centrale énergétique', shield: 'Bouclier', 'quantum drive': 'Moteur quantique',
-      cooler: 'Refroidisseur', weapon: 'Arme', weapons: 'Armes', missile: 'Missile', missiles: 'Missiles',
-      'missile rack': 'Support de missiles', turret: 'Tourelle', 'mining laser': 'Laser de minage'
-    };
-    return this.toParts(ship.componentsText).map(value => {
-      const separator = value.indexOf(':');
-      const rawCategory = separator > 0 ? value.slice(0, separator).trim() : '';
-      const item = this.itemDetails(separator > 0 ? value.slice(separator + 1).trim() : value);
-      const grade = item.name.match(/\s*\(([^()]*)\)\s*$/);
-      return { ...item, category: labels[rawCategory.toLowerCase()] ?? rawCategory,
-        name: grade ? item.name.slice(0, grade.index).trim() : item.name,
-        grade: grade ? grade[1].replace(/Military/gi, 'Militaire').replace(/Industrial/gi, 'Industriel').replace(/Civilian/gi, 'Civil') : null };
-    });
+    return textEquipment(ship.componentsText);
   }
 
   missionName(ship: WikeloShip): string {
@@ -456,10 +451,7 @@ export class WikeloComponent implements OnInit {
   }
 
   private itemDetails(value: string): { name: string; quantity: string | null } {
-    value = value.replace(/[⭐★☆🌟]\uFE0F?/gu, '').trim();
-    const match = value.match(/^(\d[\d,.]*)\s*(?:[xX×]\s*|\s+(SCU)\s+)(.+)$/i);
-    return match ? { name: match[3].trim(), quantity: match[1] + (match[2] ? ' SCU' : ' ×') }
-      : { name: value, quantity: null };
+    return itemDetails(value);
   }
 
   toggleDetails(shipName: string): void {
@@ -479,10 +471,7 @@ export class WikeloComponent implements OnInit {
   }
 
   toParts(value: string | null | undefined): string[] {
-    return (value ?? '')
-      .split('|')
-      .map((part) => part.trim())
-      .filter((part) => part.length > 0);
+    return toParts(value);
   }
 
   setSearchTerm(value: string): void {
@@ -646,8 +635,7 @@ export class WikeloComponent implements OnInit {
   imageFailed(url: string): void { this.failedImages.add(url); }
 
   ingredients(ship: WikeloShip): string[] {
-    // Preserve the source text: commas can belong to quantities or ingredient names.
-    return (ship.costText ?? '').split(/(?:[|\n]+|(?<!\d),(?=\s*\d[\d,]*\s*[xX×])|,(?=\s+\d[\d,]*\s*[xX×]))/).map(part => part.trim()).filter(Boolean);
+    return splitIngredients(ship.costText);
   }
 
   private normalizeName(value: string): string {
