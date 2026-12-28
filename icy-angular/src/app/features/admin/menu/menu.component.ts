@@ -84,7 +84,7 @@ export class AdminMenuComponent {
       label: 'Communauté',
       tone: '186 230 253',
       items: [
-        { label: 'Membres', description: 'Grades, pôles et fonctions', icon: 'users', imageUrl: 'https://swissstarships.org/forums/uploads/monthly_2025_05/dr-fischer-invictus-idris-crew.webp.536e4b2ee37db43cd793445d1b79e763.webp', route: '/icy/admin/members' },
+        { label: 'Membres', description: 'Grades, pôles et fonctions', icon: 'users', imageUrl: 'https://media.starcitizen.tools/thumb/b/b9/Star_Citizen_crew.jpg/1280px-Star_Citizen_crew.jpg.webp?361mt', route: '/icy/admin/members' },
         { label: 'Recrutement', description: 'Candidatures ouvertes et traitées', icon: 'user-plus', imageUrl: 'https://static1.dualshockersimages.com/wordpress/wp-content/uploads/2022/07/Star-Citizen-3172-1-scaled.jpg', route: '/icy/admin/recrutement' }
       ]
     },
