@@ -90,6 +90,31 @@ class CraftBlueprintDatabaseTest {
                 .containsExactly("Omnisky III Cannon");
     }
 
+    @Test
+    void followsEveryPageWrittenByARunningSync() throws Exception {
+        var live = new CraftBlueprintService(new NamedParameterJdbcTemplate(new SingleConnectionDataSource(connection, true)), mapper, 0);
+        String cannon = "280f47b7-8434-410c-b854-380768fdccec";
+        assertThat(live.catalog().blueprints()).extracting(CraftBlueprintService.Blueprint::name).contains("Breton");
+
+        // Première page de la synchronisation suivante : un plan inchangé est confirmé, puis la page est demandée.
+        long next = newRun();
+        rawStore.touch(WIKI, "blueprints", List.of(cannon), next);
+        assertThat(live.catalog().blueprints()).extracting(CraftBlueprintService.Blueprint::name).contains("Breton");
+
+        // Page suivante : un plan existant est modifié sans ajout ni retrait.
+        com.fasterxml.jackson.databind.node.ObjectNode breton = null;
+        try (InputStream stream = getClass().getResourceAsStream("/craft/blueprints.json")) {
+            for (JsonNode plan : mapper.readTree(stream)) {
+                if ("Breton".equals(plan.path("output_name").asText())) breton = plan.deepCopy();
+            }
+        }
+        breton.put("output_name", "Breton II");
+        rawStore.upsert(WIKI, "blueprints", List.of(breton), next);
+
+        assertThat(live.catalog().blueprints()).extracting(CraftBlueprintService.Blueprint::name)
+                .contains("Breton II").doesNotContain("Breton");
+    }
+
     private long newRun() {
         return jdbc.queryForObject(
                 "INSERT INTO catalog.sync_runs(operation,status) VALUES('SCRAPE_AND_MAP','SUCCEEDED') RETURNING id", Long.class);

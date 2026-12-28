@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icy.icy_backend.service.catalog.CatalogMapper;
 import com.icy.icy_backend.service.catalog.StarCitizenWikiScraper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -31,20 +32,27 @@ public class CraftBlueprintService {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final ObjectMapper mapper;
+    private final long stampCheckMillis;
     private volatile Snapshot snapshot;
 
+    @Autowired
     public CraftBlueprintService(NamedParameterJdbcTemplate jdbc, ObjectMapper mapper) {
+        this(jdbc, mapper, STAMP_CHECK_MILLIS);
+    }
+
+    CraftBlueprintService(NamedParameterJdbcTemplate jdbc, ObjectMapper mapper, long stampCheckMillis) {
         this.jdbc = jdbc;
         this.mapper = mapper;
+        this.stampCheckMillis = stampCheckMillis;
     }
 
     public Catalog catalog() {
         Snapshot current = snapshot;
         long now = System.currentTimeMillis();
-        if (current != null && now - current.checkedAt < STAMP_CHECK_MILLIS) return current.catalog;
+        if (current != null && now - current.checkedAt < stampCheckMillis) return current.catalog;
         synchronized (this) {
             current = snapshot;
-            if (current != null && now - current.checkedAt < STAMP_CHECK_MILLIS) return current.catalog;
+            if (current != null && now - current.checkedAt < stampCheckMillis) return current.catalog;
             String stamp = stamp();
             Catalog catalog = current != null && current.stamp.equals(stamp) ? current.catalog : load();
             snapshot = new Snapshot(stamp, now, catalog);
@@ -52,10 +60,13 @@ public class CraftBlueprintService {
         }
     }
 
-    /** Change dès qu'une synchronisation a vu, ajouté ou retiré un plan. */
+    /**
+     * Change à chaque écriture d'une synchronisation : la somme des numéros de run avance à chaque plan relu ou
+     * confirmé, y compris sur les pages qui suivent la première, et le nombre de plans change quand un plan est retiré.
+     */
     private String stamp() {
         return jdbc.queryForObject("""
-                SELECT COUNT(*) || ':' || COALESCE(MAX(last_seen_run_id), 0) || ':' || COALESCE(MAX(id), 0)
+                SELECT COUNT(*) || ':' || COALESCE(SUM(last_seen_run_id), 0) || ':' || COALESCE(MAX(id), 0)
                 FROM catalog.raw_records
                 WHERE source = :source AND dataset_key = :dataset AND active = TRUE
                 """, source(), String.class);
