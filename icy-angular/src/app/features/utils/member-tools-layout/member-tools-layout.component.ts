@@ -17,10 +17,10 @@ type MemberToolNavItem = {
 export class MemberToolsLayoutComponent {
   readonly navItems: readonly MemberToolNavItem[] = [
     { label: 'Vue d’ensemble', route: '/icy/outils' },
+    { label: 'Craft', route: '/icy/outils/craft' },
     { label: 'Ressources', route: '/icy/outils/ressources-minage' },
-    { label: 'Hangar exécutif', route: '/icy/outils/executive-hangar' },
     { label: 'Vaisseaux', route: '/icy/outils/achat-vaisseaux' },
     { label: 'Wikelo', route: '/icy/outils/wikelo' },
-    { label: 'Craft', route: '/icy/outils/craft' }
+    { label: 'Hangar exécutif', route: '/icy/outils/executive-hangar' }
   ];
 }
