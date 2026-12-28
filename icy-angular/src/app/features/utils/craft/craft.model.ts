@@ -190,6 +190,10 @@ export interface CraftSource {
   title: string;
   parts: CraftTitlePart[];
   scope: string | null;
+  /** Donneur de la mission ; null quand les données du jeu ne le nomment pas. */
+  giver: string | null;
+  /** Systèmes où la mission est proposée ; vide quand les données du jeu ne le disent pas. */
+  systems: string[];
   chance: number | null;
 }
 
@@ -232,7 +236,7 @@ export interface CraftBlueprint {
   slots: CraftSlot[];
   dismantle: Array<{ material: string; scu: number }>;
   sources: CraftSource[];
-  /** Texte de recherche sans accents ni majuscules : nom, type en français et en anglais, matériaux, missions. */
+  /** Texte de recherche sans accents ni majuscules : nom, type en français et en anglais, matériaux, missions, donneurs, systèmes. */
   haystack: string;
   /** Même texte sans espaces ni ponctuation : « p4ar » y trouve « P4-AR ». */
   compact: string;
@@ -296,7 +300,10 @@ export function buildCraftCatalog(dto: CraftCatalogDto): CraftCatalog {
     });
     const sources = (plan.sources ?? []).flatMap((source): CraftSource[] => {
       const mission = dto.missions[source.mission];
-      return mission ? [{ title: mission.title, parts: missionTitleParts(mission.title), scope: missionScopeLabel(mission.scope), chance: source.chance ?? null }] : [];
+      return mission ? [{
+        title: mission.title, parts: missionTitleParts(mission.title), scope: missionScopeLabel(mission.scope),
+        giver: mission.giver ?? null, systems: mission.systems ?? [], chance: source.chance ?? null
+      }] : [];
     });
     const scopes = (plan.sources ?? []).map((source) => dto.missions[source.mission]?.scope ?? '').filter((scope) => scope !== 'Other');
     const recipe = JSON.stringify([plan.type, plan.subType, plan.manufacturer, plan.craftSeconds, plan.slots, plan.dismantle]);
@@ -304,7 +311,7 @@ export function buildCraftCatalog(dto: CraftCatalogDto): CraftCatalog {
     const label = typeLabel(plan.type, plan.subType);
     const haystack = normalizeText([plan.name, label, TYPE_KEYWORDS[plan.type ?? ''] ?? '', plan.manufacturer ?? '',
       ...slots.map((slot) => slot.material.name), ...sources.map((source) => source.title),
-      ...new Set(scopes), ...new Set(sources.map((source) => source.scope ?? ''))].join(' | '));
+      ...new Set(scopes), ...new Set(sources.flatMap((source) => [source.scope ?? '', source.giver ?? '', ...source.systems]))].join(' | '));
     return {
       id: plan.id,
       name: plan.name,

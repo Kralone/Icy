@@ -164,7 +164,8 @@ public class CatalogSyncWorker {
     /** Les plans se lisent tels quels dans les lignes brutes : aucune étape de mapping ne suit. */
     private void scrapeBlueprints(CatalogSyncRun run) {
         int count = wikiScraper.scrapeBlueprints(run.getId());
-        advance(run, "Plans de fabrication : " + count + " plans");
+        int missions = wikiScraper.scrapeBlueprintMissions(run.getId());
+        advance(run, "Plans de fabrication : " + count + " plans, " + missions + " missions");
     }
 
     private void mapAllFromStoredSources(CatalogSyncRun run) {

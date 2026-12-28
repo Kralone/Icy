@@ -62,7 +62,7 @@ public class CraftBlueprintService {
 
     /**
      * Change à chaque écriture qui touche ce que lit {@link #load()}.
-     * Plans : la somme des numéros de run avance à chaque plan relu ou confirmé, y compris sur les pages qui suivent
+     * Plans et missions à plan : la somme des numéros de run avance à chaque plan relu ou confirmé, y compris sur les pages qui suivent
      * la première, et le nombre de plans change quand un plan est retiré.
      * Fiches du catalogue : les plans sont lus avant que les objets soient publiés, et une image peut être corrigée
      * hors synchronisation ; l'empreinte couvre donc aussi les champs repris des fiches (image, fabricant, taille).
@@ -71,7 +71,7 @@ public class CraftBlueprintService {
         return jdbc.queryForObject("""
                 SELECT (SELECT COUNT(*) || ':' || COALESCE(SUM(last_seen_run_id), 0) || ':' || COALESCE(MAX(id), 0)
                         FROM catalog.raw_records
-                        WHERE source = :source AND dataset_key = :dataset AND active = TRUE)
+                        WHERE source = :source AND dataset_key IN (:dataset, :missions) AND active = TRUE)
                     || '|' ||
                        (SELECT COUNT(*) || ':' || COALESCE(SUM(hashtext(id || '|' || image_url || '|' || image_is_fallback
                                || '|' || COALESCE(manufacturer, '') || '|' || COALESCE(size, ''))::bigint), 0)
@@ -81,7 +81,7 @@ public class CraftBlueprintService {
     }
 
     private Catalog load() {
-        Builder builder = new Builder();
+        Builder builder = new Builder(missionOrigins());
         jdbc.query("""
                 SELECT r.payload::text AS payload, r.source_version, r.last_seen_at,
                        e.manufacturer, e.size,
@@ -103,6 +103,24 @@ public class CraftBlueprintService {
         return builder.build(materialEntries(builder.materialIds()));
     }
 
+    /** Donneur et systèmes de chaque mission à plan, sous son identifiant et sous celui de ses variantes. */
+    private Map<String, MissionOrigin> missionOrigins() {
+        Map<String, MissionOrigin> origins = new HashMap<>();
+        jdbc.query("""
+                SELECT payload::text AS payload
+                FROM catalog.raw_records
+                WHERE source = :source AND dataset_key = :missions AND active = TRUE
+                ORDER BY external_id
+                """, source(), resultSet -> {
+            try {
+                Builder.origin(mapper.readTree(resultSet.getString("payload")), origins);
+            } catch (IOException exception) {
+                throw new IllegalStateException("Mission a plan illisible", exception);
+            }
+        });
+        return origins;
+    }
+
     /** Fiche catalogue de chaque matériau : image et lien vers les zones de minage. */
     private Map<String, MaterialEntry> materialEntries(List<String> ids) {
         Map<String, MaterialEntry> entries = new LinkedHashMap<>();
@@ -122,12 +140,16 @@ public class CraftBlueprintService {
     private static MapSqlParameterSource source() {
         return new MapSqlParameterSource()
                 .addValue("source", CatalogMapper.WIKI_SOURCE)
-                .addValue("dataset", StarCitizenWikiScraper.BLUEPRINTS);
+                .addValue("dataset", StarCitizenWikiScraper.BLUEPRINTS)
+                .addValue("missions", StarCitizenWikiScraper.BLUEPRINT_MISSIONS);
     }
 
     private record Snapshot(String stamp, long checkedAt, Catalog catalog) {}
 
     record MaterialEntry(long id, String imageUrl) {}
+
+    /** Qui donne une mission et dans quels systèmes ; l'un ou l'autre peut manquer dans les données du jeu. */
+    record MissionOrigin(String giver, List<String> systems) {}
 
     /** Construit le catalogue plan par plan, sans garder les fiches brutes en mémoire. */
     static final class Builder {
@@ -136,9 +158,33 @@ public class CraftBlueprintService {
         private final Map<Effect, Integer> effects = new LinkedHashMap<>();
         private final Map<Mission, Integer> missions = new LinkedHashMap<>();
         private final List<Blueprint> blueprints = new ArrayList<>();
+        private final Map<String, MissionOrigin> origins;
         private String gameVersion;
         private boolean mixedVersions;
         private OffsetDateTime updatedAt;
+
+        Builder() {
+            this(Map.of());
+        }
+
+        Builder(Map<String, MissionOrigin> origins) {
+            this.origins = origins;
+        }
+
+        /** Range une mission à plan sous son identifiant et sous celui de ses variantes. */
+        static void origin(JsonNode mission, Map<String, MissionOrigin> origins) {
+            // Quelques donneurs sont restés à l'état de jeton du jeu (« ~mission(Contractor|…) ») : ce n'est pas un nom.
+            String giver = text(mission.path("mission_giver"));
+            if (giver != null && (giver.startsWith("~") || giver.startsWith("[") || giver.startsWith("<"))) giver = null;
+            List<String> systems = new ArrayList<>();
+            for (JsonNode system : mission.path("star_systems")) {
+                String name = text(system);
+                if (name != null && !systems.contains(name)) systems.add(name);
+            }
+            MissionOrigin origin = new MissionOrigin(giver, List.copyOf(systems));
+            origins.put(mission.path("uuid").asText(""), origin);
+            for (JsonNode variant : mission.path("variant_uuids")) origins.putIfAbsent(variant.asText(""), origin);
+        }
 
         void seen(String version, OffsetDateTime seenAt) {
             if (version != null && !version.isBlank()) {
@@ -171,7 +217,10 @@ public class CraftBlueprintService {
                 for (JsonNode mission : group.path("missions")) {
                     String title = mission.path("title").asText("").trim();
                     if (title.isEmpty()) continue;
-                    Mission key = new Mission(title, text(mission.path("reward_scope")));
+                    MissionOrigin origin = origins.get(String.valueOf(lastSegment(mission.path("web_url").asText(""))));
+                    Mission key = new Mission(title, text(mission.path("reward_scope")),
+                            origin == null ? null : origin.giver(),
+                            origin == null || origin.systems().isEmpty() ? null : origin.systems());
                     Integer index = missions.computeIfAbsent(key, ignored -> missions.size());
                     sources.add(new Source(index, chance));
                 }
@@ -298,8 +347,9 @@ public class CraftBlueprintService {
     /** curve : tronçons [qualité min, qualité max, multiplicateur au début, multiplicateur à la fin]. */
     public record Effect(String key, String label, String better, List<List<Double>> curve) {}
 
+    /** giver et systems viennent de la liste des missions ; absents si la mission n'y figure pas ou ne les précise pas. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Mission(String title, String scope) {}
+    public record Mission(String title, String scope, String giver, List<String> systems) {}
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Blueprint(String id, String name, String type, String subType, String grade, String manufacturer,

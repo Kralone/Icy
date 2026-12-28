@@ -22,6 +22,9 @@ export interface CraftEffectDto {
 export interface CraftMissionDto {
   title: string;
   scope?: string;
+  /** Donneur de la mission et systèmes où elle se trouve ; absents quand le jeu ne les précise pas. */
+  giver?: string;
+  systems?: string[];
 }
 
 /** material et effects sont des indices dans les listes du catalogue. */

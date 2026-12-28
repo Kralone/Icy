@@ -99,6 +99,44 @@ class StarCitizenWikiScraperTest {
     }
 
     @Test
+    void keepsGiverAndSystemsOfMissionsThatGrantABlueprint() {
+        var properties = new CatalogSyncProperties();
+        properties.setWikiBaseUrl("https://catalog.test/api");
+        String granting = "9e21b3ba-2cd0-43c1-bcb7-3c9a6c20f0e1";
+        String variant = "f5affede-fed9-4d8b-a1ad-80f29f4ff216";
+        var store = mock(CatalogRawStore.class);
+        when(store.upsert(org.mockito.ArgumentMatchers.eq(CatalogMapper.WIKI_SOURCE),
+                org.mockito.ArgumentMatchers.eq("blueprint_missions"), anyList(), org.mockito.ArgumentMatchers.eq(9L)))
+                .thenAnswer(call -> ((java.util.List<?>) call.getArgument(2)).size());
+        var rest = new RestTemplate();
+        var server = MockRestServiceServer.bindTo(rest).build();
+        server.expect(once(), requestTo("https://catalog.test/api/missions?page%5Bnumber%5D=1&page%5Bsize%5D=200"))
+                .andRespond(withSuccess("{\"data\":[{\"uuid\":\"" + granting + "\",\"title\":\"Assistance needed at [Location]\","
+                                + "\"description\":\"long texte\",\"mission_giver\":\"Citizens for Prosperity\","
+                                + "\"star_systems\":[\"Pyro\"],\"has_blueprints\":true,"
+                                + "\"variants\":[{\"uuid\":\"" + variant + "\",\"link\":\"x\"}]},"
+                                + "{\"uuid\":\"091ffb61-7733-4ebe-8cef-66ec15de2320\",\"mission_giver\":\"Wallace Klim\","
+                                + "\"star_systems\":[\"Stanton\"],\"has_blueprints\":false}],\"meta\":{\"last_page\":2}}",
+                        org.springframework.http.MediaType.APPLICATION_JSON));
+        server.expect(once(), requestTo("https://catalog.test/api/missions?page%5Bnumber%5D=2&page%5Bsize%5D=200"))
+                .andRespond(withSuccess("{\"data\":[],\"meta\":{\"last_page\":2}}", org.springframework.http.MediaType.APPLICATION_JSON));
+
+        assertThat(new StarCitizenWikiScraper(properties, store, new ObjectMapper(), rest).scrapeBlueprintMissions(9L)).isEqualTo(1);
+
+        server.verify();
+        verify(store).upsert(org.mockito.ArgumentMatchers.eq(CatalogMapper.WIKI_SOURCE),
+                org.mockito.ArgumentMatchers.eq("blueprint_missions"), org.mockito.ArgumentMatchers.argThat(rows ->
+                        rows.size() == 1
+                                && granting.equals(rows.getFirst().path("uuid").asText())
+                                && "Citizens for Prosperity".equals(rows.getFirst().path("mission_giver").asText())
+                                && "Pyro".equals(rows.getFirst().path("star_systems").path(0).asText())
+                                && variant.equals(rows.getFirst().path("variant_uuids").path(0).asText())
+                                && !rows.getFirst().has("description")),
+                org.mockito.ArgumentMatchers.eq(9L));
+        verify(store).deactivateMissing(CatalogMapper.WIKI_SOURCE, "blueprint_missions", 9L);
+    }
+
+    @Test
     void rereadsOnlyNewOrChangedBlueprints() throws Exception {
         var properties = new CatalogSyncProperties();
         properties.setWikiBaseUrl("https://catalog.test/api");

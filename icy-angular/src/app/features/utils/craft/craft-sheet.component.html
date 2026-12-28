@@ -88,7 +88,7 @@
         <ul class="mission-list">
           @for (source of sources(); track $index) {
             <li>
-              <span class="mission-title"><span>@for (part of source.parts; track $index) { @if (part.variable) { <i>{{ part.text }}</i> } @else { <span>{{ part.text }}</span> } }</span>@if (source.scope) { <small>{{ source.scope }}</small> }</span>
+              <span class="mission-title"><span>@for (part of source.parts; track $index) { @if (part.variable) { <i>{{ part.text }}</i> } @else { <span>{{ part.text }}</span> } }</span>@if (source.giver || sourceContext(source)) { <small>@if (source.giver) { <b>{{ source.giver }}</b> }{{ sourceContext(source) }}</small> }</span>
               <span class="mission-chance" [class.mission-chance--sure]="source.chance !== null && source.chance >= 1">{{ chanceLabel(source.chance) }}</span>
             </li>
           }

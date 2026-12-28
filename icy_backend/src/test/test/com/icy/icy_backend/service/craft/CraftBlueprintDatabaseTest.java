@@ -41,7 +41,7 @@ class CraftBlueprintDatabaseTest {
         rawStore = new CatalogRawStore(named, mapper);
         service = new CraftBlueprintService(named, mapper);
         run = newRun();
-        jdbc.update("UPDATE catalog.raw_records SET active = FALSE WHERE source = ? AND dataset_key = 'blueprints'", WIKI);
+        jdbc.update("UPDATE catalog.raw_records SET active = FALSE WHERE source = ? AND dataset_key IN ('blueprints', 'blueprint_missions')", WIKI);
         List<JsonNode> plans = new ArrayList<>();
         try (InputStream stream = getClass().getResourceAsStream("/craft/blueprints.json")) {
             mapper.readTree(stream).forEach(plans::add);
@@ -113,6 +113,26 @@ class CraftBlueprintDatabaseTest {
 
         assertThat(live.catalog().blueprints()).extracting(CraftBlueprintService.Blueprint::name)
                 .contains("Breton II").doesNotContain("Breton");
+    }
+
+    @Test
+    void followsMissionGiversImportedAfterThePlans() throws Exception {
+        var live = new CraftBlueprintService(new NamedParameterJdbcTemplate(new SingleConnectionDataSource(connection, true)), mapper, 0);
+        assertThat(live.catalog().missions().getFirst().giver()).isNull();
+
+        // Les missions sont lues juste après les plans, dans la même synchronisation.
+        rawStore.upsert(WIKI, "blueprint_missions", List.of(mapper.readTree("""
+                {"uuid": "24ac3c24-ed16-43f5-bb1c-626f0261fcb5", "mission_giver": "Foxwell Enforcement",
+                 "star_systems": ["Stanton"], "variant_uuids": []}
+                """)), run);
+
+        var mission = live.catalog().missions().getFirst();
+        assertThat(mission.giver()).isEqualTo("Foxwell Enforcement");
+        assertThat(mission.systems()).containsExactly("Stanton");
+
+        // Une mission retirée du jeu ne laisse pas son donneur derrière elle.
+        rawStore.deactivateMissing(WIKI, "blueprint_missions", newRun());
+        assertThat(live.catalog().missions().getFirst().giver()).isNull();
     }
 
     @Test

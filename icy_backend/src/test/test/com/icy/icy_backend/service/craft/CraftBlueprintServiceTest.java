@@ -54,6 +54,37 @@ class CraftBlueprintServiceTest {
     }
 
     @Test
+    void attachesGiverAndSystemsFromTheMissionList() throws Exception {
+        String cited = "24ac3c24-ed16-43f5-bb1c-626f0261fcb5";
+        Map<String, CraftBlueprintService.MissionOrigin> origins = new java.util.HashMap<>();
+        CraftBlueprintService.Builder.origin(mapper.readTree("""
+                {"uuid": "9e21b3ba-2cd0-43c1-bcb7-3c9a6c20f0e1", "mission_giver": "Foxwell Enforcement",
+                 "star_systems": ["Stanton", "Pyro", "Stanton"], "variant_uuids": ["%s"]}
+                """.formatted(cited)), origins);
+        // Donneur resté à l'état de jeton du jeu et aucun système : rien à afficher.
+        CraftBlueprintService.Builder.origin(mapper.readTree("""
+                {"uuid": "091ffb61-7733-4ebe-8cef-66ec15de2320", "mission_giver": "~mission(Contractor|SalvageContractorFrom)",
+                 "star_systems": [], "variant_uuids": []}
+                """), origins);
+        assertThat(origins.get("091ffb61-7733-4ebe-8cef-66ec15de2320"))
+                .isEqualTo(new CraftBlueprintService.MissionOrigin(null, List.of()));
+
+        var builder = new CraftBlueprintService.Builder(origins);
+        try (InputStream stream = getClass().getResourceAsStream("/craft/blueprints.json")) {
+            for (JsonNode plan : mapper.readTree(stream)) builder.add(plan, null, null, null);
+        }
+        var mission = builder.build(Map.of()).missions().getFirst();
+
+        // Le plan cite une variante de la mission : elle hérite du donneur et des systèmes de la mission.
+        assertThat(mission.title()).isEqualTo("Tactical Strike Group Needed");
+        assertThat(mission.giver()).isEqualTo("Foxwell Enforcement");
+        assertThat(mission.systems()).containsExactly("Stanton", "Pyro");
+        // Sans liste de missions importée, la mission reste citée sans donneur ni système.
+        assertThat(catalog.missions().getFirst().giver()).isNull();
+        assertThat(catalog.missions().getFirst().systems()).isNull();
+    }
+
+    @Test
     void ignoresPlaceholderPlans() throws Exception {
         var builder = new CraftBlueprintService.Builder();
         builder.add(mapper.readTree("""

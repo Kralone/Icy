@@ -5,6 +5,7 @@ import { CraftIconComponent } from './craft-icon.component';
 import {
   CraftBlueprint,
   CraftSlot,
+  CraftSource,
   craftStats,
   effectMultiplier,
   formatAmount,
@@ -126,6 +127,12 @@ export class CraftSheetComponent {
 
   change(multiplier: number): string {
     return formatPercentChange(multiplier);
+  }
+
+  /** Système et filière d'une mission, à la suite du donneur : « · Pyro · Mercenariat ». */
+  sourceContext(source: CraftSource): string {
+    const context = [source.systems.join(', '), source.scope ?? ''].filter(Boolean).join(' · ');
+    return source.giver && context ? ` · ${context}` : context;
   }
 
   chanceLabel(chance: number | null): string {

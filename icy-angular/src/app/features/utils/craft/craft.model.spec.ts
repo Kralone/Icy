@@ -35,7 +35,7 @@ const DTO: CraftCatalogDto = {
     { key: 'armor_temperaturemax', label: 'Max Temp', better: 'higher', curve: [[0, 500, 0.8, 1], [501, 1000, 1, 1.2]] },
     { key: 'weapon_recoil_kick', label: 'Recoil Kick', better: 'lower', curve: [[0, 1000, 1.1, 0.9]] }
   ],
-  missions: [{ title: 'Tactical Strike Group Needed', scope: 'Assassination' }],
+  missions: [{ title: 'Tactical Strike Group Needed', scope: 'Assassination', giver: 'Foxwell Enforcement', systems: ['Stanton', 'Pyro'] }],
   blueprints: [
     {
       id: 'omnisky', name: 'Omnisky III Cannon', type: 'WeaponGun', subType: 'Gun', craftSeconds: 540, knownByDefault: false,
@@ -71,8 +71,12 @@ describe('craft model', () => {
     expect(cannon.slots.map((slot) => slot.material.name)).toEqual(['Agricium', 'Hadanite', 'Dolivine']);
     expect(cannon.slots[0].effects[0].label).toBe('Intégrité');
     expect(cannon.sources).toEqual([{
-      title: 'Tactical Strike Group Needed', parts: [{ text: 'Tactical Strike Group Needed', variable: false }], scope: 'Mercenariat', chance: 1
+      title: 'Tactical Strike Group Needed', parts: [{ text: 'Tactical Strike Group Needed', variable: false }], scope: 'Mercenariat',
+      giver: 'Foxwell Enforcement', systems: ['Stanton', 'Pyro'], chance: 1
     }]);
+    // Une mission sans donneur ni système connus reste citée, sans valeur inventée.
+    const bare = buildCraftCatalog({ ...DTO, missions: [{ title: 'Salvaged Quantum Drive Pick-Up', scope: 'Hauling' }] }).blueprints[0].sources[0];
+    expect([bare.giver, bare.systems, bare.scope]).toEqual([null, [], 'Transport']);
     expect([cannon.sourceKind, legs.sourceKind, pistol.sourceKind]).toEqual(['mission', 'unknown', 'default']);
     expect(legs.typeLabel).toBe('Jambes, armure lourde');
     expect(typeLabel('WeaponPersonal', 'Small')).toBe('Arme de poing');
@@ -99,6 +103,8 @@ describe('craft model', () => {
     expect(found('canon')).toEqual(['omnisky']);
     expect(found('mercenariat')).toEqual(['omnisky']);
     expect(found('assassination')).toEqual(['omnisky']);
+    expect(found('foxwell')).toEqual(['omnisky']);
+    expect(found('pyro')).toEqual(['omnisky']);
     expect(found('armure de jambes')).toEqual(['aztalan']);
     expect(found('legs')).toEqual(['aztalan']);
     const drive = buildCraftCatalog({ ...DTO, blueprints: [{ ...DTO.blueprints[2], id: 'drive', name: 'Atlas', type: 'QuantumDrive', subType: undefined }] });

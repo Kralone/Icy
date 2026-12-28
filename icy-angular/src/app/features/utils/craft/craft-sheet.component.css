@@ -58,6 +58,7 @@ h3 app-craft-icon { color: #7f95a8; --craft-icon-size: 18px; }
 .mission-title { display: grid; gap: 2px; font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .mission-title small { font-size: 12px; color: var(--muted); }
 .mission-title i { color: var(--muted); }
+.mission-title b { font-weight: 500; color: #d6e2ee; }
 .mission-chance { flex: none; font-size: 12.5px; white-space: nowrap; color: var(--muted); }
 .mission-chance--sure { color: #e2ebf3; font-weight: 600; }
 .link { margin-top: 8px; padding: 6px 0; min-height: 36px; background: none; border: 0; color: var(--accent); font-size: 13px; text-decoration: underline; }

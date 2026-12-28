@@ -85,6 +85,7 @@ class CatalogSyncWorkerTest {
         order.verify(wikeloService).scrapeShips();
         order.verify(recipes).scrapeAndStore(42L);
         order.verify(wikiScraper).scrapeBlueprints(42L);
+        order.verify(wikiScraper).scrapeBlueprintMissions(42L);
         order.verify(catalogMapper).mapWikiDataset("vehicles", 42L);
         order.verify(catalogMapper).mapWikiDataset("items", 42L);
         order.verify(catalogMapper).mapWikiDataset("locations", 42L);
@@ -120,6 +121,7 @@ class CatalogSyncWorkerTest {
         order.verify(wiki).scrape("commodities", 11L);
         order.verify(mapper).mapWikiDataset("commodities", 11L);
         order.verify(wiki).scrapeBlueprints(11L);
+        order.verify(wiki).scrapeBlueprintMissions(11L);
         assertThat(run.getStatus()).isEqualTo("SUCCEEDED");
         assertThat(run.getTotalSteps()).isEqualTo(3);
         assertThat(run.getCurrentStep()).isEqualTo(3);

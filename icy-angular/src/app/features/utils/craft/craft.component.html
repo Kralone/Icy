@@ -27,7 +27,7 @@
         <div class="filters">
           <label class="filter filter--search"><span>Rechercher</span>
             <app-craft-icon class="search-icon" key="search" />
-            <input type="search" [ngModel]="query()" (ngModelChange)="setQuery($event)" placeholder="Objet, matériau ou mission" autocomplete="off">
+            <input type="search" [ngModel]="query()" (ngModelChange)="setQuery($event)" placeholder="Objet, matériau, mission ou donneur" autocomplete="off">
           </label>
           <label class="filter"><span>Matériau</span>
             <select [ngModel]="materialId()" (ngModelChange)="setMaterial($event)">

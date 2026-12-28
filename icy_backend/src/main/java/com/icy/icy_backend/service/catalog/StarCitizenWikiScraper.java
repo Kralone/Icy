@@ -3,6 +3,7 @@ package com.icy.icy_backend.service.catalog;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.icy.icy_backend.config.CatalogSyncProperties;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,8 @@ import java.util.Map;
 public class StarCitizenWikiScraper {
     private static final List<String> DATASETS = List.of("vehicles", "items", "locations", "commodities");
     public static final String BLUEPRINTS = "blueprints";
+    /** Missions qui donnent un plan : donneur de mission et systèmes, que la fiche d'un plan ne porte pas. */
+    public static final String BLUEPRINT_MISSIONS = "blueprint_missions";
     /** Empreinte de la ligne de liste, enregistrée avec la fiche pour ne relire que les plans modifiés. */
     static final String SUMMARY_DIGEST = "summary_digest";
     private static final List<String> BLUEPRINT_FIELDS = List.of(
@@ -174,6 +177,47 @@ public class StarCitizenWikiScraper {
             throw new IllegalStateException("Le scan Wiki n'a importe aucun plan de fabrication");
         }
         rawStore.deactivateMissing(CatalogMapper.WIKI_SOURCE, BLUEPRINTS, runId);
+        return imported;
+    }
+
+    /**
+     * Donneur et systèmes des missions qui débloquent un plan. La liste des missions les donne sans requête par mission ;
+     * seules les missions à plan sont gardées, avec leurs variantes, qu'un plan peut citer à la place de la mission.
+     */
+    public int scrapeBlueprintMissions(long runId) {
+        int page = 1;
+        int lastPage = 1;
+        int imported = 0;
+        do {
+            JsonNode root = fetchPage("missions", page);
+            JsonNode data = root.path("data");
+            if (!data.isArray() || (page == 1 && data.isEmpty())) {
+                throw new IllegalStateException("Reponse vide ou invalide pour les missions page " + page);
+            }
+            List<JsonNode> records = new ArrayList<>();
+            for (JsonNode mission : data) {
+                String uuid = mission.path("uuid").asText("");
+                if (!mission.path("has_blueprints").asBoolean(false) || !uuid.matches("[0-9a-fA-F-]{36}")) continue;
+                ObjectNode record = objectMapper.createObjectNode();
+                record.put("uuid", uuid);
+                if (mission.path("mission_giver").isTextual()) record.put("mission_giver", mission.path("mission_giver").asText());
+                if (mission.path("star_systems").isArray()) record.set("star_systems", mission.path("star_systems"));
+                ArrayNode variants = record.putArray("variant_uuids");
+                for (JsonNode variant : mission.path("variants")) {
+                    String variantUuid = variant.path("uuid").asText("");
+                    if (variantUuid.matches("[0-9a-fA-F-]{36}")) variants.add(variantUuid);
+                }
+                records.add(record);
+            }
+            imported += rawStore.upsert(CatalogMapper.WIKI_SOURCE, BLUEPRINT_MISSIONS, records, runId);
+            lastPage = Math.max(1, root.path("meta").path("last_page").asInt(1));
+            page++;
+        } while (page <= lastPage);
+
+        if (imported == 0) {
+            throw new IllegalStateException("Le scan Wiki n'a importe aucune mission a plan de fabrication");
+        }
+        rawStore.deactivateMissing(CatalogMapper.WIKI_SOURCE, BLUEPRINT_MISSIONS, runId);
         return imported;
     }
 
