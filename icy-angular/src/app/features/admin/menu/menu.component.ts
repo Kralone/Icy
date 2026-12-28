@@ -6,7 +6,7 @@ import { RankOrbitComponent } from '../../../shared/rank-orbit/rank-orbit.compon
 import { LoadingOverlayComponent } from '../../../shared/loading-overlay/loading-overlay.component';
 import { memberRank } from '../../../core/services/user/member-rank';
 
-type AdminIcon = 'users' | 'user-plus' | 'rocket' | 'calendar' | 'flag' | 'globe' | 'news' | 'book' | 'link' | 'database';
+type AdminIcon = 'users' | 'user-plus' | 'rocket' | 'calendar' | 'flag' | 'globe' | 'news' | 'book' | 'link' | 'database' | 'sync';
 
 interface AdminMenuItem {
   label: string;
@@ -111,7 +111,8 @@ export class AdminMenuComponent {
       label: 'Données',
       tone: '203 213 225',
       items: [
-        { label: 'Catalogue', description: 'Vaisseaux, équipement, lieux et images', icon: 'database', imageUrl: 'https://haus-enten.de/wordpress/wp-content/uploads/2019/08/news-header-crimestat-console.jpg', route: '/icy/admin/data' }
+        { label: 'Catalogue', description: 'Vaisseaux, équipement, lieux et images', icon: 'database', imageUrl: 'https://haus-enten.de/wordpress/wp-content/uploads/2019/08/news-header-crimestat-console.jpg', route: '/icy/admin/data' },
+        { label: 'Synchronisation', description: 'Import des sources et actualisation du catalogue', icon: 'sync', imageUrl: 'assets/images/home/carousel/img6.jpg', route: '/icy/admin/uex-cache' }
       ]
     }
   ];

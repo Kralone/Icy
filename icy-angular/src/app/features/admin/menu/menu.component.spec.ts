@@ -39,7 +39,8 @@ describe('AdminMenuComponent', () => {
       '/icy/admin/news',
       '/icy/admin/guides',
       '/icy/admin/icelinkBuilder',
-      '/icy/admin/data'
+      '/icy/admin/data',
+      '/icy/admin/uex-cache'
     ]);
     for (const link of links) {
       expect(link.querySelector('.admin-card-icon svg')).toBeTruthy();
