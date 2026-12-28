@@ -10,7 +10,9 @@ import org.springframework.stereotype.Service;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class CatalogRawStore {
@@ -86,6 +88,36 @@ public class CatalogRawStore {
                 .addValue("source", source)
                 .addValue("datasetKey", datasetKey)
                 .addValue("runId", runId));
+    }
+
+    /** Marque comme vues des lignes dont la source n'a pas changé, sans réécrire leur contenu. */
+    public int touch(String source, String datasetKey, List<String> externalIds, long runId) {
+        if (externalIds == null || externalIds.isEmpty()) return 0;
+        return jdbcTemplate.update("""
+                UPDATE catalog.raw_records
+                SET active = TRUE, last_seen_at = NOW(), last_seen_run_id = :runId
+                WHERE source = :source AND dataset_key = :datasetKey AND external_id IN (:externalIds)
+                """, new MapSqlParameterSource()
+                .addValue("source", source)
+                .addValue("datasetKey", datasetKey)
+                .addValue("externalIds", externalIds)
+                .addValue("runId", runId));
+    }
+
+    /** Valeur texte d'un champ du contenu, par identifiant externe, pour les lignes actives qui le portent. */
+    public Map<String, String> activePayloadField(String source, String datasetKey, String field) {
+        Map<String, String> values = new HashMap<>();
+        jdbcTemplate.query("""
+                SELECT external_id, payload->>:field AS value
+                FROM catalog.raw_records
+                WHERE source = :source AND dataset_key = :datasetKey AND active = TRUE
+                  AND payload->>:field IS NOT NULL
+                """, new MapSqlParameterSource()
+                .addValue("source", source)
+                .addValue("datasetKey", datasetKey)
+                .addValue("field", field),
+                resultSet -> { values.put(resultSet.getString("external_id"), resultSet.getString("value")); });
+        return values;
     }
 
     public List<JsonNode> loadActive(String source, String datasetKey) {

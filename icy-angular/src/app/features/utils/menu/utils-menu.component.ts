@@ -105,6 +105,12 @@ export class UtilsMenuComponent {
       imageUrl: 'https://media.starcitizen.tools/thumb/8/83/Wikelo_Hologram_-_Alpha_4.1.0.jpg/1200px-Wikelo_Hologram_-_Alpha_4.1.0.jpg.webp',
       path: 'wikelo',
       scope: 'Public' as UtilityScope,
+    },
+    {
+      label: 'Craft',
+      imageUrl: 'assets/images/poles/industrie.jpg',
+      path: 'craft',
+      scope: 'Public' as UtilityScope,
     }
   ];
 

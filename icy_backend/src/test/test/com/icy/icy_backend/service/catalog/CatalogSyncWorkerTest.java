@@ -84,6 +84,8 @@ class CatalogSyncWorkerTest {
         order.verify(uexDatasetService).refreshDataset("vehicles_prices");
         order.verify(wikeloService).scrapeShips();
         order.verify(recipes).scrapeAndStore(42L);
+        order.verify(wikiScraper).scrapeBlueprints(42L);
+        order.verify(wikiScraper).scrapeBlueprintMissions(42L);
         order.verify(catalogMapper).mapWikiDataset("vehicles", 42L);
         order.verify(catalogMapper).mapWikiDataset("items", 42L);
         order.verify(catalogMapper).mapWikiDataset("locations", 42L);
@@ -93,9 +95,36 @@ class CatalogSyncWorkerTest {
         order.verify(recipes).publish(42L);
 
         assertThat(run.getStatus()).isEqualTo("SUCCEEDED");
-        assertThat(run.getCurrentStep()).isEqualTo(12);
-        assertThat(run.getTotalSteps()).isEqualTo(12);
+        assertThat(run.getCurrentStep()).isEqualTo(13);
+        assertThat(run.getTotalSteps()).isEqualTo(13);
         assertThat(run.getMessage()).contains("tout le catalogue");
+    }
+
+    @Test
+    void commoditiesScopeReadsBlueprintsOnceOresArePublished() {
+        CatalogSyncRunRepository runs = mock(CatalogSyncRunRepository.class);
+        StarCitizenWikiScraper wiki = mock(StarCitizenWikiScraper.class);
+        CatalogMapper mapper = mock(CatalogMapper.class);
+        CatalogSyncRun run = new CatalogSyncRun(); run.setId(11L);
+        when(runs.findById(11L)).thenReturn(Optional.of(run));
+        when(wiki.scrape("commodities", 11L)).thenReturn(40);
+        when(mapper.mapWikiDataset("commodities", 11L)).thenReturn(40);
+        when(wiki.scrapeBlueprints(11L)).thenReturn(1721);
+        CatalogSyncWorker worker = new CatalogSyncWorker(runs, wiki, mapper, mock(CatalogEconomyMapper.class),
+                mock(CatalogRawStore.class), mock(UexDatasetService.class), mock(WikeloService.class),
+                mock(WikeloEquipmentRecipeStore.class), new CatalogSyncProperties(),
+                new ObjectMapper().findAndRegisterModules());
+
+        worker.run(11L, "SCRAPE", CatalogSyncScope.COMMODITIES);
+
+        InOrder order = inOrder(wiki, mapper);
+        order.verify(wiki).scrape("commodities", 11L);
+        order.verify(mapper).mapWikiDataset("commodities", 11L);
+        order.verify(wiki).scrapeBlueprints(11L);
+        order.verify(wiki).scrapeBlueprintMissions(11L);
+        assertThat(run.getStatus()).isEqualTo("SUCCEEDED");
+        assertThat(run.getTotalSteps()).isEqualTo(3);
+        assertThat(run.getCurrentStep()).isEqualTo(3);
     }
 
     @Test

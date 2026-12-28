@@ -1,0 +1,46 @@
+:host { display: block; border: 1px solid var(--line); border-radius: 14px; background: #0f1b29; --muted: #a8b8c9; --line: #283b4c; --accent: #fbbf24; }
+.list { padding: 20px; }
+.list-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+h2 { display: flex; align-items: center; gap: 9px; font-size: 20px; margin: 0; }
+h2 app-craft-icon { color: #7f95a8; --craft-icon-size: 21px; }
+.list-heading span { font-size: 13px; color: var(--muted); }
+.empty { margin: 0; padding: 22px 16px; border: 1px dashed #395268; border-radius: 10px; font-size: 13px; line-height: 1.6; color: var(--muted); text-align: center; }
+ul { list-style: none; margin: 0; padding: 0; }
+.objects { display: grid; gap: 8px; }
+.objects li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid #26384a; border-radius: 9px; background: #0c1723; }
+.object-name { display: grid; gap: 2px; min-width: 0; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.object-name small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.stepper { flex: none; display: flex; align-items: center; gap: 4px; }
+.stepper button { width: 36px; height: 36px; border-radius: 8px; border: 1px solid #496277; background: #0d1b29; color: #e2edf6; font-size: 18px; line-height: 1; }
+.stepper button:hover { background: #203446; }
+.stepper b { min-width: 30px; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+.materials { margin-top: 22px; }
+h3 { font-size: 16px; margin: 0 0 12px; color: #f4f8fc; }
+.materials > ul { display: grid; gap: 8px; }
+.materials > ul > li { padding: 12px; border: 1px solid #26384a; border-radius: 9px; background: #0c1723; }
+.material-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.material-name { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; --catalog-icon-size: 17px; --craft-icon-size: 17px; }
+.material-name :first-child { color: #7f95a8; }
+.material-amount { color: #fff; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.material-note { margin: 6px 0 0; font-size: 12.5px; line-height: 1.55; color: #b9c7d4; }
+.material-note--quality { display: flex; align-items: center; gap: 6px; color: #fcd34d; --craft-icon-size: 15px; }
+.places { display: grid; gap: 4px; margin-top: 8px; }
+.places li { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #c6d4e1; --craft-icon-size: 14px; }
+.places app-craft-icon { color: #5f768b; }
+.places span { flex: 1; min-width: 0; }
+.places small { margin-left: 6px; font-size: 11.5px; color: var(--muted); }
+.places b { font-weight: 600; color: #e2ebf3; font-variant-numeric: tabular-nums; }
+.footnote { margin: 10px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
+.list-footer { position: sticky; bottom: 0; margin: 18px -20px -20px; padding: 14px 20px 20px; border-top: 1px solid var(--line); background: #0f1b29; }
+.total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; }
+.total dt { display: flex; align-items: center; gap: 7px; font-size: 13.5px; color: #c6d4e1; --craft-icon-size: 16px; }
+.total dd { margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.list-actions { display: flex; gap: 10px; margin-top: 12px; }
+.list-actions button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border-radius: 8px; padding: 9px 12px; font-size: 13.5px; font-weight: 600; background: transparent; --craft-icon-size: 16px; }
+.secondary { border: 1px solid #496277; color: #e2edf6; }
+.secondary:hover { background: #203446; }
+.danger { border: 1px solid #5c3a48; color: #fda4af; }
+.danger:hover { background: #311f2b; }
+.danger--confirm { border-color: #fb7185; color: #fff; background: #4c1d2a; }
+@media (max-width: 1099px) { .list-footer { position: static; } }
+@media (max-width: 699px) { .list { padding: 16px 14px; } .list-footer { margin: 18px -14px -16px; padding: 14px 14px 16px; } }

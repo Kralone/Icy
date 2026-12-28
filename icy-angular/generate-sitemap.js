@@ -18,6 +18,7 @@ const routes = [
   { path: '/utilitaires/executive-hangar', changefreq: 'weekly', priority: '0.7' },
   { path: '/utilitaires/executive-hangar-maps', changefreq: 'weekly', priority: '0.7' },
   { path: '/utilitaires/wikelo', changefreq: 'weekly', priority: '0.7' },
+  { path: '/utilitaires/craft', changefreq: 'weekly', priority: '0.7' },
   { path: '/utilitaires/achat-vaisseaux', changefreq: 'weekly', priority: '0.7' },
   { path: '/utilitaires/ressources-minage', changefreq: 'weekly', priority: '0.8' },
   { path: '/utilitaires/guides', changefreq: 'monthly', priority: '0.6' },

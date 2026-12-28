@@ -1,0 +1,108 @@
+<div class="craft-page" [class.craft-page--member]="memberPresentation">
+  <div class="craft-content" [attr.data-view]="mobileView()">
+    <a class="back-link" [routerLink]="[backToMenuLink]">← Retour aux utilitaires</a>
+    <header class="intro">
+      <h1><span class="title-mark"><app-craft-icon key="hammer" /></span>Craft</h1>
+      @if (catalog(); as data) {
+        @if (data.gameVersion) { <p class="catalog-meta">Données du jeu, version {{ data.gameVersion }}</p> }
+      }
+    </header>
+
+    @if (loading()) { <app-async-state kind="loading" title="Chargement des plans…" /> }
+    @else if (error()) { <app-async-state kind="error" title="Plans de fabrication indisponibles" actionLabel="Réessayer" (action)="load()" /> }
+    @else if (!blueprints().length) { <app-async-state kind="empty" title="Aucun plan de fabrication importé" /> }
+    @else {
+      <section class="search-panel" aria-label="Recherche de plans">
+        <div class="category-tabs" role="group" aria-label="Famille d’objets">
+          <button type="button" [class.active]="category() === 'all'" [attr.aria-pressed]="category() === 'all'" (click)="setCategory('all')"><app-catalog-icon key="catalog" />Tout</button>
+          @for (item of categories; track item.id) {
+            @if (categoryCounts().get(item.id)) {
+              <button type="button" [attr.data-category]="item.id" [class.active]="category() === item.id" [attr.aria-pressed]="category() === item.id" (click)="setCategory(item.id)">
+                @if (item.id === 'fps') { <app-craft-icon key="rifle" /> } @else { <app-catalog-icon [key]="categoryIcon(item.id)" /> }
+                {{ item.label }} <span>{{ categoryCounts().get(item.id) }}</span>
+              </button>
+            }
+          }
+        </div>
+        <div class="filters">
+          <label class="filter filter--search"><span>Rechercher</span>
+            <app-craft-icon class="search-icon" key="search" />
+            <input type="search" [ngModel]="query()" (ngModelChange)="setQuery($event)" placeholder="Objet, matériau, mission ou donneur" autocomplete="off">
+          </label>
+          <label class="filter"><span>Matériau</span>
+            <select [ngModel]="materialId()" (ngModelChange)="setMaterial($event)">
+              <option value="">Tous</option>
+              @for (material of materials(); track material.id) { <option [value]="material.id">{{ material.name }}</option> }
+            </select>
+          </label>
+          <label class="filter"><span>Obtention du plan</span>
+            <select [ngModel]="source()" (ngModelChange)="setSource($event)">
+              @for (option of sourceFilters; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+            </select>
+          </label>
+          <label class="filter"><span>Trier par</span>
+            <select [ngModel]="sort()" (ngModelChange)="setSort($event)">
+              <option value="name">Nom</option>
+              <option value="duration">Durée de fabrication</option>
+            </select>
+          </label>
+          @if (hasFilters()) { <button type="button" class="secondary" (click)="clearFilters()">Effacer</button> }
+        </div>
+      </section>
+
+      <div class="view-switch" role="group" aria-label="Colonne affichée">
+        <button type="button" [class.active]="mobileView() === 'plans'" [attr.aria-pressed]="mobileView() === 'plans'" (click)="setView('plans')"><app-catalog-icon key="catalog" />Plans</button>
+        <button type="button" [class.active]="mobileView() === 'list'" [attr.aria-pressed]="mobileView() === 'list'" (click)="setView('list')"><app-craft-icon key="clipboard" />Ma liste @if (listCount()) { <span>{{ listCount() }}</span> }</button>
+      </div>
+
+      <div class="craft-layout">
+        <section class="results" aria-live="polite">
+          <div class="results-heading"><h2>{{ resultsTitle() }}</h2>
+            <span>{{ resultsCount() }}</span>
+          </div>
+          @if (!filtered().length) { <app-async-state kind="empty" title="Aucun plan trouvé" actionLabel="Effacer les filtres" (action)="clearAll()" /> }
+          <ul class="plan-list">
+            @for (group of shown(); track group.key) {
+              @let plan = selected(group);
+              @let open = expandedKey() === group.key;
+              <li class="plan" [attr.data-category]="plan.category" [class.plan--open]="open">
+                <div class="plan-row">
+                  <button type="button" class="plan-main" [attr.aria-expanded]="open" [attr.aria-controls]="'plan-' + plan.id" (click)="toggle(group, $event)">
+                    <span class="plan-visual">
+                      @if (image(plan); as url) { <img [src]="url" alt="" loading="lazy" (error)="imageFailed(url)"> }
+                      @else if (plan.category === 'fps') { <app-craft-icon key="rifle" /> }
+                      @else { <app-catalog-icon [key]="icon(plan)" /> }
+                    </span>
+                    <span class="plan-title">
+                      <strong>{{ group.name }}</strong>
+                      <span>{{ plan.typeLabel }}@if (plan.manufacturer) { · {{ plan.manufacturer }} }@if (group.variants.length > 1) { · {{ group.variants.length }} variantes }</span>
+                    </span>
+                    <span class="plan-materials">
+                      @for (ingredient of ingredients(plan); track $index) { <span class="chip"><b>{{ ingredient.amount }}</b> {{ ingredient.name }}@if (ingredient.choice) { <i>au choix</i> }</span> }
+                    </span>
+                    <span class="plan-facts">
+                      <span class="plan-time"><app-craft-icon key="clock" />{{ duration(plan) }}</span>
+                      <span class="source" [attr.data-source]="plan.sourceKind"><app-craft-icon [key]="sourceIcon(plan)" />{{ sourceLabel(plan) }}</span>
+                    </span>
+                    <span class="plan-chevron"><app-craft-icon key="chevron" /></span>
+                  </button>
+                  <button type="button" class="add" [class.add--listed]="countInList(group)" (click)="add(plan)" [attr.aria-label]="'Ajouter ' + plan.name + ' à la liste'">
+                    @if (countInList(group); as count) { <span class="add-count">{{ count }}</span> dans la liste } @else { <app-craft-icon key="plus" /> Ajouter }
+                  </button>
+                </div>
+                @if (open) {
+                  <app-craft-sheet [id]="'plan-' + plan.id" [blueprint]="plan" [variants]="group.variants" [variantLabels]="group.labels"
+                    [included]="included(plan)" (variantChange)="setVariant(group, $event)" (includedChange)="setIncluded(plan.id, $event)" />
+                }
+              </li>
+            }
+          </ul>
+          @if (remaining()) { <button type="button" class="secondary more" (click)="showMore()">Afficher plus d’objets ({{ remaining() }} restants)</button> }
+        </section>
+
+        <app-craft-list class="list-column" [lines]="lines()" [locations]="oreLocations()" [miningLink]="miningLink"
+          (countChange)="setCount($event.id, $event.count)" (cleared)="clearList()" />
+      </div>
+    }
+  </div>
+</div>

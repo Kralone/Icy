@@ -99,6 +99,88 @@ class StarCitizenWikiScraperTest {
     }
 
     @Test
+    void keepsGiverAndSystemsOfMissionsThatGrantABlueprint() {
+        var properties = new CatalogSyncProperties();
+        properties.setWikiBaseUrl("https://catalog.test/api");
+        String granting = "9e21b3ba-2cd0-43c1-bcb7-3c9a6c20f0e1";
+        String variant = "f5affede-fed9-4d8b-a1ad-80f29f4ff216";
+        var store = mock(CatalogRawStore.class);
+        when(store.upsert(org.mockito.ArgumentMatchers.eq(CatalogMapper.WIKI_SOURCE),
+                org.mockito.ArgumentMatchers.eq("blueprint_missions"), anyList(), org.mockito.ArgumentMatchers.eq(9L)))
+                .thenAnswer(call -> ((java.util.List<?>) call.getArgument(2)).size());
+        var rest = new RestTemplate();
+        var server = MockRestServiceServer.bindTo(rest).build();
+        server.expect(once(), requestTo("https://catalog.test/api/missions?page%5Bnumber%5D=1&page%5Bsize%5D=200"))
+                .andRespond(withSuccess("{\"data\":[{\"uuid\":\"" + granting + "\",\"title\":\"Assistance needed at [Location]\","
+                                + "\"description\":\"long texte\",\"mission_giver\":\"Citizens for Prosperity\","
+                                + "\"star_systems\":[\"Pyro\"],\"has_blueprints\":true,"
+                                + "\"variants\":[{\"uuid\":\"" + variant + "\",\"link\":\"x\"}]},"
+                                + "{\"uuid\":\"091ffb61-7733-4ebe-8cef-66ec15de2320\",\"mission_giver\":\"Wallace Klim\","
+                                + "\"star_systems\":[\"Stanton\"],\"has_blueprints\":false}],\"meta\":{\"last_page\":2}}",
+                        org.springframework.http.MediaType.APPLICATION_JSON));
+        server.expect(once(), requestTo("https://catalog.test/api/missions?page%5Bnumber%5D=2&page%5Bsize%5D=200"))
+                .andRespond(withSuccess("{\"data\":[],\"meta\":{\"last_page\":2}}", org.springframework.http.MediaType.APPLICATION_JSON));
+
+        assertThat(new StarCitizenWikiScraper(properties, store, new ObjectMapper(), rest).scrapeBlueprintMissions(9L)).isEqualTo(1);
+
+        server.verify();
+        verify(store).upsert(org.mockito.ArgumentMatchers.eq(CatalogMapper.WIKI_SOURCE),
+                org.mockito.ArgumentMatchers.eq("blueprint_missions"), org.mockito.ArgumentMatchers.argThat(rows ->
+                        rows.size() == 1
+                                && granting.equals(rows.getFirst().path("uuid").asText())
+                                && "Citizens for Prosperity".equals(rows.getFirst().path("mission_giver").asText())
+                                && "Pyro".equals(rows.getFirst().path("star_systems").path(0).asText())
+                                && variant.equals(rows.getFirst().path("variant_uuids").path(0).asText())
+                                && !rows.getFirst().has("description")),
+                org.mockito.ArgumentMatchers.eq(9L));
+        verify(store).deactivateMissing(CatalogMapper.WIKI_SOURCE, "blueprint_missions", 9L);
+    }
+
+    @Test
+    void rereadsOnlyNewOrChangedBlueprints() throws Exception {
+        var properties = new CatalogSyncProperties();
+        properties.setWikiBaseUrl("https://catalog.test/api");
+        var mapper = new ObjectMapper();
+        String known = "280f47b7-8434-410c-b854-380768fdccec";
+        String fresh = "348f097c-8318-4e4f-81a5-2c7f0e02d586";
+        String knownSummary = "{\"uuid\":\"" + known + "\",\"game_version\":\"5.0.0-LIVE.1\",\"craft_time_seconds\":540}";
+        var store = mock(CatalogRawStore.class);
+        when(store.activePayloadField(CatalogMapper.WIKI_SOURCE, "blueprints", "summary_digest"))
+                .thenReturn(java.util.Map.of(known, StarCitizenWikiScraper.digest(mapper.readTree(knownSummary))));
+        when(store.upsert(org.mockito.ArgumentMatchers.eq(CatalogMapper.WIKI_SOURCE),
+                org.mockito.ArgumentMatchers.eq("blueprints"), anyList(), org.mockito.ArgumentMatchers.eq(9L)))
+                .thenReturn(1);
+        when(store.touch(CatalogMapper.WIKI_SOURCE, "blueprints", java.util.List.of(known), 9L)).thenReturn(1);
+        var rest = new RestTemplate();
+        var server = MockRestServiceServer.bindTo(rest).build();
+        server.expect(once(), requestTo("https://catalog.test/api/blueprints?page%5Bnumber%5D=1&page%5Bsize%5D=200"))
+                .andRespond(withSuccess("{\"data\":[" + knownSummary + ",{\"uuid\":\"" + fresh
+                                + "\",\"game_version\":\"5.0.0-LIVE.1\"}],\"meta\":{\"last_page\":1}}",
+                        org.springframework.http.MediaType.APPLICATION_JSON));
+        server.expect(once(), requestTo("https://catalog.test/api/blueprints/" + fresh + "?page%5Bnumber%5D=1&page%5Bsize%5D=200"))
+                .andRespond(withSuccess("{\"data\":{\"uuid\":\"" + fresh + "\",\"game_version\":\"5.0.0-LIVE.1\","
+                                + "\"output_name\":\"Testudo Core\",\"aspects\":{\"aspects\":[]},"
+                                + "\"unlocking_missions\":[{\"title\":\"x\"}],\"tiers\":[]}}",
+                        org.springframework.http.MediaType.APPLICATION_JSON));
+
+        assertThat(new StarCitizenWikiScraper(properties, store, mapper, rest).scrapeBlueprints(9L)).isEqualTo(2);
+
+        server.verify();
+        verify(store).upsert(org.mockito.ArgumentMatchers.eq(CatalogMapper.WIKI_SOURCE),
+                org.mockito.ArgumentMatchers.eq("blueprints"), org.mockito.ArgumentMatchers.argThat(rows ->
+                        rows.size() == 1
+                                && fresh.equals(rows.getFirst().path("uuid").asText())
+                                && "5.0.0-LIVE.1".equals(rows.getFirst().path("version").asText())
+                                && rows.getFirst().has("aspects")
+                                && rows.getFirst().path("summary_digest").asText().length() == 64
+                                && !rows.getFirst().has("unlocking_missions")
+                                && !rows.getFirst().has("tiers")),
+                org.mockito.ArgumentMatchers.eq(9L));
+        verify(store).touch(CatalogMapper.WIKI_SOURCE, "blueprints", java.util.List.of(known), 9L);
+        verify(store).deactivateMissing(CatalogMapper.WIKI_SOURCE, "blueprints", 9L);
+    }
+
+    @Test
     void readsGameVersionFromDetailWhenPresent() throws Exception {
         var mapper = new ObjectMapper();
         assertThat(StarCitizenWikiScraper.gameVersion(mapper.readTree(
