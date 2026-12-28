@@ -38,7 +38,7 @@ const TYPES: Record<string, { category: CraftCategoryId; label: string }> = {
   Cooler: { category: 'component', label: 'Refroidisseur' },
   Shield: { category: 'component', label: 'Bouclier' },
   Radar: { category: 'component', label: 'Radar' },
-  QuantumDrive: { category: 'component', label: 'Moteur quantique' },
+  QuantumDrive: { category: 'component', label: 'Moteur quantum' },
   WeaponMining: { category: 'industry', label: 'Tête de minage' },
   MiningModifier: { category: 'industry', label: 'Module de minage' },
   SalvageHead: { category: 'industry', label: 'Tête de salvage' },
@@ -56,6 +56,53 @@ const SUB_TYPES: Record<string, Record<string, string>> = {
   WeaponAttachment: { Magazine: 'chargeur', IronSight: 'viseur', Barrel: 'canon', BottomAttachment: 'sous le canon' }
 };
 
+/** Mots anglais du jeu ajoutés au texte de recherche d'un type, pour que « shield » et « bouclier » donnent le même résultat. */
+const TYPE_KEYWORDS: Record<string, string> = {
+  Char_Armor_Helmet: 'helmet armor',
+  Char_Armor_Torso: 'core torso armor',
+  Char_Armor_Arms: 'arms armor',
+  Char_Armor_Legs: 'legs armor',
+  Char_Armor_Backpack: 'backpack armor',
+  Char_Armor_Undersuit: 'undersuit armor combinaison',
+  WeaponPersonal: 'weapon fps',
+  WeaponAttachment: 'weapon attachment',
+  WeaponGun: 'ship weapon',
+  PowerPlant: 'power plant',
+  Cooler: 'cooler',
+  Shield: 'shield',
+  Radar: 'radar',
+  QuantumDrive: 'quantum drive quantique',
+  WeaponMining: 'mining laser head',
+  MiningModifier: 'mining module',
+  SalvageHead: 'salvage head',
+  SalvageModifier: 'salvage module',
+  TractorBeam: 'tractor beam'
+};
+
+/** Mots français qu'un joueur tape, et le mot anglais que porte le nom de l'objet dans le jeu. */
+const SEARCH_ALIASES: Record<string, string[]> = {
+  fusil: ['rifle', 'shotgun'],
+  pompe: ['shotgun'],
+  precision: ['sniper'],
+  pistolet: ['pistol'],
+  mitraillette: ['smg'],
+  mitrailleuse: ['lmg', 'hmg'],
+  couteau: ['knife'],
+  arbalete: ['crossbow'],
+  grenades: ['grenade'],
+  canon: ['cannon'],
+  repetition: ['repeater'],
+  quantique: ['quantum'],
+  bouclier: ['shield'],
+  refroidisseur: ['cooler'],
+  centrale: ['power plant'],
+  armure: ['armor'],
+  minage: ['mining'],
+  prime: ['bounty']
+};
+
+const STOP_WORDS = new Set(['a', 'au', 'aux', 'd', 'de', 'des', 'du', 'en', 'et', 'l', 'la', 'le', 'les']);
+
 /** Statistiques modifiées par la qualité, traduites. Un libellé inconnu garde le nom du jeu. */
 const EFFECT_LABELS: Record<string, string> = {
   'Integrity': 'Intégrité',
@@ -70,8 +117,9 @@ const EFFECT_LABELS: Record<string, string> = {
   'Recoil Kick': 'Coup de recul',
   'Min. Assist Distance': 'Distance min. d’assistance',
   'Max. Assist Distance': 'Distance max. d’assistance',
-  'Quantum Speed': 'Vitesse quantique',
-  'Quantum Fuel Burn': 'Consommation quantique',
+  'Quantum Speed': 'Vitesse quantum',
+  'Quantum Fuel Burn': 'Consommation quantum',
+  'Coolant Rating': 'Capacité de refroidissement',
   'Fire Rate': 'Cadence de tir',
   'Full Strength Dist.': 'Portée à pleine force',
   'Max. Distance': 'Portée max.',
@@ -83,8 +131,12 @@ const EFFECT_LABELS: Record<string, string> = {
   'Radiation Dissipation': 'Dissipation des radiations'
 };
 
+/**
+ * Le jeu range les contrats par filière de réputation. La filière « Assassination » est celle des contrats
+ * de mercenariat (défense, attaque, élimination) : c'est sous ce nom que le jeu les présente.
+ */
 const MISSION_SCOPES: Record<string, string> = {
-  'Assassination': 'Assassinat',
+  'Assassination': 'Mercenariat',
   'Bounty Hunter': 'Chasse à la prime',
   'Security': 'Sécurité',
   'Mining': 'Minage',
@@ -128,10 +180,43 @@ export interface CraftSlot {
   selected: boolean;
 }
 
+export interface CraftTitlePart {
+  text: string;
+  /** Vrai pour un passage que le jeu remplit au lancement de la mission (lieu, cible) : le plan ne dit pas lequel. */
+  variable: boolean;
+}
+
 export interface CraftSource {
   title: string;
+  parts: CraftTitlePart[];
   scope: string | null;
   chance: number | null;
+}
+
+const TITLE_TOKENS: Record<string, string> = {
+  targetname: 'cible',
+  location: 'lieu',
+  nearbylocation: 'lieu',
+  defendlocationwrapperlocation: 'lieu',
+  ship: 'vaisseau',
+  contractor: 'commanditaire'
+};
+
+/**
+ * Découpe un titre de mission tel que le jeu le stocke : « Defend [Location] From Mercs » garde son texte,
+ * et le passage entre crochets devient un mot neutre (« lieu »), sans deviner sa valeur.
+ */
+export function missionTitleParts(title: string): CraftTitlePart[] {
+  if (/^<=.*=>$/.test(title.trim())) return [{ text: 'Mission sans nom dans les données du jeu', variable: true }];
+  const parts: CraftTitlePart[] = [];
+  let last = 0;
+  for (const match of title.matchAll(/\[([^\]|]+)(?:\|[^\]]*)?\]/g)) {
+    if (match.index > last) parts.push({ text: title.slice(last, match.index), variable: false });
+    parts.push({ text: TITLE_TOKENS[match[1].trim().toLowerCase()] ?? '…', variable: true });
+    last = match.index + match[0].length;
+  }
+  if (last < title.length) parts.push({ text: title.slice(last), variable: false });
+  return parts;
 }
 
 export interface CraftBlueprint {
@@ -147,8 +232,12 @@ export interface CraftBlueprint {
   slots: CraftSlot[];
   dismantle: Array<{ material: string; scu: number }>;
   sources: CraftSource[];
-  /** Texte de recherche sans accents ni majuscules : nom, type, matériaux, missions. */
+  /** Texte de recherche sans accents ni majuscules : nom, type en français et en anglais, matériaux, missions. */
   haystack: string;
+  /** Même texte sans espaces ni ponctuation : « p4ar » y trouve « P4-AR ». */
+  compact: string;
+  /** Identique pour deux plans de même type et de même recette (pièces, quantités, effets, durée). */
+  recipeId: number;
 }
 
 export interface CraftCatalog {
@@ -188,6 +277,7 @@ export function missionScopeLabel(scope?: string | null): string | null {
 export function buildCraftCatalog(dto: CraftCatalogDto): CraftCatalog {
   const effects: CraftEffect[] = (dto.effects ?? []).map((effect: CraftEffectDto) =>
     ({ ...effect, label: effectLabel(effect.label), unreliable: isUnreliableCurve(effect.curve) }));
+  const recipeIds = new Map<string, number>();
   const blueprints = (dto.blueprints ?? []).map((plan: CraftBlueprintDto): CraftBlueprint => {
     const slots = (plan.slots ?? []).flatMap((slot): CraftSlot[] => {
       const material = dto.materials[slot.material];
@@ -206,9 +296,15 @@ export function buildCraftCatalog(dto: CraftCatalogDto): CraftCatalog {
     });
     const sources = (plan.sources ?? []).flatMap((source): CraftSource[] => {
       const mission = dto.missions[source.mission];
-      return mission ? [{ title: mission.title, scope: missionScopeLabel(mission.scope), chance: source.chance ?? null }] : [];
+      return mission ? [{ title: mission.title, parts: missionTitleParts(mission.title), scope: missionScopeLabel(mission.scope), chance: source.chance ?? null }] : [];
     });
+    const scopes = (plan.sources ?? []).map((source) => dto.missions[source.mission]?.scope ?? '').filter((scope) => scope !== 'Other');
+    const recipe = JSON.stringify([plan.type, plan.subType, plan.manufacturer, plan.craftSeconds, plan.slots, plan.dismantle]);
+    if (!recipeIds.has(recipe)) recipeIds.set(recipe, recipeIds.size);
     const label = typeLabel(plan.type, plan.subType);
+    const haystack = normalizeText([plan.name, label, TYPE_KEYWORDS[plan.type ?? ''] ?? '', plan.manufacturer ?? '',
+      ...slots.map((slot) => slot.material.name), ...sources.map((source) => source.title),
+      ...new Set(scopes), ...new Set(sources.map((source) => source.scope ?? ''))].join(' | '));
     return {
       id: plan.id,
       name: plan.name,
@@ -222,8 +318,9 @@ export function buildCraftCatalog(dto: CraftCatalogDto): CraftCatalog {
       slots,
       dismantle: plan.dismantle ?? [],
       sources,
-      haystack: normalizeText([plan.name, label, plan.manufacturer ?? '',
-        ...slots.map((slot) => slot.material.name), ...sources.map((source) => source.title)].join(' | '))
+      haystack,
+      compact: haystack.replace(/[^a-z0-9]/g, ''),
+      recipeId: recipeIds.get(recipe)!
     };
   });
   return { gameVersion: dto.gameVersion ?? null, updatedAt: dto.updatedAt ?? null, materials: dto.materials ?? [], blueprints };
@@ -236,13 +333,78 @@ export interface CraftFilters {
   source: CraftSourceFilter;
 }
 
+/**
+ * Mots d'une recherche, chacun avec ses équivalents : le mot tapé, sa forme sans ponctuation s'il porte un chiffre
+ * (référence d'arme), et le mot anglais du jeu pour un mot français courant (« fusil » trouve « Rifle »).
+ */
+export function searchTerms(query: string): Array<{ words: string[]; compact: string | null }> {
+  const all = normalizeText(query).split(/\s+/).filter(Boolean);
+  const kept = all.filter((word) => !STOP_WORDS.has(word.replace(/[^a-z0-9]/g, '')));
+  return (kept.length ? kept : all).map((word) => {
+    const bare = word.replace(/[^a-z0-9]/g, '');
+    const aliases = bare.length >= 4
+      ? Object.entries(SEARCH_ALIASES).filter(([french]) => french.startsWith(bare)).flatMap(([, english]) => english)
+      : [];
+    return { words: [word, ...aliases], compact: /\d/.test(bare) ? bare : null };
+  });
+}
+
 export function filterBlueprints(blueprints: readonly CraftBlueprint[], filters: CraftFilters): CraftBlueprint[] {
-  const words = normalizeText(filters.query).split(/\s+/).filter(Boolean);
+  const terms = searchTerms(filters.query);
   return blueprints.filter((plan) =>
     (filters.category === 'all' || plan.category === filters.category)
     && (filters.source === 'all' || plan.sourceKind === filters.source)
     && (!filters.materialId || plan.slots.some((slot) => slot.material.id === filters.materialId))
-    && words.every((word) => plan.haystack.includes(word)));
+    && terms.every((term) => term.words.some((word) => plan.haystack.includes(word))
+      || (term.compact !== null && plan.compact.includes(term.compact))));
+}
+
+export type CraftSort = 'name' | 'duration';
+
+/** Un objet et ses variantes (coloris, éditions) : même type, même recette, même nom de base. */
+export interface CraftGroup {
+  key: string;
+  name: string;
+  variants: CraftBlueprint[];
+  /** Ce qui distingue chaque variante dans son nom ; vide pour le modèle de base. */
+  labels: string[];
+}
+
+const withoutNickname = (name: string) => name.replace(/"[^"]*"/g, ' ').trim().split(/\s+/);
+
+/**
+ * Regroupe les variantes d'un objet : « A03 "Canuto" Sniper Rifle » et « ORC-mkV Core Aqua » rejoignent leur modèle.
+ * Deux objets différents qui partagent une recette (deux casques de marques distinctes) restent sur deux lignes.
+ */
+export function groupBlueprints(blueprints: readonly CraftBlueprint[], sort: CraftSort = 'name'): CraftGroup[] {
+  const byKey = new Map<string, CraftBlueprint[]>();
+  for (const plan of blueprints) {
+    const key = `${plan.recipeId}|${withoutNickname(plan.name).slice(0, 2).join(' ').toLowerCase()}`;
+    const group = byKey.get(key);
+    if (group) group.push(plan); else byKey.set(key, [plan]);
+  }
+  const groups = [...byKey.entries()].map(([key, variants]): CraftGroup => {
+    if (variants.length === 1) return { key, name: variants[0].name, variants, labels: [''] };
+    const words = variants.map((plan) => withoutNickname(plan.name));
+    let shared = 0;
+    while (shared < words[0].length && words.every((list) => list[shared] === words[0][shared])) shared++;
+    const labels = variants.map((plan, index) => {
+      const nickname = [...plan.name.matchAll(/"([^"]*)"/g)].map((match) => match[1]);
+      return [...nickname, ...words[index].slice(shared)].join(' ').replace(/^\((.*)\)$/, '$1');
+    });
+    const order = variants.map((_, index) => index)
+      .sort((left, right) => labels[left].localeCompare(labels[right], 'fr', { numeric: true }));
+    return { key, name: words[0].slice(0, shared).join(' '), variants: order.map((index) => variants[index]), labels: order.map((index) => labels[index]) };
+  });
+  return groups.sort((left, right) =>
+    (sort === 'duration' ? (left.variants[0].craftSeconds ?? Infinity) - (right.variants[0].craftSeconds ?? Infinity) : 0)
+    || left.name.localeCompare(right.name, 'fr', { numeric: true }));
+}
+
+/** Vrai si toutes les statistiques du plan gardent leur valeur de base quand chaque matériau est à la qualité 500. */
+export function neutralAtMidQuality(slots: readonly CraftSlot[]): boolean {
+  return slots.every((slot) => slot.effects.every((effect) =>
+    effect.unreliable || Math.abs(effectMultiplier(effect, 500) - 1) < 0.0005));
 }
 
 /** Multiplicateur appliqué à une statistique pour une qualité de matériau donnée (0 à 1000). */
@@ -329,6 +491,16 @@ export interface CraftListEntry {
 export interface CraftListLine {
   blueprint: CraftBlueprint;
   count: number;
+  /** Pièces comptées, une par pièce du plan : le choix fait dans la fiche pour un plan à pièces au choix. */
+  included: boolean[];
+}
+
+/** Choix de pièces par plan, pour les seuls plans où il diffère du choix par défaut du jeu. */
+export type CraftChoices = Readonly<Record<string, boolean[]>>;
+
+export function includedFor(plan: CraftBlueprint, choices: CraftChoices): boolean[] {
+  const chosen = choices[plan.id];
+  return chosen?.length === plan.slots.length ? chosen : defaultIncluded(plan.slots);
 }
 
 export interface CraftMaterialTotal {
@@ -337,15 +509,17 @@ export interface CraftMaterialTotal {
   quantity: number;
   /** Plus haute qualité minimale exigée parmi les plans de la liste. */
   minQuality: number;
-  /** Vrai si la quantité dépend d'un choix de pièces : seules les pièces retenues par défaut sont comptées. */
+  /** Vrai si la quantité dépend d'un choix de pièces : seules les pièces retenues dans la fiche sont comptées. */
   fromChoice: boolean;
 }
 
-export function resolveList(entries: readonly CraftListEntry[], blueprints: readonly CraftBlueprint[]): CraftListLine[] {
+export function resolveList(entries: readonly CraftListEntry[], blueprints: readonly CraftBlueprint[], choices: CraftChoices = {}): CraftListLine[] {
   const byId = new Map(blueprints.map((plan) => [plan.id, plan]));
   return entries.flatMap((entry) => {
     const blueprint = byId.get(entry.id);
-    return blueprint && entry.count > 0 ? [{ blueprint, count: Math.min(999, Math.floor(entry.count)) }] : [];
+    return blueprint && entry.count > 0
+      ? [{ blueprint, count: Math.min(999, Math.floor(entry.count)), included: includedFor(blueprint, choices) }]
+      : [];
   });
 }
 
@@ -353,8 +527,8 @@ export function resolveList(entries: readonly CraftListEntry[], blueprints: read
 export function materialTotals(lines: readonly CraftListLine[]): CraftMaterialTotal[] {
   const totals = new Map<string, CraftMaterialTotal>();
   for (const line of lines) {
-    for (const slot of line.blueprint.slots) {
-      if (!slot.selected) continue;
+    for (const [index, slot] of line.blueprint.slots.entries()) {
+      if (!line.included[index]) continue;
       const total = totals.get(slot.material.id)
         ?? { material: slot.material, scu: 0, quantity: 0, minQuality: 0, fromChoice: false };
       total.scu += (slot.scu ?? 0) * line.count;

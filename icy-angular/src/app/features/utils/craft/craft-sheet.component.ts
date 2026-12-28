@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CatalogIconComponent } from '../../../shared/catalog-icon/catalog-icon.component';
 import { CraftIconComponent } from './craft-icon.component';
@@ -6,12 +6,12 @@ import {
   CraftBlueprint,
   CraftSlot,
   craftStats,
-  defaultIncluded,
   effectMultiplier,
   formatAmount,
   formatDuration,
   formatPercentChange,
   formatScu,
+  neutralAtMidQuality,
   toneOf
 } from './craft.model';
 
@@ -28,9 +28,18 @@ const SOURCE_PREVIEW = 6;
 })
 export class CraftSheetComponent {
   readonly blueprint = input.required<CraftBlueprint>();
+  /** Variantes de l'objet (coloris, éditions) qui partagent cette recette, et ce qui les distingue. */
+  readonly variants = input<CraftBlueprint[]>([]);
+  readonly variantLabels = input<string[]>([]);
+  /** Pièces retenues, une par pièce du plan. Tenu par la page : la liste de fabrication compte les mêmes pièces. */
+  readonly included = input.required<boolean[]>();
+  readonly variantChange = output<string>();
+  readonly includedChange = output<boolean[]>();
   readonly qualities = signal<number[]>([]);
-  readonly included = signal<boolean[]>([]);
   readonly allSources = signal(false);
+
+  readonly neutralAt500 = computed(() => neutralAtMidQuality(this.blueprint().slots));
+  readonly hasVariableTitle = computed(() => this.sources().some((source) => source.parts.some((part) => part.variable)));
 
   readonly stats = computed(() => craftStats(this.blueprint().slots, this.qualities(), this.included()));
   readonly hasEffects = computed(() => this.blueprint().slots.some((slot) => slot.effects.length > 0));
@@ -52,11 +61,13 @@ export class CraftSheetComponent {
   readonly hiddenSources = computed(() => Math.max(0, this.blueprint().sources.length - SOURCE_PREVIEW));
 
   constructor() {
+    // Les variantes d'un objet ont la même recette : passer de l'une à l'autre garde les qualités réglées.
+    let recipe: number | null = null;
     effect(() => {
-      const slots = this.blueprint().slots;
+      const plan = this.blueprint();
       untracked(() => {
-        this.qualities.set(slots.map((slot) => Math.max(500, slot.minQuality)));
-        this.included.set(defaultIncluded(slots));
+        if (plan.recipeId !== recipe) this.qualities.set(plan.slots.map((slot) => Math.max(500, slot.minQuality)));
+        recipe = plan.recipeId;
         this.allSources.set(false);
       });
     });
@@ -70,12 +81,29 @@ export class CraftSheetComponent {
     this.qualities.update((current) => current.map((quality, position) => (position === index ? bounded : quality)));
   }
 
+  /** Pendant la frappe : une valeur valide s'applique tout de suite, une valeur en cours (« 7 » avant « 750 ») attend. */
+  typeQuality(index: number, value: string): void {
+    const slot = this.blueprint().slots[index];
+    const parsed = Number(value);
+    if (slot && value.trim() !== '' && Number.isInteger(parsed) && parsed >= slot.minQuality && parsed <= 1000) this.setQuality(index, parsed);
+  }
+
+  /** À la sortie du champ : la valeur est ramenée dans les bornes et le champ affiche la qualité retenue. */
+  commitQuality(index: number, field: HTMLInputElement): void {
+    this.setQuality(index, field.value);
+    field.value = String(this.qualities()[index]);
+  }
+
   setAllQualities(value: number): void {
     this.qualities.set(this.blueprint().slots.map((slot) => Math.min(1000, Math.max(slot.minQuality, value))));
   }
 
   toggleIncluded(index: number): void {
-    this.included.update((current) => current.map((value, position) => (position === index ? !value : value)));
+    this.includedChange.emit(this.included().map((value, position) => (position === index ? !value : value)));
+  }
+
+  variantLabel(index: number): string {
+    return this.variantLabels()[index] || 'Modèle de base';
   }
 
   amount(slot: CraftSlot): string {

@@ -1,5 +1,13 @@
 @let plan = blueprint();
 <div class="sheet">
+  @if (variants().length > 1) {
+    <label class="variant"><span>Variante</span>
+      <select [ngModel]="plan.id" (ngModelChange)="variantChange.emit($event)">
+        @for (variant of variants(); track variant.id; let index = $index) { <option [value]="variant.id">{{ variantLabel(index) }}</option> }
+      </select>
+      <small>Les {{ variants().length }} variantes se fabriquent avec la même recette. Seule l’obtention du plan peut changer.</small>
+    </label>
+  }
   <section class="pieces" aria-label="Pièces et qualité des matériaux">
     <div class="sheet-heading">
       <h3><app-craft-icon key="sliders" />Pièces et qualité</h3>
@@ -13,9 +21,12 @@
     </div>
     @if (choice(); as group) {
       <p class="choice-note" [class.choice-note--warning]="group.picked !== group.required">
-        Ce plan demande {{ group.required }} pièces sur {{ group.options }}, au choix.
+        Ce plan demande {{ group.required }} {{ group.required > 1 ? 'pièces' : 'pièce' }} sur {{ group.options }}, au choix. La liste de fabrication compte les pièces cochées.
         @if (group.picked !== group.required) { <strong>{{ group.picked }} {{ group.picked > 1 ? 'retenues' : 'retenue' }} pour le moment.</strong> }
       </p>
+    }
+    @if (hasEffects()) {
+      <p class="scale">La qualité d’un matériau va de 0 à 1000.@if (neutralAt500()) { À 500, l’objet garde ses valeurs de base. }</p>
     }
     <ul class="piece-list">
       @for (slot of plan.slots; track $index; let index = $index) {
@@ -37,7 +48,7 @@
                 <input type="range" [id]="'quality-' + plan.id + '-' + index" [min]="slot.minQuality" max="1000" step="1"
                   [ngModel]="qualities()[index]" (ngModelChange)="setQuality(index, $event)">
                 <input type="number" class="quality-value" [min]="slot.minQuality" max="1000" step="1" [attr.aria-label]="'Qualité de ' + slot.material.name"
-                  [ngModel]="qualities()[index]" (change)="setQuality(index, $any($event.target).value)">
+                  [value]="qualities()[index]" (input)="typeQuality(index, $any($event.target).value)" (change)="commitQuality(index, $any($event.target))">
               </div>
               <ul class="effects">
                 @for (effect of slotEffects(slot, index); track effect.label) {
@@ -77,11 +88,12 @@
         <ul class="mission-list">
           @for (source of sources(); track $index) {
             <li>
-              <span class="mission-title">{{ source.title }}@if (source.scope) { <small>{{ source.scope }}</small> }</span>
+              <span class="mission-title"><span>@for (part of source.parts; track $index) { @if (part.variable) { <i>{{ part.text }}</i> } @else { <span>{{ part.text }}</span> } }</span>@if (source.scope) { <small>{{ source.scope }}</small> }</span>
               <span class="mission-chance" [class.mission-chance--sure]="source.chance !== null && source.chance >= 1">{{ chanceLabel(source.chance) }}</span>
             </li>
           }
         </ul>
+        @if (hasVariableTitle()) { <p class="hint">En italique : ce que le jeu fixe au lancement de la mission (lieu, cible).</p> }
         @if (hiddenSources() && !allSources()) { <button type="button" class="link" (click)="allSources.set(true)">Afficher les {{ plan.sources.length }} missions</button> }
       }
     </section>

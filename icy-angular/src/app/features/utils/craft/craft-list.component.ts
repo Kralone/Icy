@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { OreLocation } from '../../../core/services/ore/ore-location.service';
 import { resolveOrePlace } from '../../../core/services/ore/ore-location-label';
@@ -40,6 +40,8 @@ export class CraftListComponent {
   readonly countChange = output<{ id: string; count: number }>();
   readonly cleared = output<void>();
   readonly copied = signal(false);
+  /** Vrai entre le premier appui sur « Vider la liste » et sa confirmation. */
+  readonly confirming = signal(false);
 
   readonly objectCount = computed(() => this.lines().reduce((sum, line) => sum + line.count, 0));
   readonly duration = computed(() => formatDuration(totalCraftSeconds(this.lines())));
@@ -58,6 +60,19 @@ export class CraftListComponent {
       };
     });
   });
+
+  constructor() {
+    // Une liste modifiée entre-temps annule la demande : la confirmation porte sur ce qui était affiché.
+    effect(() => {
+      this.lines();
+      this.confirming.set(false);
+    });
+  }
+
+  clear(): void {
+    this.confirming.set(false);
+    this.cleared.emit();
+  }
 
   percent(value: number | null): string {
     return value == null ? '' : `${(value * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;

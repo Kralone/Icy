@@ -7,8 +7,11 @@ import {
   filterBlueprints,
   formatDuration,
   formatPercentChange,
+  groupBlueprints,
   materialTotals,
   miningPlaces,
+  missionTitleParts,
+  neutralAtMidQuality,
   resolveList,
   totalCraftSeconds,
   typeLabel
@@ -67,7 +70,9 @@ describe('craft model', () => {
     expect(cannon.typeLabel).toBe('Arme de vaisseau');
     expect(cannon.slots.map((slot) => slot.material.name)).toEqual(['Agricium', 'Hadanite', 'Dolivine']);
     expect(cannon.slots[0].effects[0].label).toBe('Intégrité');
-    expect(cannon.sources).toEqual([{ title: 'Tactical Strike Group Needed', scope: 'Assassinat', chance: 1 }]);
+    expect(cannon.sources).toEqual([{
+      title: 'Tactical Strike Group Needed', parts: [{ text: 'Tactical Strike Group Needed', variable: false }], scope: 'Mercenariat', chance: 1
+    }]);
     expect([cannon.sourceKind, legs.sourceKind, pistol.sourceKind]).toEqual(['mission', 'unknown', 'default']);
     expect(legs.typeLabel).toBe('Jambes, armure lourde');
     expect(typeLabel('WeaponPersonal', 'Small')).toBe('Arme de poing');
@@ -82,6 +87,53 @@ describe('craft model', () => {
     expect(filterBlueprints(catalog.blueprints, { ...base, query: 'tactical STRIKE' })).toEqual([cannon]);
     expect(filterBlueprints(catalog.blueprints, { ...base, query: 'aslarite jambes' })).toEqual([legs]);
     expect(filterBlueprints(catalog.blueprints, { ...base, query: 'introuvable' })).toEqual([]);
+  });
+
+  it('trouve un objet en français comme en anglais, avec ou sans tiret', () => {
+    const base = { category: 'all' as const, query: '', materialId: '', source: 'all' as const };
+    const found = (query: string) => filterBlueprints(catalog.blueprints, { ...base, query }).map((plan) => plan.id);
+    expect(found('pistolet')).toEqual(['pistol']);
+    expect(found('pistol')).toEqual(['pistol']);
+    expect(found('s38')).toEqual(['pistol']);
+    expect(found('S-38')).toEqual(['pistol']);
+    expect(found('canon')).toEqual(['omnisky']);
+    expect(found('mercenariat')).toEqual(['omnisky']);
+    expect(found('assassination')).toEqual(['omnisky']);
+    expect(found('armure de jambes')).toEqual(['aztalan']);
+    expect(found('legs')).toEqual(['aztalan']);
+    const drive = buildCraftCatalog({ ...DTO, blueprints: [{ ...DTO.blueprints[2], id: 'drive', name: 'Atlas', type: 'QuantumDrive', subType: undefined }] });
+    expect(drive.blueprints[0].typeLabel).toBe('Moteur quantum');
+    for (const query of ['quantum', 'quantique', 'moteur quant']) {
+      expect(filterBlueprints(drive.blueprints, { ...base, query }).length).toBe(1);
+    }
+  });
+
+  it('regroupe les variantes d’un objet et laisse séparés deux objets de même recette', () => {
+    const variant = (id: string, name: string) => ({ ...DTO.blueprints[2], id, name });
+    const plans = buildCraftCatalog({
+      ...DTO,
+      blueprints: [
+        variant('a', 'A03 Sniper Rifle'), variant('b', 'A03 "Canuto" Sniper Rifle'), variant('c', 'Coda Pistol (Modified)'),
+        variant('d', 'Coda Pistol'), variant('e', 'Arclight Pistol'), { ...DTO.blueprints[0], id: 'f', name: 'A03 Sniper Rifle Mount' }
+      ]
+    }).blueprints;
+    const groups = groupBlueprints(plans);
+    expect(groups.map((group) => [group.name, group.variants.map((plan) => plan.id), group.labels])).toEqual([
+      ['A03 Sniper Rifle', ['a', 'b'], ['', 'Canuto']],
+      ['A03 Sniper Rifle Mount', ['f'], ['']],
+      ['Arclight Pistol', ['e'], ['']],
+      ['Coda Pistol', ['d', 'c'], ['', 'Modified']]
+    ]);
+    expect(groupBlueprints(plans, 'duration')[0].name).toBe('A03 Sniper Rifle Mount');
+  });
+
+  it('rend neutres les passages variables d’un titre de mission', () => {
+    expect(missionTitleParts('Defend [Location] From Mercs')).toEqual([
+      { text: 'Defend ', variable: false }, { text: 'lieu', variable: true }, { text: ' From Mercs', variable: false }
+    ]);
+    expect(missionTitleParts('Wanted: [TargetName|Last]')).toEqual([{ text: 'Wanted: ', variable: false }, { text: 'cible', variable: true }]);
+    expect(missionTitleParts('Recover [Inconnu]')[1]).toEqual({ text: '…', variable: true });
+    expect(missionTitleParts('<= UNINITIALIZED =>')).toEqual([{ text: 'Mission sans nom dans les données du jeu', variable: true }]);
   });
 
   it('interpole la qualité sur une courbe simple ou en deux tronçons', () => {
@@ -143,6 +195,11 @@ describe('craft model', () => {
     ]);
     expect(totals.find((total) => total.material.name === 'Aslarite')).toMatchObject({ minQuality: 600, fromChoice: true });
     expect(totals.find((total) => total.material.name === 'Agricium')).toMatchObject({ minQuality: 1, fromChoice: false });
+    // Le choix fait dans la fiche remplace le choix par défaut : la troisième pièce à la place de la deuxième.
+    const chosen = materialTotals(resolveList([{ id: 'aztalan', count: 3 }], catalog.blueprints, { aztalan: [true, false, true] }));
+    expect(chosen.map((total) => [total.material.name, total.scu])).toEqual([['Lindinium', 0.09], ['Taranite', 0.09]]);
+    expect(neutralAtMidQuality(cannon.slots)).toBe(true);
+    expect(neutralAtMidQuality([{ ...cannon.slots[0], effects: [{ ...DTO.effects[0], curve: [[0, 1000, 0.8, 1.12]], unreliable: false }] }])).toBe(false);
     expect(totalCraftSeconds(lines)).toBe(2 * 540 + 3 * 210);
     expect(totalCraftSeconds(resolveList([{ id: 'pistol', count: 1 }], catalog.blueprints))).toBeNull();
   });

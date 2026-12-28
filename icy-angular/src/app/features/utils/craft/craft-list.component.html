@@ -47,15 +47,23 @@
           </li>
         }
       </ul>
-      @if (hasChoice()) { <p class="footnote">Pour un plan à pièces au choix, seules les pièces retenues par défaut sont comptées.</p> }
+      @if (hasChoice()) { <p class="footnote">Pour un plan à pièces au choix, les pièces cochées dans sa fiche sont comptées.</p> }
       <p class="footnote">Le pourcentage est la chance d’apparition du minerai sur le lieu, lue dans les fichiers du jeu. <a [routerLink]="[miningLink()]">Voir les zones de minage</a></p>
     </section>
 
-    <dl class="total"><dt><app-craft-icon key="clock" />Durée de fabrication</dt><dd>{{ duration() }}</dd></dl>
-
-    <div class="list-actions">
-      <button type="button" class="secondary" (click)="copy()"><app-craft-icon [key]="copied() ? 'check' : 'copy'" />{{ copied() ? 'Liste copiée' : 'Copier la liste' }}</button>
-      <button type="button" class="danger" (click)="cleared.emit()"><app-craft-icon key="trash" />Vider la liste</button>
-    </div>
+    <footer class="list-footer">
+      <dl class="total"><dt><app-craft-icon key="clock" />Durée de fabrication</dt><dd>{{ duration() }}</dd></dl>
+      @if (confirming()) {
+        <div class="list-actions" role="group" aria-label="Vider la liste ?">
+          <button type="button" class="secondary" (click)="confirming.set(false)">Garder la liste</button>
+          <button type="button" class="danger danger--confirm" (click)="clear()"><app-craft-icon key="trash" />Vider les {{ objectCount() }} {{ objectCount() > 1 ? 'objets' : 'objet' }}</button>
+        </div>
+      } @else {
+        <div class="list-actions">
+          <button type="button" class="secondary" (click)="copy()"><app-craft-icon [key]="copied() ? 'check' : 'copy'" />{{ copied() ? 'Liste copiée' : 'Copier la liste' }}</button>
+          <button type="button" class="danger" (click)="confirming.set(true)"><app-craft-icon key="trash" />Vider la liste</button>
+        </div>
+      }
+    </footer>
   }
 </aside>
