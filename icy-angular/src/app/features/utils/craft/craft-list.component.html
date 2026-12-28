@@ -1,31 +1,40 @@
 <aside class="list" aria-label="Liste de fabrication">
   <header class="list-heading">
     <h2><app-craft-icon key="clipboard" />Liste de fabrication</h2>
-    @if (lines().length) { <span>{{ objectCount() }} {{ objectCount() > 1 ? 'objets' : 'objet' }}</span> }
   </header>
 
   @if (!lines().length) {
     <p class="empty">Aucun plan ajouté</p>
   } @else {
+    <div class="modes" role="group" aria-label="Contenu de la liste">
+      <button type="button" [class.active]="mode() === 'crafts'" [attr.aria-pressed]="mode() === 'crafts'" (click)="mode.set('crafts')">Crafts <span>{{ objectCount() }}</span></button>
+      <button type="button" [class.active]="mode() === 'materials'" [attr.aria-pressed]="mode() === 'materials'" (click)="mode.set('materials')">Matériaux <span>{{ materials().length }}</span></button>
+    </div>
     <div class="list-body">
-      <h3><button type="button" class="fold" [attr.aria-expanded]="objectsOpen()" (click)="objectsOpen.set(!objectsOpen())">Objets<app-craft-icon key="chevron" /></button></h3>
-      @if (objectsOpen()) {
-      <ul class="objects">
-        @for (line of lines(); track line.blueprint.id) {
+      @if (mode() === 'crafts') {
+      <ul class="crafts">
+        @for (craft of crafts(); track craft.line.blueprint.id) {
           <li>
-            <span class="object-name">{{ line.blueprint.name }}<small>{{ line.blueprint.typeLabel }}</small></span>
-            <span class="stepper">
-              <button type="button" (click)="change(line, -1)" [attr.aria-label]="'Retirer un exemplaire de ' + line.blueprint.name">−</button>
-              <b aria-live="polite">{{ line.count }}</b>
-              <button type="button" (click)="change(line, 1)" [attr.aria-label]="'Ajouter un exemplaire de ' + line.blueprint.name">+</button>
-            </span>
+            <div class="craft-head">
+              <span class="object-name">{{ craft.line.blueprint.name }}<small>{{ craft.line.blueprint.typeLabel }}</small></span>
+              <span class="stepper">
+                <button type="button" (click)="change(craft.line, -1)" [attr.aria-label]="'Retirer un exemplaire de ' + craft.line.blueprint.name">−</button>
+                <b aria-live="polite">{{ craft.line.count }}</b>
+                <button type="button" (click)="change(craft.line, 1)" [attr.aria-label]="'Ajouter un exemplaire de ' + craft.line.blueprint.name">+</button>
+              </span>
+            </div>
+            <p class="craft-materials">
+              @for (material of craft.materials; track material.name) { <span class="chip"><b>{{ material.amount }}</b> {{ material.name }}@if (material.minQuality > 1) { <i>qualité {{ material.minQuality }} min.</i> }</span> }
+            </p>
+            <p class="craft-facts">
+              <span><app-craft-icon key="clock" />{{ craft.duration }}</span>
+              <span class="craft-source" [attr.data-source]="craft.line.blueprint.sourceKind"><app-craft-icon [key]="craft.sourceIcon" /><span>@for (part of craft.source; track $index) { @if (part.variable) { <i>{{ part.text }}</i> } @else { <span>{{ part.text }}</span> } }</span>@if (craft.moreSources) { <small>+{{ craft.moreSources }}</small> }</span>
+            </p>
           </li>
         }
       </ul>
-      }
-
+      } @else {
       <section class="materials">
-        <h3>Matériaux à réunir</h3>
         <ul>
           @for (row of materials(); track row.material.id) {
             @let open = openMaterials().has(row.material.id);
@@ -53,6 +62,7 @@
         </ul>
         <p class="footnote"><a [routerLink]="[miningLink()]">Voir les zones de minage</a></p>
       </section>
+      }
     </div>
 
     <footer class="list-footer">
