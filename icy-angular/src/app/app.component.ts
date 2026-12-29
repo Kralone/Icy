@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ViewChild, TemplateRef, PLATFORM_ID, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, ViewChild, TemplateRef, PLATFORM_ID, ChangeDetectionStrategy, isDevMode } from '@angular/core';
 import { isPlatformBrowser, ViewportScroller } from '@angular/common';
 import { Router, RouterOutlet } from '@angular/router';
 import { HotToastService } from '@ngxpert/hot-toast';
@@ -38,7 +38,8 @@ export class AppComponent implements OnInit {
     this.seo.init();
     if (isPlatformBrowser(this.platformId)) {
       this.viewportScroller.setOffset([0, 72]);
-      this.versionService.initVersionCheck();
+      // version.json n'existe qu'après un build : rien à vérifier avec ng serve.
+      if (!isDevMode()) this.versionService.initVersionCheck();
       this.userActivity.start();
     }
 
