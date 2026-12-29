@@ -10,6 +10,7 @@ import com.icy.icy_backend.security.SecurityConfig;
 import com.icy.icy_backend.service.common.MessageService;
 import com.icy.icy_backend.service.companion.AppPresenceService;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -56,6 +57,8 @@ class AppPresenceControllerTest {
     @MockitoBean
     private MessageService messageService;
 
+    // Un autre test de contrôleur peut laisser un membre connecté dans le contexte du fil d'exécution.
+    @BeforeEach
     @AfterEach
     void forgetCaller() {
         SecurityContextHolder.clearContext();
