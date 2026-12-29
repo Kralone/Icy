@@ -145,6 +145,11 @@ export class WebSocketService {
     return this.watchSignal('/topic/bank');
   }
 
+  /** Signal « ma liste de fabrication a changé » (autre onglet, Icy Companion) : la page Craft la relit. */
+  watchCraftList(userId: string): Observable<void> {
+    return this.watchSignal(`/topic/user/${userId}/craft-list`);
+  }
+
   private watchSignal(topic: string): Observable<void> {
     let subject = this.signalSubjects.get(topic);
     if (!subject) { subject = new Subject<void>(); this.signalSubjects.set(topic, subject); }

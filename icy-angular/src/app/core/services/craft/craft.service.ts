@@ -65,11 +65,50 @@ export interface CraftCatalogDto {
   blueprints: CraftBlueprintDto[];
 }
 
+/** Liste de fabrication enregistrée sur le compte du membre. */
+export interface CraftAccountListDto {
+  /** Faux tant que le membre n'a rien enregistré : la liste du navigateur peut alors être reprise. */
+  saved: boolean;
+  /** Avance à chaque écriture. */
+  version: number;
+  entries: Array<{ id: string; count: number }>;
+  /** Pièces retenues d'un plan à pièces au choix, quand elles diffèrent du choix par défaut du jeu. */
+  choices: Record<string, boolean[]>;
+  /** Matériau déjà réuni, et quantité couverte au moment où il a été coché. */
+  gathered: Record<string, number>;
+  updatedAt?: string | null;
+}
+
+const LIST_URL = '/api/craft/list';
+
 @Injectable({ providedIn: 'root' })
 export class CraftService {
   constructor(private readonly http: HttpClient) {}
 
   getBlueprints(): Observable<{ data: CraftCatalogDto }> {
     return this.http.get<{ data: CraftCatalogDto }>('/api/front/craft/blueprints');
+  }
+
+  getList(): Observable<CraftAccountListDto> {
+    return this.http.get<CraftAccountListDto>(LIST_URL);
+  }
+
+  /** Quantité d'un plan ; zéro le retire. */
+  setListCount(planId: string, count: number): Observable<CraftAccountListDto> {
+    return this.http.put<CraftAccountListDto>(`${LIST_URL}/entries/${encodeURIComponent(planId)}`, { count });
+  }
+
+  /** Pièces retenues d'un plan ; null revient au choix par défaut du jeu. */
+  setListChoice(planId: string, included: boolean[] | null): Observable<CraftAccountListDto> {
+    return this.http.put<CraftAccountListDto>(`${LIST_URL}/choices/${encodeURIComponent(planId)}`, { included });
+  }
+
+  clearList(): Observable<CraftAccountListDto> {
+    return this.http.delete<CraftAccountListDto>(`${LIST_URL}/entries`);
+  }
+
+  /** Reprend la liste du navigateur ; sans effet si le compte en porte déjà une. */
+  importList(entries: Array<{ id: string; count: number }>, choices: Record<string, boolean[]>): Observable<CraftAccountListDto> {
+    return this.http.post<CraftAccountListDto>(`${LIST_URL}/import`, { entries, choices });
   }
 }
