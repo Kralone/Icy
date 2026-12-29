@@ -28,7 +28,7 @@ export class PublicUtilsComponent {
     {
       label: 'Hangars exécutifs',
       description: 'Etat de disponibilité des hangars et équipages.',
-      imageUrl: 'https://media.starcitizen.tools/b/b8/Cutter_Approaching_Checkmate_Station.png',
+      imageUrl: 'https://media.starcitizen.tools/thumb/b/b8/Cutter_Approaching_Checkmate_Station.png/1200px-Cutter_Approaching_Checkmate_Station.png.webp',
       route: '/utilitaires/executive-hangar'
     },
     {

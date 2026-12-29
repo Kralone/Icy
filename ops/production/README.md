@@ -323,6 +323,33 @@ Si `nginx -t` échoue, ne pas redémarrer : remettre la copie et analyser.
 Revenir à une image antérieure à la liste embarquée impose de remettre d'abord
 `default.prod.conf.avant-liste-embarquee` ; `verify.sh config` le rappelle.
 
+## Compression des réponses (gzip)
+
+`nginx.prod.conf` compresse en gzip les pages, les scripts, les styles et le JSON de l'API.
+Les images et les polices restent servies telles quelles. Le fichier est monté depuis le
+serveur : la compression n'est active qu'une fois le `nginx.prod.conf` de la révision déposé
+dans `/root/iceforge/ops/frontend-rollout`. Il ne dépend pas de l'image : il fonctionne avec
+l'image en service comme avec la suivante, et peut être déposé avant ou après une livraison.
+
+```bash
+cd /root/iceforge/ops/frontend-rollout
+cp -p nginx.prod.conf nginx.prod.conf.avant-gzip
+# Déposer ici le nginx.prod.conf de la révision livrée, puis :
+docker run --rm --network none --user 0:0 --tmpfs /tmp \
+  -v "$PWD/nginx.prod.conf:/etc/nginx/nginx.conf:ro" \
+  -v "$PWD/default.prod.conf:/etc/nginx/conf.d/default.conf:ro" \
+  -v /etc/letsencrypt:/etc/letsencrypt:ro \
+  iceforge/frontend:<sha-git> nginx -t
+docker restart iceforge_frontend
+curl -s -o /dev/null -H 'Accept-Encoding: gzip' \
+  -w '%{http_code} %{size_download}\n' https://iceforge.fr/api/front/craft/blueprints
+```
+
+Le redémarrage est inutile si le dépôt précède une livraison qui recrée le conteneur du
+frontend. Le dernier contrôle attend `200` et une taille proche de 140 000 octets, contre
+1 180 000 sans compression. Si `nginx -t` échoue, ne pas redémarrer : remettre la copie et
+analyser.
+
 ## Après déploiement : resynchronisation Wikelo
 
 V39 vide les offres de vaisseaux Wikelo : 35 offres publiées et 36 enregistrements bruts en
