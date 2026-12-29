@@ -25,8 +25,44 @@ interface ToolMenuGroup {
   items: ToolMenuItem[];
 }
 
-/** Nombre d'emplacements d'un cadre : les emplacements sans outil restent vides. */
-const SLOTS_PER_GROUP = 4;
+/** Place d'un cadre sur grand écran : colonne, première ligne et nombre de lignes occupées. */
+interface ToolGroupPlacement {
+  column: number;
+  row: number;
+  span: number;
+}
+
+interface PlacedToolGroup extends ToolMenuGroup {
+  placement: ToolGroupPlacement;
+}
+
+/** Sur grand écran, les cadres se rangent sur deux colonnes et un cadre montre deux cartes par ligne. */
+const GROUP_COLUMNS = 2;
+const CARDS_PER_ROW = 2;
+
+/**
+ * Range les cadres, dans l'ordre, sur deux colonnes : chaque cadre va dans la colonne la moins remplie
+ * et occupe une ligne par paire de cartes. Le dernier cadre de la colonne la plus courte s'étire
+ * jusqu'en bas : il ne reste aucun trou.
+ */
+export function placeToolGroups(cardCounts: number[]): ToolGroupPlacement[] {
+  const heights = Array.from({ length: GROUP_COLUMNS }, () => 0);
+  const placements = cardCounts.map((count) => {
+    const span = Math.max(1, Math.ceil(count / CARDS_PER_ROW));
+    const column = heights.indexOf(Math.min(...heights));
+    const placement = { column: column + 1, row: heights[column] + 1, span };
+    heights[column] += span;
+    return placement;
+  });
+  const total = Math.max(...heights);
+  heights.forEach((height, column) => {
+    const last = placements.filter((placement) => placement.column === column + 1).at(-1);
+    if (last) {
+      last.span += total - height;
+    }
+  });
+  return placements;
+}
 
 @Component({
   standalone: true,
@@ -121,15 +157,11 @@ export class UtilsMenuComponent {
     }
   ];
 
-  /** Cadres affichés : les outils internes n'apparaissent que pour un membre connecté. */
-  get visibleGroups(): ToolMenuGroup[] {
-    return this.menuGroups.filter((group) => !group.membersOnly || this.isMemberPresentation);
-  }
-
-  /** Emplacements vides qui complètent un cadre jusqu'à quatre cartes (ou jusqu'au multiple de quatre suivant). */
-  emptySlots(group: ToolMenuGroup): number[] {
-    const total = Math.max(1, Math.ceil(group.items.length / SLOTS_PER_GROUP)) * SLOTS_PER_GROUP;
-    return Array.from({ length: total - group.items.length }, (_, index) => index);
+  /** Cadres affichés, avec leur place : les outils internes n'apparaissent que pour un membre connecté. */
+  get visibleGroups(): PlacedToolGroup[] {
+    const groups = this.menuGroups.filter((group) => !group.membersOnly || this.isMemberPresentation);
+    const placements = placeToolGroups(groups.map((group) => group.items.length));
+    return groups.map((group, index) => ({ ...group, placement: placements[index] }));
   }
 
   itemRoute(item: ToolMenuItem): string {
