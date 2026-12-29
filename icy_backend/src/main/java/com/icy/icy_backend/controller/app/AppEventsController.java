@@ -1,13 +1,13 @@
 package com.icy.icy_backend.controller.app;
 
 import com.icy.icy_backend.security.AuthUtils;
+import com.icy.icy_backend.security.companion.CompanionAppAuthentication;
 import com.icy.icy_backend.service.companion.AppEventStream;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,8 +37,8 @@ public class AppEventsController {
 
     /** Le flux se ferme avec le jeton qui l'a ouvert. */
     private static Duration remainingTokenLife() {
-        Object credentials = SecurityContextHolder.getContext().getAuthentication().getCredentials();
-        Instant expiresAt = credentials instanceof Jwt jwt ? jwt.getExpiresAt() : null;
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Instant expiresAt = authentication instanceof CompanionAppAuthentication app ? app.getExpiresAt() : null;
         return expiresAt == null ? Duration.ofMinutes(5) : Duration.between(Instant.now(), expiresAt);
     }
 }
