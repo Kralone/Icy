@@ -290,8 +290,8 @@ export class CraftComponent implements OnInit {
     const isDefault = defaultIncluded(plan.slots).every((value, index) => value === included[index]);
     const next = isDefault ? others : { ...others, [id]: included };
     this.choices.set(next);
-    if (this.listSync.onAccount()) this.listSync.setChoice(id, isDefault ? null : included);
-    else this.store(CHOICES_STORAGE_KEY, next);
+    this.listSync.setChoice(id, isDefault ? null : included);
+    if (!this.listSync.onAccount()) this.store(CHOICES_STORAGE_KEY, next);
   }
 
   setCount(id: string, count: number): void {
@@ -303,14 +303,14 @@ export class CraftComponent implements OnInit {
         ? this.entries().map((entry) => (entry.id === id ? { ...entry, count: bounded } : entry))
         : [...this.entries(), { id, count: bounded }];
     this.entries.set(next);
-    if (this.listSync.onAccount()) this.listSync.setCount(id, bounded);
-    else this.store(LIST_STORAGE_KEY, next);
+    this.listSync.setCount(id, bounded);
+    if (!this.listSync.onAccount()) this.store(LIST_STORAGE_KEY, next);
   }
 
   clearList(): void {
     this.entries.set([]);
-    if (this.listSync.onAccount()) this.listSync.clear();
-    else this.store(LIST_STORAGE_KEY, []);
+    this.listSync.clear();
+    if (!this.listSync.onAccount()) this.store(LIST_STORAGE_KEY, []);
   }
 
   icon(plan: CraftBlueprint): CatalogIconKey {
