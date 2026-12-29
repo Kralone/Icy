@@ -9,6 +9,7 @@ import {
   formatPercentChange,
   groupBlueprints,
   materialTotals,
+  mergeRecoilEffects,
   miningPlaces,
   missionTitleParts,
   resolveList,
@@ -68,7 +69,7 @@ describe('craft model', () => {
     expect(cannon.category).toBe('ship-weapon');
     expect(cannon.typeLabel).toBe('Arme de vaisseau');
     expect(cannon.slots.map((slot) => slot.material.name)).toEqual(['Agricium', 'Hadanite', 'Dolivine']);
-    expect(cannon.slots[0].effects[0].label).toBe('Intégrité');
+    expect(cannon.slots[0].effects[0].label).toBe('Points de vie');
     expect(cannon.sources).toEqual([{
       title: 'Tactical Strike Group Needed', parts: [{ text: 'Tactical Strike Group Needed', variable: false }], scope: 'Mercenariat',
       giver: 'Foxwell Enforcement', systems: ['Stanton', 'Pyro'], chance: 1
@@ -153,7 +154,7 @@ describe('craft model', () => {
 
   it('multiplie les effets des pièces qui agissent sur la même statistique', () => {
     const stats = craftStats(cannon.slots, [1000, 1000, 1000], [true, true, true]);
-    expect(stats.map((stat) => stat.label)).toEqual(['Intégrité', 'Force d’impact']);
+    expect(stats.map((stat) => stat.label)).toEqual(['Points de vie', 'Dégâts']);
     expect(stats[0].multiplier).toBeCloseTo(1.1);
     expect(stats[1].multiplier).toBeCloseTo(1.05 * 1.05);
     expect(stats.every((stat) => stat.tone === 'better')).toBe(true);
@@ -210,6 +211,25 @@ describe('craft model', () => {
     expect(chosen.map((total) => [total.material.name, total.scu])).toEqual([['Lindinium', 0.09], ['Taranite', 0.09]]);
     expect(totalCraftSeconds(lines)).toBe(2 * 540 + 3 * 210);
     expect(totalCraftSeconds(resolveList([{ id: 'pistol', count: 1 }], catalog.blueprints))).toBeNull();
+  });
+
+  it('réunit les trois propriétés de recul en une ligne quand elles varient ensemble', () => {
+    const recoil = (key: string, curve: number[][]) => ({ key: `weapon_recoil_${key}`, label: key, better: 'lower' as const, curve, unreliable: false });
+    const damage = { key: 'weapon_damage', label: 'Dégâts', better: 'higher' as const, curve: [[0, 1000, 0.9, 1.1]], unreliable: false };
+    const together = [recoil('smoothness', [[0, 1000, 1.2, 0.8]]), recoil('handling', [[0, 1000, 1.2, 0.8]]), recoil('kick', [[0, 1000, 1.2, 0.8]])];
+    const frame = { ...cannon.slots[0], effects: [damage, ...together] };
+    const stock = { ...cannon.slots[0], effects: together };
+    const merged = mergeRecoilEffects([frame, stock, { ...cannon.slots[0], effects: [damage] }]);
+    expect(merged.map((slot) => slot.effects.map((effect) => effect.label))).toEqual([['Dégâts', 'Recul'], ['Recul'], ['Dégâts']]);
+    const stats = craftStats(merged, [1000, 1000, 500], [true, true, true]);
+    expect(stats.map((stat) => [stat.label, stat.tone])).toEqual([['Dégâts', 'better'], ['Recul', 'better']]);
+    expect(stats[1].multiplier).toBeCloseTo(0.8 * 0.8);
+    // Une pièce où elles divergent : le plan garde ses trois lignes partout.
+    const apart = [recoil('smoothness', [[0, 1000, 1.2, 0.8]]), recoil('handling', [[0, 1000, 1.4, 0.6]]), recoil('kick', [[0, 1000, 1.2, 0.8]])];
+    const kept = mergeRecoilEffects([frame, { ...stock, effects: apart }]);
+    expect(kept.map((slot) => slot.effects.length)).toEqual([4, 3]);
+    // Une seule des trois propriétés : rien à réunir.
+    expect(mergeRecoilEffects([{ ...stock, effects: [together[2]] }])[0].effects[0].key).toBe('weapon_recoil_kick');
   });
 
   it('classe les lieux de minage par chance d’apparition', () => {

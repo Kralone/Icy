@@ -34,6 +34,7 @@ public class DataRetentionService {
             "core.notification_subscriptions",
             "core.user_availability",
             "core.user_tutorials",
+            "core.user_craft_lists",
             "core.user_roles",
             "core.member_follow_up",
             "core.member_reminders",

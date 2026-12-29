@@ -118,6 +118,8 @@ case "$flyway_version" in
   57) flyway_check=verify-flyway-v57.sql ;;
   58) flyway_check=verify-flyway-v58.sql ;;
   59) flyway_check=verify-flyway-v59.sql ;;
+  60) flyway_check=verify-flyway-v60.sql ;;
+  61) flyway_check=verify-flyway-v61.sql ;;
   *) echo "ERROR: unsupported Flyway version: V$flyway_version" >&2; exit 1 ;;
 esac
 docker exec -i iceforge_db sh -ceu \

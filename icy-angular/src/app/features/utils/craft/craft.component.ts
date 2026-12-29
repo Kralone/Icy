@@ -8,6 +8,7 @@ import { AsyncStateComponent } from '../../../shared/async-state/async-state.com
 import { CatalogIconComponent, CatalogIconKey } from '../../../shared/catalog-icon/catalog-icon.component';
 import { utilityRouteFor } from '../utility-route-context';
 import { CraftIconComponent, CraftIconKey } from './craft-icon.component';
+import { CraftListSync } from './craft-list-sync';
 import { CraftListComponent } from './craft-list.component';
 import { CraftSheetComponent } from './craft-sheet.component';
 import {
@@ -59,11 +60,14 @@ const SOURCE_LABELS: Record<CraftSourceKind, string> = {
   imports: [FormsModule, RouterLink, AsyncStateComponent, CatalogIconComponent, CraftIconComponent, CraftSheetComponent, CraftListComponent],
   templateUrl: './craft.component.html',
   styleUrl: './craft.component.css',
+  providers: [CraftListSync],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CraftComponent implements OnInit {
   private readonly craftService = inject(CraftService);
   private readonly oreLocationService = inject(OreLocationService);
+  /** Liste du compte pour un membre connecté ; un visiteur garde la sienne dans son navigateur. */
+  private readonly listSync = inject(CraftListSync);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly location = inject(Location);
@@ -147,6 +151,12 @@ export class CraftComponent implements OnInit {
     this.readUrl();
     this.entries.set(this.readStoredList());
     this.choices.set(this.readStoredChoices());
+    if (this.isBrowser) {
+      void this.listSync.start({ entries: this.entries(), choices: this.choices() }, (list) => {
+        this.entries.set(list.entries);
+        this.choices.set(list.choices);
+      });
+    }
     this.load();
     this.followListColumn();
     this.oreLocationService.listFrontLocations().subscribe({
@@ -280,7 +290,8 @@ export class CraftComponent implements OnInit {
     const isDefault = defaultIncluded(plan.slots).every((value, index) => value === included[index]);
     const next = isDefault ? others : { ...others, [id]: included };
     this.choices.set(next);
-    this.store(CHOICES_STORAGE_KEY, next);
+    if (this.listSync.onAccount()) this.listSync.setChoice(id, isDefault ? null : included);
+    else this.store(CHOICES_STORAGE_KEY, next);
   }
 
   setCount(id: string, count: number): void {
@@ -292,12 +303,14 @@ export class CraftComponent implements OnInit {
         ? this.entries().map((entry) => (entry.id === id ? { ...entry, count: bounded } : entry))
         : [...this.entries(), { id, count: bounded }];
     this.entries.set(next);
-    this.store(LIST_STORAGE_KEY, next);
+    if (this.listSync.onAccount()) this.listSync.setCount(id, bounded);
+    else this.store(LIST_STORAGE_KEY, next);
   }
 
   clearList(): void {
     this.entries.set([]);
-    this.store(LIST_STORAGE_KEY, []);
+    if (this.listSync.onAccount()) this.listSync.clear();
+    else this.store(LIST_STORAGE_KEY, []);
   }
 
   icon(plan: CraftBlueprint): CatalogIconKey {

@@ -22,7 +22,7 @@
     <!-- Bandeau des chiffres -->
     <section class="kpis" aria-label="Chiffres de la banque">
       <article class="kpi kpi--balance">
-        <span class="kpi__label">Solde <span class="live" title="Mis à jour en direct"><i aria-hidden="true"></i>En direct</span></span>
+        <span class="kpi__label">Solde</span>
         @for (tick of [pulse()]; track tick) {
           <strong class="kpi__value num flash" [class.neg]="totals.balance < 0">{{ formatAuec(totals.balance) }} <small>aUEC</small></strong>
         }
