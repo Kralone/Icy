@@ -94,6 +94,21 @@ describe('WebSocketService subscription lifecycle', () => {
     expect(fakeClient.subscribe).toHaveBeenLastCalledWith('/topic/goals', expect.any(Function));
   });
 
+  it('signals every established connection to its watchers', () => {
+    const fresh = new WebSocketService(
+      new NgZone({ enableLongStackTrace: false }),
+      { getToken: () => 'test-token' } as AuthService
+    );
+    let seen = 0;
+    fresh.watchConnections().subscribe(() => seen++);
+
+    const client = (fresh as any).stompClient;
+    client.onConnect({});
+    client.onConnect({});
+
+    expect(seen).toBe(2);
+  });
+
   it('keeps user ship topics independent and unsubscribes the requested user', () => {
     service.connectShipUpdate('alice');
     service.connectShipUpdate('bob');

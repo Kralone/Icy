@@ -23,12 +23,14 @@ describe('Liste de fabrication du compte', () => {
   };
   let signedIn: boolean;
   let changed: Subject<void>;
+  let connected: Subject<void>;
   let applied: CraftListState[];
   let sync: CraftListSync;
 
   beforeEach(() => {
     signedIn = true;
     changed = new Subject<void>();
+    connected = new Subject<void>();
     applied = [];
     craft = {
       getList: vi.fn(() => of(list(0, []))),
@@ -42,7 +44,7 @@ describe('Liste de fabrication du compte', () => {
         CraftListSync,
         { provide: CraftService, useValue: craft },
         { provide: AuthService, useValue: { hasToken: () => signedIn, getUserIdFromToken: () => 'membre-1' } },
-        { provide: WebSocketService, useValue: { watchCraftList: vi.fn(() => changed.asObservable()) } }
+        { provide: WebSocketService, useValue: { watchCraftList: vi.fn(() => changed.asObservable()), watchConnections: vi.fn(() => connected.asObservable()) } }
       ]
     });
     sync = TestBed.inject(CraftListSync);
@@ -178,6 +180,17 @@ describe('Liste de fabrication du compte', () => {
 
     expect(sync.onAccount()).toBe(false);
     expect(craft.setListCount).not.toHaveBeenCalled();
+  });
+
+  it('relit la liste quand la connexion revient', async () => {
+    await start();
+    craft.getList.mockReturnValue(of(list(6, [{ id: HELMET, count: 2 }])));
+    applied.length = 0;
+
+    connected.next();
+    await settle();
+
+    expect(applied).toEqual([{ entries: [{ id: HELMET, count: 2 }], choices: {} }]);
   });
 
   it('ignore une liste plus ancienne que l’écran', async () => {
