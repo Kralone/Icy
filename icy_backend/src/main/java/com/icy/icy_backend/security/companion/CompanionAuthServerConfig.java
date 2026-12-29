@@ -47,12 +47,16 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.DefaultCsrfToken;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Émetteur de jetons d'Icy Companion (option 2 du document de conception), ajouté à côté de la connexion du site
@@ -154,8 +158,10 @@ public class CompanionAuthServerConfig {
                                           CompanionAppAuthenticationConverter companionAppAuthenticationConverter) throws Exception {
         http
                 .securityMatcher(APP_PATH + "/**")
-                // Jeton Bearer seulement, jamais de cookie : comme sur l'API du site, il n'y a rien à protéger par CSRF.
-                .csrf(csrf -> csrf.disable())
+                // Jeton Bearer seulement, jamais de cookie. La protection CSRF reste active : Spring en dispense les
+                // requêtes qui portent un jeton Bearer, les écritures de l'appli passent donc. Une écriture sans jeton
+                // est refusée sans qu'aucune session ne soit ouverte pour elle.
+                .csrf(csrf -> csrf.csrfTokenRepository(new UnstoredCsrfTokenRepository()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // Fin d'un flux d'événements et page d'erreur : renvois internes du conteneur, pas des requêtes.
@@ -291,6 +297,24 @@ public class CompanionAuthServerConfig {
                 }
             }
             chain.doFilter(request, response);
+        }
+    }
+
+    /** Jeton CSRF jamais gardé : la chaîne de l'appli n'a ni session ni cookie où le ranger. */
+    static final class UnstoredCsrfTokenRepository implements CsrfTokenRepository {
+        @Override
+        public CsrfToken generateToken(HttpServletRequest request) {
+            return new DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", UUID.randomUUID().toString());
+        }
+
+        @Override
+        public void saveToken(CsrfToken token, HttpServletRequest request, HttpServletResponse response) {
+            // Rien à garder.
+        }
+
+        @Override
+        public CsrfToken loadToken(HttpServletRequest request) {
+            return null;
         }
     }
 }
