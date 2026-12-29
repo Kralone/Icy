@@ -35,7 +35,7 @@ public class CompanionAppAuthenticationConverter implements Converter<Jwt, Abstr
         User user = users.findByIdWithRoles(memberId(jwt))
                 .orElseThrow(() -> new InvalidBearerTokenException("Compte IceForge inactif ou introuvable."));
         String session = jwt.getClaimAsString(CompanionTokenCustomizer.CLAIM_SID);
-        if (session == null || !sessionOpen(session, user.getUsername())) {
+        if (session == null || !sessionOpen(session, CompanionLoginAuthenticationProvider.principalName(user))) {
             throw new InvalidBearerTokenException("Session Icy Companion fermée.");
         }
         List<GrantedAuthority> authorities = CompanionLoginAuthenticationProvider.authorities(user);
@@ -52,10 +52,10 @@ public class CompanionAppAuthenticationConverter implements Converter<Jwt, Abstr
         }
     }
 
-    private boolean sessionOpen(String sessionId, String username) {
+    private boolean sessionOpen(String sessionId, String principalName) {
         Integer open = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM oauth2_authorization WHERE id = ? AND registered_client_id = ? AND principal_name = ?",
-                Integer.class, sessionId, CompanionAuthProperties.APP_CLIENT_ID, username);
+                Integer.class, sessionId, CompanionAuthProperties.APP_CLIENT_ID, principalName);
         return open != null && open > 0;
     }
 }

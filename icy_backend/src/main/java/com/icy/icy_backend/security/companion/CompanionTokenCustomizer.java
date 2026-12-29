@@ -13,6 +13,8 @@ import org.springframework.security.oauth2.server.authorization.token.OAuth2Toke
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -43,8 +45,8 @@ class CompanionTokenCustomizer implements OAuth2TokenCustomizer<JwtEncodingConte
         if (!AuthorizationGrantType.AUTHORIZATION_CODE.equals(grant) && !AuthorizationGrantType.REFRESH_TOKEN.equals(grant)) {
             return; // jeton du service compagnon (client_credentials) : pas de membre derrière
         }
-        String username = context.getPrincipal().getName();
-        User user = users.findByUsernameWithRoles(username)
+        UUID memberId = CompanionLoginAuthenticationProvider.memberId(context.getPrincipal().getName());
+        User user = (memberId == null ? Optional.<User>empty() : users.findByIdWithRoles(memberId))
                 .orElseThrow(() -> new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_GRANT,
                         "Compte IceForge inactif ou introuvable.", null)));
         // Un mot de passe à changer ferme aussi la session du navigateur ouverte avant la réinitialisation :
