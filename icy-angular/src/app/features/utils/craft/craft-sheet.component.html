@@ -72,7 +72,7 @@
       </section>
     }
 
-    <section>
+    <section class="obtain">
       <h3><app-craft-icon key="flag" />Obtention du plan</h3>
       @if (plan.sourceKind === 'default') { <p class="source-default"><app-craft-icon key="star" />Connu au départ</p> }
       @else if (plan.sourceKind === 'unknown') { <p class="source-unknown"><app-craft-icon key="help" />Source inconnue</p> }
@@ -89,7 +89,7 @@
       }
     </section>
 
-    <section>
+    <section class="making">
       <h3><app-craft-icon key="hammer" />Fabrication</h3>
       <dl class="facts">
         <div><dt><app-craft-icon key="clock" />Durée</dt><dd>{{ duration }}</dd></div>
