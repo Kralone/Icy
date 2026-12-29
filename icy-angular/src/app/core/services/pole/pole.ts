@@ -159,7 +159,7 @@ const TOOLS: Record<PoleKey, PoleToolGroup[]> = {
           label: 'Hangars exécutifs',
           description: 'Cycle d’ouverture des hangars exécutifs, cartes et suivi des joueurs.',
           route: '/icy/outils/executive-hangar',
-          imageUrl: WIKI + 'b/b8/Cutter_Approaching_Checkmate_Station.png'
+          imageUrl: WIKI + 'thumb/b/b8/Cutter_Approaching_Checkmate_Station.png/1200px-Cutter_Approaching_Checkmate_Station.png.webp'
         }
       ]
     },

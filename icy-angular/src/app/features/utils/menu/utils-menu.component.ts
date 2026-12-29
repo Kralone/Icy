@@ -143,7 +143,7 @@ export class UtilsMenuComponent {
       items: [
         { label: 'Vaisseaux', icon: 'rocket', imageUrl: 'https://media.starcitizen.tools/thumb/f/f6/IAE2954-day5-polaris-tunnel-view.jpg/400px-IAE2954-day5-polaris-tunnel-view.jpg.webp', path: 'achat-vaisseaux' },
         { label: 'Wikelo', icon: 'package', imageUrl: 'https://media.starcitizen.tools/thumb/8/83/Wikelo_Hologram_-_Alpha_4.1.0.jpg/1200px-Wikelo_Hologram_-_Alpha_4.1.0.jpg.webp', path: 'wikelo' },
-        { label: 'Hangar exécutif', icon: 'warehouse', imageUrl: 'https://media.starcitizen.tools/b/b8/Cutter_Approaching_Checkmate_Station.png', path: 'executive-hangar' }
+        { label: 'Hangar exécutif', icon: 'warehouse', imageUrl: 'https://media.starcitizen.tools/thumb/b/b8/Cutter_Approaching_Checkmate_Station.png/1200px-Cutter_Approaching_Checkmate_Station.png.webp', path: 'executive-hangar' }
       ]
     },
     {

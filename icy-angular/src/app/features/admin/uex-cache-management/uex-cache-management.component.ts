@@ -37,7 +37,7 @@ const CATEGORY_IMAGES: Record<DatasetCategory, string> = {
   VEHICLES: 'https://media.starcitizen.tools/thumb/e/e2/SC_MultiShip_Roles.jpg/800px-SC_MultiShip_Roles.jpg.webp',
   EQUIPMENT: 'https://media.starcitizen.tools/6/6d/ItemBankRM.png',
   ECONOMY: 'https://media.starcitizen.tools/thumb/d/d3/Comm-Link-Orion_Mining.jpg/1200px-Comm-Link-Orion_Mining.jpg.webp',
-  ORGANIZATIONS: 'https://media.starcitizen.tools/b/b8/Cutter_Approaching_Checkmate_Station.png'
+  ORGANIZATIONS: 'https://media.starcitizen.tools/thumb/b/b8/Cutter_Approaching_Checkmate_Station.png/1200px-Cutter_Approaching_Checkmate_Station.png.webp'
 };
 
 const DATASET_PRESENTATIONS: Record<string, Omit<DatasetPresentation, 'imageUrl'>> = {
