@@ -22,10 +22,6 @@
 .kpi__trend b { font-family: "Space Mono", ui-monospace, monospace; font-weight: 600; }
 .kpi__trend.up { color: var(--ok); }
 .kpi__trend.down { color: var(--rose); }
-.live { display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .5rem; border: 1px solid rgba(74, 222, 128, .45); border-radius: 999px;
-  color: var(--ok); font-size: .68rem; letter-spacing: .04em; }
-.live i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(74, 222, 128, .6); animation: live 2s infinite; }
-@keyframes live { 0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, .55); } 70% { box-shadow: 0 0 0 .45rem rgba(74, 222, 128, 0); } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); } }
 .flash { animation: flash 1.2s ease-out; }
 @keyframes flash { 0% { color: var(--cyan); text-shadow: 0 0 18px rgba(103, 232, 249, .8); } 100% { text-shadow: none; } }
 
@@ -196,6 +192,6 @@ li:first-child .player__rank { color: var(--gold); font-weight: 700; }
   .projects { grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live i, .flash { animation: none; }
+  .flash { animation: none; }
   .bar__in, .bar__out, .gauge span { transition: none; }
 }
