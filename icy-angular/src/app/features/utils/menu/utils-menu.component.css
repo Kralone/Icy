@@ -12,6 +12,9 @@
   --media-ratio: 5 / 2;
   --media-min: 8.5rem;
   --media-max: 11rem;
+  --card-min: 11rem;
+  /* Hauteur prise par tout ce qui n'est pas une image, pour deux lignes de cadres (moitié de la somme). */
+  --page-chrome: 21rem;
   --icon-size: 3rem;
   position: relative;
   box-sizing: border-box;
@@ -81,17 +84,16 @@
   box-shadow: 0 0 8px rgb(var(--rank-tone));
 }
 
-/* Cadres : un par catégorie, sans emplacement vide. Les cadres se partagent une ligne et chaque cadre
-   prend une largeur proportionnelle à son nombre de cartes (--count) : toutes les cartes ont la même largeur. */
+/* Cadres : un par catégorie, sans emplacement vide. Par défaut (place étroite), un cadre par ligne. */
 .tools-groups {
   display: flex;
+  flex-direction: column;
   gap: 1.5rem;
 }
 .tools-group {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  flex: var(--count, 1) 0 calc(2 * var(--frame-pad) + 2px + (var(--count, 1) - 1) * var(--card-gap));
   min-width: 0;
   padding: 1.1rem var(--frame-pad) var(--frame-pad);
   border-radius: 1.25rem;
@@ -140,7 +142,7 @@
 /* Carte illustrée : image, pastille d'icône, liseré glacé et filet de couleur en bas. */
 .tools-card {
   position: relative;
-  flex: 1 1 var(--card-min, 0);
+  flex: 1 1 var(--card-min);
   min-width: 0;
   display: grid;
   grid-template-rows: auto 1fr;
@@ -192,7 +194,10 @@
     radial-gradient(circle at 72% 22%, rgb(var(--tone) / 0.22), transparent 62%),
     linear-gradient(160deg, #16233a, #0b1324);
 }
+/* L'image ne fixe pas la hauteur de la carte : elle remplit la place que la mise en page lui donne. */
 .tools-card-media img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -242,7 +247,7 @@
 
 /* Écrans 4K : cartes un peu plus grandes. */
 @media (min-width: 2400px) {
-  .tools-menu { --frame-pad: 1.75rem; --card-gap: 1.6rem; --media-min: 12rem; --media-max: 18rem; --icon-size: 4rem; padding-top: 4.5rem; }
+  .tools-menu { --frame-pad: 1.75rem; --card-gap: 1.6rem; --media-min: 12rem; --media-max: 18rem; --icon-size: 4rem; --page-chrome: 26rem; padding-top: 4.5rem; }
   .tools-content { max-width: 2800px; }
   .tools-head { margin-bottom: 3rem; }
   .tools-head-emblem { width: 104px; }
@@ -256,15 +261,33 @@
   .tools-card-label { padding: calc(2.6rem + 3px) 1.5rem 1.6rem; font-size: 1.45rem; }
 }
 
-/* Tous les cadres sur une ligne : cartes en tuiles, image plus haute. */
-@container tools (min-width: 1400px) {
-  .tools-group { --media-ratio: 1 / 1; --media-max: 22rem; }
-}
-
-/* Place insuffisante pour une seule ligne : un cadre par ligne, ses cartes sur toute la largeur. */
-@container tools (max-width: 1399px) {
-  .tools-groups { flex-direction: column; }
-  .tools-group { flex: none; --card-min: 11rem; }
+/* Grand écran : cadres sur deux colonnes, à la place calculée (--column, --row, --span), deux cartes par ligne.
+   Une carte seule sur sa ligne prend toute la largeur du cadre. Les cartes s'étirent pour remplir leur cadre.
+   La hauteur de l'image suit la hauteur de la fenêtre, pour que les deux lignes de cadres occupent l'écran,
+   sans dépasser les trois quarts de la largeur d'une carte. */
+@container tools (min-width: 880px) {
+  .tools-groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tools-group {
+    grid-column: var(--column);
+    grid-row: var(--row) / span var(--span);
+  }
+  .tools-group:only-child { grid-column: 1 / -1; }
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+  .tools-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .tools-card { grid-template-rows: minmax(clamp(var(--media-min), calc(50vh - var(--page-chrome)), 18cqw), 1fr) auto; }
+  .tools-card-media {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
 }
 
 @media (max-width: 639px) {
@@ -274,7 +297,8 @@
   /* Icône et pastille du grade sur une ligne, titre dessous. */
   .tools-title { order: 1; flex-basis: 100%; letter-spacing: 0.12em; }
   .tools-groups { gap: 1rem; }
-  .tools-group { --card-min: 8rem; padding-top: 0.85rem; border-radius: 1rem; }
+  .tools-menu { --card-min: 8rem; }
+  .tools-group { padding-top: 0.85rem; border-radius: 1rem; }
   .tools-card-icon { margin-left: 0.7rem; border-radius: 0.75rem; }
   .tools-card-icon svg { width: 1.15rem; height: 1.15rem; }
   .tools-card-label { padding: calc(1.6rem + 3px) 0.8rem 0.95rem; font-size: 0.95rem; }

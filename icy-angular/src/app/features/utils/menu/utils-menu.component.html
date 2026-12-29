@@ -27,7 +27,9 @@
         <section
           class="tools-group"
           [style.--tone]="group.tone"
-          [style.--count]="group.items.length"
+          [style.--column]="group.placement.column"
+          [style.--row]="group.placement.row"
+          [style.--span]="group.placement.span"
           [attr.aria-labelledby]="'tools-group-' + g"
         >
           <h2 class="tools-group-title" [id]="'tools-group-' + g">{{ group.label }}</h2>

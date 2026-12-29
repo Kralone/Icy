@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 
-import { UtilsMenuComponent } from './utils-menu.component';
+import { UtilsMenuComponent, placeToolGroups } from './utils-menu.component';
 import { AuthService } from '../../../core/services/auth/auth.service';
 import { coreTestProviders } from '@testing/test-providers';
 
@@ -48,8 +48,30 @@ describe('UtilsMenuComponent', () => {
     }
     expect(Array.from(element.querySelectorAll('.tools-grid > *')).every((child) => child.matches('a.tools-card'))).toBe(true);
     expect(
-      Array.from(element.querySelectorAll<HTMLElement>('.tools-group')).map((group) => group.style.getPropertyValue('--count'))
-    ).toEqual(['2', '3', '2']);
+      Array.from(element.querySelectorAll<HTMLElement>('.tools-group')).map((group) =>
+        ['--column', '--row', '--span'].map((name) => group.style.getPropertyValue(name)).join(' ')
+      )
+    ).toEqual(['1 1 1', '2 1 2', '1 2 1']);
+  });
+
+  it('range les cadres sur deux colonnes sans laisser de trou', () => {
+    expect(placeToolGroups([2, 3, 2])).toEqual([
+      { column: 1, row: 1, span: 1 },
+      { column: 2, row: 1, span: 2 },
+      { column: 1, row: 2, span: 1 }
+    ]);
+    // Page publique : le cadre de gauche s'étire sur la hauteur du cadre de droite.
+    expect(placeToolGroups([2, 3])).toEqual([
+      { column: 1, row: 1, span: 2 },
+      { column: 2, row: 1, span: 2 }
+    ]);
+    expect(placeToolGroups([2, 3, 2, 2])).toEqual([
+      { column: 1, row: 1, span: 1 },
+      { column: 2, row: 1, span: 3 },
+      { column: 1, row: 2, span: 1 },
+      { column: 1, row: 3, span: 1 }
+    ]);
+    expect(placeToolGroups([4])).toEqual([{ column: 1, row: 1, span: 2 }]);
   });
 
   it('ne montre pas les outils internes sur la page publique', async () => {
