@@ -8,7 +8,6 @@ import com.icy.icy_backend.exception.definition.BadRequestException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -26,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyIterable;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -34,7 +34,7 @@ import static org.mockito.Mockito.when;
 class AppPresenceServiceTest {
     private final Map<UUID, User> accounts = new HashMap<>();
     private final MutableClock clock = new MutableClock();
-    private ApplicationEventPublisher events;
+    private AppEventStream stream;
     private AppPresenceService service;
 
     @BeforeEach
@@ -49,8 +49,8 @@ class AppPresenceServiceTest {
             }
             return found;
         });
-        events = Mockito.mock(ApplicationEventPublisher.class);
-        service = new AppPresenceService(users, events, clock);
+        stream = Mockito.mock(AppEventStream.class);
+        service = new AppPresenceService(users, stream, clock);
     }
 
     @Test
@@ -147,21 +147,21 @@ class AppPresenceServiceTest {
         service.report(id, online());
         service.report(id, online());
         service.sweep();
-        verify(events, times(1)).publishEvent(any(AppPresenceDtos.Snapshot.class));
+        verify(stream, times(1)).publish(eq("presence"), any(AppPresenceDtos.Snapshot.class));
 
         service.report(id, inGame());
-        verify(events, times(2)).publishEvent(any(AppPresenceDtos.Snapshot.class));
+        verify(stream, times(2)).publish(eq("presence"), any(AppPresenceDtos.Snapshot.class));
 
         clock.advance(AppPresenceService.EXPIRY.plusSeconds(1));
         service.sweep();
-        verify(events, times(3)).publishEvent(any(AppPresenceDtos.Snapshot.class));
+        verify(stream, times(3)).publish(eq("presence"), any(AppPresenceDtos.Snapshot.class));
     }
 
     @Test
     void anInvisibleMemberPublishesNothing() {
         service.report(member("Ombre", UserStatus.INVISIBLE), inGame());
 
-        verify(events, never()).publishEvent(any());
+        verify(stream, never()).publish(any(), any());
     }
 
     private UUID member(String username, UserStatus status) {
