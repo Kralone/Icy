@@ -103,31 +103,40 @@ const SEARCH_ALIASES: Record<string, string[]> = {
 
 const STOP_WORDS = new Set(['a', 'au', 'aux', 'd', 'de', 'des', 'du', 'en', 'et', 'l', 'la', 'le', 'les']);
 
-/** Statistiques modifiées par la qualité, traduites. Un libellé inconnu garde le nom du jeu. */
+/**
+ * Statistiques modifiées par la qualité, nommées d'après ce qu'elles changent dans le jeu (clé de la propriété
+ * entre parenthèses) plutôt que traduites mot à mot. Un libellé inconnu garde le nom du jeu.
+ */
 const EFFECT_LABELS: Record<string, string> = {
-  'Integrity': 'Intégrité',
+  // health_maxhealth : points de vie de l'objet.
+  'Integrity': 'Points de vie',
   'Damage Mitigation': 'Atténuation des dégâts',
-  'Max Temp': 'Température max.',
-  'Min Temp': 'Température min.',
-  'Impact Force': 'Force d’impact',
+  // armor_temperaturemax et armor_temperaturemin : températures extrêmes que l'armure supporte.
+  'Max Temp': 'Résistance à la chaleur',
+  'Min Temp': 'Résistance au froid',
+  // weapon_damage : le jeu l'appelle « Impact Force ».
+  'Impact Force': 'Dégâts',
   'Laser Power': 'Puissance du laser',
-  'Max. Shield Strength': 'Résistance max. du bouclier',
+  // shield_maxhealth : points de vie du bouclier, pas sa résistance par type de dégâts.
+  'Max. Shield Strength': 'Points de bouclier',
   'Recoil Smoothness': 'Régularité du recul',
   'Recoil Handling': 'Maîtrise du recul',
   'Recoil Kick': 'Coup de recul',
-  'Min. Assist Distance': 'Distance min. d’assistance',
-  'Max. Assist Distance': 'Distance max. d’assistance',
+  // radar_minaimassistdistance et radar_maxaimassistdistance.
+  'Min. Assist Distance': 'Assistance à la visée : distance min.',
+  'Max. Assist Distance': 'Assistance à la visée : distance max.',
   'Quantum Speed': 'Vitesse quantum',
   'Quantum Fuel Burn': 'Consommation quantum',
   'Coolant Rating': 'Capacité de refroidissement',
   'Fire Rate': 'Cadence de tir',
   'Full Strength Dist.': 'Portée à pleine force',
   'Max. Distance': 'Portée max.',
-  'Radius': 'Rayon',
-  'Speed': 'Vitesse',
+  // weapon_hullscraping_* : modules de raclage de coque, avec les mots de leur fiche en jeu.
+  'Radius': 'Rayon d’extraction',
+  'Speed': 'Vitesse d’extraction',
   'Beam Force': 'Force du rayon',
   'Max. Volume': 'Volume max.',
-  'Efficiency': 'Efficacité',
+  'Efficiency': 'Efficacité d’extraction',
   'Radiation Dissipation': 'Dissipation des radiations'
 };
 
@@ -272,6 +281,26 @@ export function effectLabel(label: string): string {
   return EFFECT_LABELS[label] ?? label;
 }
 
+const RECOIL_KEYS = ['weapon_recoil_smoothness', 'weapon_recoil_handling', 'weapon_recoil_kick'];
+
+/**
+ * Le jeu découpe le recul en trois propriétés qui, dans chaque pièce de chaque plan, varient ensemble et d'autant.
+ * Elles ne font alors qu'une ligne « Recul ». Si un plan les fait un jour diverger, il garde ses trois lignes.
+ */
+export function mergeRecoilEffects(slots: CraftSlot[]): CraftSlot[] {
+  const groups = slots.map((slot) => slot.effects.filter((effect) => RECOIL_KEYS.includes(effect.key)));
+  const identical = (group: CraftEffect[]) => new Set(group.map((effect) => effect.key)).size === RECOIL_KEYS.length
+    && group.length === RECOIL_KEYS.length
+    && group.every((effect) => effect.better === group[0].better && JSON.stringify(effect.curve) === JSON.stringify(group[0].curve));
+  if (groups.every((group) => !group.length) || !groups.every((group) => !group.length || identical(group))) return slots;
+  return slots.map((slot, index) => {
+    const [first, ...others] = groups[index];
+    if (!first) return slot;
+    const merged: CraftEffect = { ...first, key: 'weapon_recoil', label: 'Recul' };
+    return { ...slot, effects: slot.effects.filter((effect) => !others.includes(effect)).map((effect) => effect === first ? merged : effect) };
+  });
+}
+
 export function missionScopeLabel(scope?: string | null): string | null {
   if (!scope || scope === 'Other') return null;
   return MISSION_SCOPES[scope] ?? scope;
@@ -283,7 +312,7 @@ export function buildCraftCatalog(dto: CraftCatalogDto): CraftCatalog {
     ({ ...effect, label: effectLabel(effect.label), unreliable: isUnreliableCurve(effect.curve) }));
   const recipeIds = new Map<string, number>();
   const blueprints = (dto.blueprints ?? []).map((plan: CraftBlueprintDto): CraftBlueprint => {
-    const slots = (plan.slots ?? []).flatMap((slot): CraftSlot[] => {
+    const slots = mergeRecoilEffects((plan.slots ?? []).flatMap((slot): CraftSlot[] => {
       const material = dto.materials[slot.material];
       if (!material) return [];
       return [{
@@ -297,7 +326,7 @@ export function buildCraftCatalog(dto: CraftCatalogDto): CraftCatalog {
         choiceRequired: slot.choiceRequired ?? null,
         selected: slot.selected !== false
       }];
-    });
+    }));
     const sources = (plan.sources ?? []).flatMap((source): CraftSource[] => {
       const mission = dto.missions[source.mission];
       return mission ? [{

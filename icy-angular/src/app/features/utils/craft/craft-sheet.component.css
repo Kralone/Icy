@@ -6,8 +6,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .sheet { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 30px; padding: 22px; border-top: 1px solid var(--line); background: #0b1521; }
 .variant { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 320px); gap: 6px 12px; align-items: center; font-size: 13px; color: #c6d4e1; }
 .variant select { min-height: 42px; padding: 8px 12px; border-radius: 8px; border: 1px solid #395268; background: #09131e; color: #fff; color-scheme: dark; }
-h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 0 0 12px; color: #f4f8fc; }
-h3 app-craft-icon { color: #7f95a8; --craft-icon-size: 18px; }
+/* Une teinte par section, sur le titre et son icône seulement. */
+h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 0 0 12px; color: var(--section, #f4f8fc); }
+h3 app-craft-icon { --craft-icon-size: 18px; }
+.pieces { --section: #7dd3fc; }
+.result { --section: #4ade80; }
+.obtain { --section: #fb923c; }
+.making { --section: #facc15; }
 .sheet-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .sheet-heading h3 { margin: 0; }
 .presets { display: flex; gap: 6px; }
