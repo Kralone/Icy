@@ -6,7 +6,7 @@ import com.icy.icy_backend.db.entity.user.UserStatus;
 import com.icy.icy_backend.db.repository.user.UserRepository;
 import com.icy.icy_backend.exception.definition.BadRequestException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -25,11 +25,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * L'application envoie son état toutes les 30 secondes. Tout reste en mémoire : pas de table, pas d'historique.
  * Un membre dont l'application ou le poste s'arrête sans prévenir disparaît après {@link #EXPIRY}.
  * Un membre au statut « invisible » sur le site n'est jamais listé.
+ * Chaque changement de la liste part sur le flux des applications (événement « presence »).
  */
 @Service
+@ConditionalOnProperty(prefix = "icy.companion-auth", name = "enabled", havingValue = "true")
 public class AppPresenceService {
     /** Deux signaux manqués, plus une marge. */
     static final Duration EXPIRY = Duration.ofSeconds(75);
+    static final String EVENT = "presence";
 
     enum State {
         ONLINE("online"), IN_GAME("in_game");
@@ -54,19 +57,19 @@ public class AppPresenceService {
     }
 
     private final UserRepository users;
-    private final ApplicationEventPublisher events;
+    private final AppEventStream stream;
     private final Clock clock;
     private final Map<UUID, Entry> entries = new ConcurrentHashMap<>();
     private AppPresenceDtos.Snapshot published = new AppPresenceDtos.Snapshot(List.of());
 
     @Autowired
-    public AppPresenceService(UserRepository users, ApplicationEventPublisher events) {
-        this(users, events, Clock.systemUTC());
+    public AppPresenceService(UserRepository users, AppEventStream stream) {
+        this(users, stream, Clock.systemUTC());
     }
 
-    AppPresenceService(UserRepository users, ApplicationEventPublisher events, Clock clock) {
+    AppPresenceService(UserRepository users, AppEventStream stream, Clock clock) {
         this.users = users;
-        this.events = events;
+        this.stream = stream;
         this.clock = clock;
     }
 
@@ -114,7 +117,7 @@ public class AppPresenceService {
         AppPresenceDtos.Snapshot snapshot = new AppPresenceDtos.Snapshot(members);
         if (!snapshot.equals(published)) {
             published = snapshot;
-            events.publishEvent(snapshot);
+            stream.publish(EVENT, snapshot);
         }
         return snapshot;
     }
