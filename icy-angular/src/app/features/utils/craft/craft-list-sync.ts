@@ -60,6 +60,8 @@ export class CraftListSync implements OnDestroy {
       for (const request of this.early.splice(0)) this.send(request);
       this.adopt(list);
       this.updates = this.webSocket.watchCraftList(this.auth.getUserIdFromToken()).subscribe(() => this.refresh());
+      // Un changement fait pendant une coupure n'est pas rejoué : la liste est relue à chaque connexion.
+      this.updates.add(this.webSocket.watchConnections().subscribe(() => this.refresh()));
     } catch {
       // Session perdue ou serveur injoignable : la page garde la liste du navigateur.
     } finally {
