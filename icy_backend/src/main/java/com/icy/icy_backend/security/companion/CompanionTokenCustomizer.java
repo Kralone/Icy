@@ -47,6 +47,12 @@ class CompanionTokenCustomizer implements OAuth2TokenCustomizer<JwtEncodingConte
         User user = users.findByUsernameWithRoles(username)
                 .orElseThrow(() -> new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_GRANT,
                         "Compte IceForge inactif ou introuvable.", null)));
+        // Un mot de passe à changer ferme aussi la session du navigateur ouverte avant la réinitialisation :
+        // sans ce refus, elle rouvrirait l'appli sans que le nouveau mot de passe soit saisi.
+        if (Boolean.TRUE.equals(user.getPwdReset())) {
+            throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_GRANT,
+                    "Mot de passe temporaire : connecte-toi d'abord sur le site pour le changer.", null));
+        }
         // ArrayList et non List.of/toList : les claims sont relus depuis la base par Jackson, qui n'accepte que des
         // types connus.
         List<String> roles = CompanionLoginAuthenticationProvider.authorities(user).stream()
