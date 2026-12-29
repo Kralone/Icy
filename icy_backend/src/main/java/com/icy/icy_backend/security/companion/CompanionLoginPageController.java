@@ -40,7 +40,7 @@ class CompanionLoginPageController {
                   :root { color-scheme: dark; }
                   body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b1220;
                          font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #e6edf7; }
-                  main { width: min(360px, calc(100vw - 32px)); padding: 32px 28px; border-radius: 12px;
+                  main { box-sizing: border-box; width: min(418px, calc(100vw - 32px)); padding: 32px 28px; border-radius: 12px;
                          background: #121b2e; border: 1px solid #23324f; }
                   h1 { font-size: 20px; margin: 0 0 20px; }
                   label { display: block; font-size: 13px; margin: 16px 0 6px; color: #c4d1e6; }
