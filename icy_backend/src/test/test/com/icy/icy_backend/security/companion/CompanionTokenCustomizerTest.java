@@ -62,6 +62,18 @@ class CompanionTokenCustomizerTest {
     }
 
     @Test
+    void memberWithTemporaryPasswordGetsNoToken() {
+        User user = member("pilote", "MEMBRE");
+        user.setPwdReset(true);
+        Mockito.when(users.findByUsernameWithRoles("pilote")).thenReturn(Optional.of(user));
+        JwtEncodingContext context = context(AuthorizationGrantType.AUTHORIZATION_CODE, null);
+
+        assertThatThrownBy(() -> customizer.customize(context))
+                .isInstanceOf(OAuth2AuthenticationException.class)
+                .satisfies(e -> assertThat(((OAuth2AuthenticationException) e).getError().getErrorCode()).isEqualTo("invalid_grant"));
+    }
+
+    @Test
     void serviceTokenIsLeftUntouched() {
         JwtEncodingContext context = context(AuthorizationGrantType.CLIENT_CREDENTIALS, null);
 

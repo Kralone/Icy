@@ -42,8 +42,7 @@ class CompanionLoginPageController {
                          font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #e6edf7; }
                   main { width: min(360px, calc(100vw - 32px)); padding: 32px 28px; border-radius: 12px;
                          background: #121b2e; border: 1px solid #23324f; }
-                  h1 { font-size: 20px; margin: 0 0 4px; }
-                  p.lead { margin: 0 0 24px; color: #9fb0cc; font-size: 14px; }
+                  h1 { font-size: 20px; margin: 0 0 20px; }
                   label { display: block; font-size: 13px; margin: 16px 0 6px; color: #c4d1e6; }
                   input[type=text], input[type=password] { width: 100%%; box-sizing: border-box; padding: 10px 12px;
                          border-radius: 8px; border: 1px solid #2c3d5e; background: #0b1220; color: inherit; font-size: 15px; }
@@ -55,7 +54,6 @@ class CompanionLoginPageController {
                 <body>
                 <main>
                   <h1>Icy Companion</h1>
-                  <p class="lead">Connecte-toi avec ton compte IceForge. Tu reviendras ensuite automatiquement dans l'app.</p>
                   %s
                   <form method="post" action="%s">
                     <label for="username">Identifiant</label>
