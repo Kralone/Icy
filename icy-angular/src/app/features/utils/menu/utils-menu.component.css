@@ -7,7 +7,12 @@
 
 .tools-menu {
   --rank-tone: 148 163 184;
-  --media-height: 8.5rem;
+  --frame-pad: 1.25rem;
+  --card-gap: 1.25rem;
+  --media-ratio: 5 / 2;
+  --media-min: 8.5rem;
+  --media-max: 11rem;
+  --icon-size: 3rem;
   position: relative;
   box-sizing: border-box;
   min-height: calc(100vh - 60px);
@@ -76,17 +81,19 @@
   box-shadow: 0 0 8px rgb(var(--rank-tone));
 }
 
-/* Cadres : un par catégorie, quatre emplacements chacun. Deux carrés de 2 × 2 cartes par ligne ;
-   un dernier cadre seul sur sa ligne prend toute la largeur, ses quatre emplacements côte à côte. */
+/* Cadres : un par catégorie, sans emplacement vide. Les cadres se partagent une ligne et chaque cadre
+   prend une largeur proportionnelle à son nombre de cartes (--count) : toutes les cartes ont la même largeur. */
 .tools-groups {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
   gap: 1.5rem;
 }
-.tools-group:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.tools-group:last-child:nth-child(odd) .tools-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .tools-group {
-  padding: 1.1rem 1.25rem 1.25rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: var(--count, 1) 0 calc(2 * var(--frame-pad) + 2px + (var(--count, 1) - 1) * var(--card-gap));
+  min-width: 0;
+  padding: 1.1rem var(--frame-pad) var(--frame-pad);
   border-radius: 1.25rem;
   border: 1px solid rgb(var(--tone) / 0.2);
   background:
@@ -104,6 +111,7 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: rgb(203 213 225);
+  white-space: nowrap;
 }
 .tools-group-title::before {
   content: '';
@@ -121,18 +129,21 @@
   background: linear-gradient(90deg, rgb(var(--tone) / 0.35), transparent);
 }
 
+/* Les cartes d'un cadre se partagent toute sa largeur ; une carte seule sur sa ligne la remplit. */
 .tools-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  gap: 1.25rem;
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--card-gap);
 }
 
 /* Carte illustrée : image, pastille d'icône, liseré glacé et filet de couleur en bas. */
 .tools-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  flex: 1 1 var(--card-min, 0);
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
   overflow: hidden;
   border-radius: 1rem;
   border: 1px solid rgb(255 255 255 / 0.1);
@@ -172,7 +183,9 @@
 .tools-card-media {
   position: relative;
   display: block;
-  height: var(--media-height);
+  aspect-ratio: var(--media-ratio);
+  min-height: var(--media-min);
+  max-height: var(--media-max);
   margin-bottom: -3px;
   overflow: hidden;
   background:
@@ -197,14 +210,17 @@
 .tools-card:hover .tools-card-media img { opacity: 1; transform: scale(1.04); }
 
 .tools-card-icon {
-  position: absolute;
+  /* Posée à cheval sur le bas de l'image, quelle que soit sa hauteur. */
+  position: relative;
   z-index: 1;
-  left: 1rem;
-  top: calc(var(--media-height) - 1.5rem);
+  grid-area: 2 / 1;
+  align-self: start;
+  justify-self: start;
+  margin: calc(var(--icon-size) / -2) 0 0 1rem;
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: var(--icon-size);
+  height: var(--icon-size);
   border-radius: 0.9rem;
   color: rgb(var(--tone));
   background: rgb(11 19 36 / 0.88);
@@ -215,7 +231,7 @@
 .tools-card-icon svg { width: 1.4rem; height: 1.4rem; }
 .tools-card-label {
   position: relative;
-  flex: 1;
+  grid-area: 2 / 1;
   padding: calc(2rem + 3px) 1.15rem 1.25rem;
   background: #0b1324;
   font-size: 1.1rem;
@@ -224,49 +240,42 @@
   color: rgb(248 250 252);
 }
 
-/* Emplacement libre d'un cadre : même taille qu'une carte, sans contenu. */
-.tools-slot {
-  border-radius: 1rem;
-  border: 1px dashed rgb(var(--tone) / 0.2);
-  background: rgb(var(--tone) / 0.025);
-}
-
 /* Écrans 4K : cartes un peu plus grandes. */
 @media (min-width: 2400px) {
-  .tools-menu { --media-height: 12rem; padding-top: 4.5rem; }
+  .tools-menu { --frame-pad: 1.75rem; --card-gap: 1.6rem; --media-min: 12rem; --media-max: 18rem; --icon-size: 4rem; padding-top: 4.5rem; }
   .tools-content { max-width: 2800px; }
   .tools-head { margin-bottom: 3rem; }
   .tools-head-emblem { width: 104px; }
   .tools-title { font-size: 2.9rem; }
   .tools-rank { font-size: 1rem; padding: 0.55rem 1.2rem; }
   .tools-groups { gap: 2rem; }
-  .tools-group { padding: 1.5rem 1.75rem 1.75rem; border-radius: 1.5rem; }
+  .tools-group { padding-top: 1.5rem; border-radius: 1.5rem; }
   .tools-group-title { font-size: 0.95rem; margin-bottom: 1.2rem; }
-  .tools-grid { gap: 1.6rem; }
-  .tools-card-icon { top: calc(var(--media-height) - 2rem); width: 4rem; height: 4rem; border-radius: 1.1rem; }
+  .tools-card-icon { border-radius: 1.1rem; }
   .tools-card-icon svg { width: 1.9rem; height: 1.9rem; }
   .tools-card-label { padding: calc(2.6rem + 3px) 1.5rem 1.6rem; font-size: 1.45rem; }
 }
 
-/* Place étroite (tablette, mobile) : cadres l'un sous l'autre, deux cartes par ligne.
-   Un emplacement libre ne reste que pour finir une ligne commencée. */
-@container tools (max-width: 879px) {
-  .tools-groups { grid-template-columns: minmax(0, 1fr); }
-  .tools-group:last-child:nth-child(odd) .tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tools-slot:nth-child(odd),
-  .tools-slot:nth-child(odd) ~ .tools-slot { display: none; }
+/* Tous les cadres sur une ligne : cartes en tuiles, image plus haute. */
+@container tools (min-width: 1400px) {
+  .tools-group { --media-ratio: 1 / 1; --media-max: 22rem; }
+}
+
+/* Place insuffisante pour une seule ligne : un cadre par ligne, ses cartes sur toute la largeur. */
+@container tools (max-width: 1399px) {
+  .tools-groups { flex-direction: column; }
+  .tools-group { flex: none; --card-min: 11rem; }
 }
 
 @media (max-width: 639px) {
-  .tools-menu { --media-height: 6rem; padding-top: 2rem; }
+  .tools-menu { --frame-pad: 0.75rem; --card-gap: 0.75rem; --media-min: 6rem; --icon-size: 2.5rem; padding-top: 2rem; }
   .tools-head { margin-bottom: 1.5rem; }
   .tools-head-emblem { width: 56px; }
   /* Icône et pastille du grade sur une ligne, titre dessous. */
   .tools-title { order: 1; flex-basis: 100%; letter-spacing: 0.12em; }
   .tools-groups { gap: 1rem; }
-  .tools-group { padding: 0.85rem 0.75rem 0.75rem; border-radius: 1rem; }
-  .tools-grid { gap: 0.75rem; }
-  .tools-card-icon { left: 0.7rem; top: calc(var(--media-height) - 1.25rem); width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; }
+  .tools-group { --card-min: 8rem; padding-top: 0.85rem; border-radius: 1rem; }
+  .tools-card-icon { margin-left: 0.7rem; border-radius: 0.75rem; }
   .tools-card-icon svg { width: 1.15rem; height: 1.15rem; }
   .tools-card-label { padding: calc(1.6rem + 3px) 0.8rem 0.95rem; font-size: 0.95rem; }
 }

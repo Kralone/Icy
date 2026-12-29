@@ -25,9 +25,6 @@ interface ToolMenuGroup {
   items: ToolMenuItem[];
 }
 
-/** Nombre d'emplacements d'un cadre : les emplacements sans outil restent vides. */
-const SLOTS_PER_GROUP = 4;
-
 @Component({
   standalone: true,
   selector: 'app-utils-menu',
@@ -124,12 +121,6 @@ export class UtilsMenuComponent {
   /** Cadres affichés : les outils internes n'apparaissent que pour un membre connecté. */
   get visibleGroups(): ToolMenuGroup[] {
     return this.menuGroups.filter((group) => !group.membersOnly || this.isMemberPresentation);
-  }
-
-  /** Emplacements vides qui complètent un cadre jusqu'à quatre cartes (ou jusqu'au multiple de quatre suivant). */
-  emptySlots(group: ToolMenuGroup): number[] {
-    const total = Math.max(1, Math.ceil(group.items.length / SLOTS_PER_GROUP)) * SLOTS_PER_GROUP;
-    return Array.from({ length: total - group.items.length }, (_, index) => index);
   }
 
   itemRoute(item: ToolMenuItem): string {

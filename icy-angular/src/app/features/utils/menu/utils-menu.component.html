@@ -24,7 +24,12 @@
 
     <div class="tools-groups">
       @for (group of visibleGroups; track group.label; let g = $index) {
-        <section class="tools-group" [style.--tone]="group.tone" [attr.aria-labelledby]="'tools-group-' + g">
+        <section
+          class="tools-group"
+          [style.--tone]="group.tone"
+          [style.--count]="group.items.length"
+          [attr.aria-labelledby]="'tools-group-' + g"
+        >
           <h2 class="tools-group-title" [id]="'tools-group-' + g">{{ group.label }}</h2>
           <div class="tools-grid">
             @for (item of group.items; track item.path; let i = $index) {
@@ -78,9 +83,6 @@
                 </span>
                 <span class="tools-card-label">{{ item.label }}</span>
               </a>
-            }
-            @for (slot of emptySlots(group); track slot) {
-              <span class="tools-slot" aria-hidden="true"></span>
             }
           </div>
         </section>
