@@ -42,9 +42,9 @@ public class CompanionSessionController {
     /** Déconnecte un appareil : le sien, ou celui d'un membre géré (officier, directeur). */
     @DeleteMapping("/sessions/{sessionId}")
     public ResponseEntity<Void> revokeSession(@PathVariable String sessionId) {
-        String ownerName = sessions.ownerOf(sessionId)
+        UUID ownerId = sessions.ownerOf(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Session introuvable"));
-        User owner = users.getByUsername(ownerName);
+        User owner = users.findUserById(ownerId);
         if (!owner.getId().equals(AuthUtils.getCurrentUserId())) {
             if (!AuthUtils.isAdmin() && !AuthUtils.hasRole("OFFICIER")) {
                 throw new ResourceNotFoundException("Session introuvable");

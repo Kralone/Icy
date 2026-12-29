@@ -52,7 +52,23 @@ class CompanionLoginAuthenticationProvider implements AuthenticationProvider {
         if (Boolean.TRUE.equals(user.getPwdReset())) {
             throw new DisabledException("Mot de passe temporaire : connecte-toi d'abord sur le site pour le changer.");
         }
-        return UsernamePasswordAuthenticationToken.authenticated(user.getUsername(), null, authorities(user));
+        // L'identité gardée par l'émetteur est l'identifiant du membre, qui ne change jamais : un pseudo peut être
+        // modifié puis repris par un autre membre.
+        return UsernamePasswordAuthenticationToken.authenticated(principalName(user), null, authorities(user));
+    }
+
+    /** Nom du principal d'un membre dans oauth2_authorization : son identifiant. */
+    static String principalName(User user) {
+        return user.getId().toString();
+    }
+
+    /** Identifiant du membre derrière un nom de principal, ou {@code null} si ce n'en est pas un. */
+    static UUID memberId(String principalName) {
+        try {
+            return UUID.fromString(principalName);
+        } catch (RuntimeException exception) {
+            return null;
+        }
     }
 
     static List<GrantedAuthority> authorities(User user) {

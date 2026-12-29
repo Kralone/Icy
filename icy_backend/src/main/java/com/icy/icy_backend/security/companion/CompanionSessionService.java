@@ -7,7 +7,9 @@ import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Sessions de l'app Icy Companion : une ligne de oauth2_authorization par connexion de l'app, tenue par l'émetteur.
@@ -38,19 +40,20 @@ public class CompanionSessionService {
                         rs.getObject(2, OffsetDateTime.class),
                         rs.getObject(3, OffsetDateTime.class),
                         rs.getObject(4, OffsetDateTime.class)),
-                CompanionAuthProperties.APP_CLIENT_ID, user.getUsername());
+                CompanionAuthProperties.APP_CLIENT_ID, CompanionLoginAuthenticationProvider.principalName(user));
     }
 
-    /** Nom d'utilisateur du propriétaire d'une session, vide si elle n'existe pas. */
-    public Optional<String> ownerOf(String sessionId) {
+    /** Identifiant du membre propriétaire d'une session, vide si elle n'existe pas. */
+    public Optional<UUID> ownerOf(String sessionId) {
         return jdbc.query("SELECT principal_name FROM oauth2_authorization WHERE id = ? AND registered_client_id = ?",
-                (rs, i) -> rs.getString(1), sessionId, CompanionAuthProperties.APP_CLIENT_ID).stream().findFirst();
+                (rs, i) -> rs.getString(1), sessionId, CompanionAuthProperties.APP_CLIENT_ID).stream()
+                .map(CompanionLoginAuthenticationProvider::memberId).filter(Objects::nonNull).findFirst();
     }
 
     /** Déconnecte une seule session de l'app (un appareil). */
     public boolean revokeSession(User owner, String sessionId) {
         int deleted = jdbc.update("DELETE FROM oauth2_authorization WHERE id = ? AND registered_client_id = ? AND principal_name = ?",
-                sessionId, CompanionAuthProperties.APP_CLIENT_ID, owner.getUsername());
+                sessionId, CompanionAuthProperties.APP_CLIENT_ID, CompanionLoginAuthenticationProvider.principalName(owner));
         if (deleted > 0) events.sessionRevoked(owner.getId(), sessionId);
         return deleted > 0;
     }
@@ -61,7 +64,7 @@ public class CompanionSessionService {
      */
     public void revokeAll(User user, String reason) {
         jdbc.update("DELETE FROM oauth2_authorization WHERE registered_client_id = ? AND principal_name = ?",
-                CompanionAuthProperties.APP_CLIENT_ID, user.getUsername());
+                CompanionAuthProperties.APP_CLIENT_ID, CompanionLoginAuthenticationProvider.principalName(user));
         events.memberRevoked(user.getId(), reason);
     }
 

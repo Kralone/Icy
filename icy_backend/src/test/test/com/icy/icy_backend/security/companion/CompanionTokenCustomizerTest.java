@@ -37,10 +37,10 @@ class CompanionTokenCustomizerTest {
     @Test
     void accessTokenCarriesMemberIdRolesAndSession() {
         User user = member("pilote", "MEMBRE");
-        Mockito.when(users.findByUsernameWithRoles("pilote")).thenReturn(Optional.of(user));
+        Mockito.when(users.findByIdWithRoles(user.getId())).thenReturn(Optional.of(user));
         OAuth2Authorization authorization = OAuth2Authorization.withRegisteredClient(app).id("session-1")
-                .principalName("pilote").authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE).build();
-        JwtEncodingContext context = context(AuthorizationGrantType.REFRESH_TOKEN, authorization);
+                .principalName(user.getId().toString()).authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE).build();
+        JwtEncodingContext context = context(AuthorizationGrantType.REFRESH_TOKEN, authorization, user.getId().toString());
 
         customizer.customize(context);
 
@@ -53,8 +53,9 @@ class CompanionTokenCustomizerTest {
 
     @Test
     void inactiveMemberGetsNoNewToken() {
-        Mockito.when(users.findByUsernameWithRoles("pilote")).thenReturn(Optional.empty());
-        JwtEncodingContext context = context(AuthorizationGrantType.REFRESH_TOKEN, null);
+        UUID id = UUID.randomUUID();
+        Mockito.when(users.findByIdWithRoles(id)).thenReturn(Optional.empty());
+        JwtEncodingContext context = context(AuthorizationGrantType.REFRESH_TOKEN, null, id.toString());
 
         assertThatThrownBy(() -> customizer.customize(context))
                 .isInstanceOf(OAuth2AuthenticationException.class)
@@ -65,8 +66,8 @@ class CompanionTokenCustomizerTest {
     void memberWithTemporaryPasswordGetsNoToken() {
         User user = member("pilote", "MEMBRE");
         user.setPwdReset(true);
-        Mockito.when(users.findByUsernameWithRoles("pilote")).thenReturn(Optional.of(user));
-        JwtEncodingContext context = context(AuthorizationGrantType.AUTHORIZATION_CODE, null);
+        Mockito.when(users.findByIdWithRoles(user.getId())).thenReturn(Optional.of(user));
+        JwtEncodingContext context = context(AuthorizationGrantType.AUTHORIZATION_CODE, null, user.getId().toString());
 
         assertThatThrownBy(() -> customizer.customize(context))
                 .isInstanceOf(OAuth2AuthenticationException.class)
@@ -74,8 +75,19 @@ class CompanionTokenCustomizerTest {
     }
 
     @Test
+    void aSessionKeptUnderAUsernameGetsNoToken() {
+        // Un pseudo peut changer de membre : seul l'identifiant du membre ouvre droit à un jeton.
+        JwtEncodingContext context = context(AuthorizationGrantType.REFRESH_TOKEN, null, "pilote");
+
+        assertThatThrownBy(() -> customizer.customize(context))
+                .isInstanceOf(OAuth2AuthenticationException.class)
+                .satisfies(e -> assertThat(((OAuth2AuthenticationException) e).getError().getErrorCode()).isEqualTo("invalid_grant"));
+        Mockito.verify(users, Mockito.never()).findByUsernameWithRoles(Mockito.anyString());
+    }
+
+    @Test
     void serviceTokenIsLeftUntouched() {
-        JwtEncodingContext context = context(AuthorizationGrantType.CLIENT_CREDENTIALS, null);
+        JwtEncodingContext context = context(AuthorizationGrantType.CLIENT_CREDENTIALS, null, "pilote");
 
         customizer.customize(context);
 
@@ -83,11 +95,11 @@ class CompanionTokenCustomizerTest {
         Mockito.verifyNoInteractions(users);
     }
 
-    private JwtEncodingContext context(AuthorizationGrantType grant, OAuth2Authorization authorization) {
+    private JwtEncodingContext context(AuthorizationGrantType grant, OAuth2Authorization authorization, String principalName) {
         JwtEncodingContext.Builder builder = JwtEncodingContext.with(JwsHeader.with(SignatureAlgorithm.RS256),
-                        JwtClaimsSet.builder().subject("pilote"))
+                        JwtClaimsSet.builder().subject(principalName))
                 .registeredClient(app)
-                .principal(UsernamePasswordAuthenticationToken.authenticated("pilote", null, List.of()))
+                .principal(UsernamePasswordAuthenticationToken.authenticated(principalName, null, List.of()))
                 .authorizationGrantType(grant)
                 .tokenType(OAuth2TokenType.ACCESS_TOKEN);
         if (authorization != null) builder.authorization(authorization);

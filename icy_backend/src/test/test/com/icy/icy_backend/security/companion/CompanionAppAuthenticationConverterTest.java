@@ -32,7 +32,7 @@ class CompanionAppAuthenticationConverterTest {
     void theMemberIsReadFromTheDatabaseNotFromTheToken() {
         User user = member("pilote", "OFFICIER");
         when(users.findByIdWithRoles(user.getId())).thenReturn(Optional.of(user));
-        sessionCount("session-1", "pilote", 1);
+        sessionCount("session-1", user.getId().toString(), 1);
 
         var authentication = converter.convert(token(user.getId().toString(), "session-1"));
 
@@ -49,7 +49,7 @@ class CompanionAppAuthenticationConverterTest {
     void theTokenExpiryOutlivesTheErasedCredentials() {
         User user = member("pilote", "MEMBRE");
         when(users.findByIdWithRoles(user.getId())).thenReturn(Optional.of(user));
-        sessionCount("session-1", "pilote", 1);
+        sessionCount("session-1", user.getId().toString(), 1);
         Jwt jwt = token(user.getId().toString(), "session-1");
 
         var authentication = (CompanionAppAuthentication) converter.convert(jwt);
@@ -73,7 +73,7 @@ class CompanionAppAuthenticationConverterTest {
     void aClosedSessionIsRefusedBeforeTheTokenExpires() {
         User user = member("pilote", "MEMBRE");
         when(users.findByIdWithRoles(user.getId())).thenReturn(Optional.of(user));
-        sessionCount("session-1", "pilote", 0);
+        sessionCount("session-1", user.getId().toString(), 0);
 
         assertThatThrownBy(() -> converter.convert(token(user.getId().toString(), "session-1")))
                 .isInstanceOf(InvalidBearerTokenException.class);
@@ -90,8 +90,8 @@ class CompanionAppAuthenticationConverterTest {
                 .isInstanceOf(InvalidBearerTokenException.class);
     }
 
-    private void sessionCount(String session, String username, int count) {
-        when(jdbc.queryForObject(anyString(), eq(Integer.class), eq(session), eq(CompanionAuthProperties.APP_CLIENT_ID), eq(username)))
+    private void sessionCount(String session, String principalName, int count) {
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), eq(session), eq(CompanionAuthProperties.APP_CLIENT_ID), eq(principalName)))
                 .thenReturn(count);
     }
 
