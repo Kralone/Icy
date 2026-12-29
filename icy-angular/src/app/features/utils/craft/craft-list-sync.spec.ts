@@ -125,6 +125,61 @@ describe('Liste de fabrication du compte', () => {
     expect(applied).toEqual([{ entries: [{ id: HELMET, count: 3 }], choices: {} }]);
   });
 
+  it('relit la liste après ses envois quand un autre écran l’a modifiée entre-temps', async () => {
+    await start();
+    const write = new Subject<CraftAccountListDto>();
+    craft.setListCount.mockReturnValue(write);
+    craft.getList.mockReturnValue(of(list(2, [{ id: SWORD, count: 1 }, { id: HELMET, count: 3 }])));
+    craft.getList.mockClear();
+    applied.length = 0;
+
+    sync.setCount(SWORD, 1);
+    await settle();
+    changed.next();
+    await settle();
+    expect(craft.getList).not.toHaveBeenCalled();
+
+    write.next(list(1, [{ id: SWORD, count: 1 }]));
+    write.complete();
+    await settle();
+
+    expect(craft.getList).toHaveBeenCalledTimes(1);
+    expect(applied.at(-1)).toEqual({ entries: [{ id: SWORD, count: 1 }, { id: HELMET, count: 3 }], choices: {} });
+  });
+
+  it('envoie au compte les gestes faits pendant le chargement de la liste', async () => {
+    const loading = new Subject<CraftAccountListDto>();
+    craft.getList.mockReturnValue(loading);
+    craft.setListCount.mockReturnValue(of(list(5, [{ id: HELMET, count: 1 }, { id: SWORD, count: 2 }])));
+
+    const started = start();
+    sync.setCount(SWORD, 2);
+    await settle();
+    expect(craft.setListCount).not.toHaveBeenCalled();
+
+    loading.next(list(4, [{ id: HELMET, count: 1 }]));
+    loading.complete();
+    await started;
+    await settle();
+
+    expect(craft.setListCount).toHaveBeenCalledWith(SWORD, 2);
+    expect(applied).toEqual([{ entries: [{ id: HELMET, count: 1 }, { id: SWORD, count: 2 }], choices: {} }]);
+  });
+
+  it('oublie les gestes du chargement quand la page reste sur le navigateur', async () => {
+    const loading = new Subject<CraftAccountListDto>();
+    craft.getList.mockReturnValue(loading);
+
+    const started = start();
+    sync.setCount(SWORD, 2);
+    loading.error(new HttpErrorResponse({ status: 401 }));
+    await started;
+    await settle();
+
+    expect(sync.onAccount()).toBe(false);
+    expect(craft.setListCount).not.toHaveBeenCalled();
+  });
+
   it('ignore une liste plus ancienne que l’écran', async () => {
     craft.getList.mockReturnValue(of(list(5, [{ id: SWORD, count: 5 }])));
     await start();

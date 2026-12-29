@@ -32,6 +32,11 @@ export class CraftListSync implements OnDestroy {
   /** Gestes envoyés ou en attente : tant qu'il en reste, une liste reçue est plus ancienne que l'écran. */
   private pending = 0;
   private queue: Promise<void> = Promise.resolve();
+  /** Un autre écran a changé la liste pendant un envoi : elle est relue une fois le dernier geste parti. */
+  private stale = false;
+  /** Vrai le temps de savoir si la page passe sur le compte. Les gestes faits d'ici là attendent dans `early`. */
+  private starting = false;
+  private early: Array<() => Observable<CraftAccountListDto>> = [];
   private updates?: Subscription;
   private stopped = false;
 
@@ -42,6 +47,7 @@ export class CraftListSync implements OnDestroy {
   async start(local: CraftListState, apply: (state: CraftListState) => void): Promise<void> {
     this.apply = apply;
     if (!this.auth.hasToken()) return;
+    this.starting = true;
     try {
       let list = await firstValueFrom(this.craft.getList());
       if (!list.saved && (local.entries.length || Object.keys(local.choices).length)) {
@@ -49,10 +55,16 @@ export class CraftListSync implements OnDestroy {
       }
       if (this.stopped) return;
       this.onAccount.set(true);
+      this.starting = false;
+      // Les gestes faits pendant le chargement s'ajoutent à la liste du compte au lieu d'être écrasés par elle.
+      for (const request of this.early.splice(0)) this.send(request);
       this.adopt(list);
       this.updates = this.webSocket.watchCraftList(this.auth.getUserIdFromToken()).subscribe(() => this.refresh());
     } catch {
       // Session perdue ou serveur injoignable : la page garde la liste du navigateur.
+    } finally {
+      this.starting = false;
+      this.early = [];
     }
   }
 
@@ -74,6 +86,10 @@ export class CraftListSync implements OnDestroy {
   }
 
   private send(request: () => Observable<CraftAccountListDto>): void {
+    if (this.starting) {
+      this.early.push(request);
+      return;
+    }
     if (!this.onAccount()) return;
     this.pending++;
     this.queue = this.queue.then(async () => {
@@ -87,6 +103,7 @@ export class CraftListSync implements OnDestroy {
       this.pending--;
       if (list) this.adopt(list);
       else await this.recover(failure);
+      if (!this.pending && this.stale) await this.refresh();
     });
   }
 
@@ -101,7 +118,12 @@ export class CraftListSync implements OnDestroy {
   }
 
   private async refresh(): Promise<void> {
-    if (this.pending || this.stopped || !this.onAccount()) return;
+    if (this.stopped || !this.onAccount()) return;
+    if (this.pending) {
+      this.stale = true;
+      return;
+    }
+    this.stale = false;
     try {
       this.adopt(await firstValueFrom(this.craft.getList()));
     } catch (error) {
@@ -111,6 +133,7 @@ export class CraftListSync implements OnDestroy {
 
   private leaveAccount(): void {
     this.onAccount.set(false);
+    this.stale = false;
     this.updates?.unsubscribe();
   }
 
