@@ -6,7 +6,6 @@ import com.icy.icy_backend.security.UserAuthDetails;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
@@ -42,7 +41,7 @@ public class CompanionAppAuthenticationConverter implements Converter<Jwt, Abstr
         List<GrantedAuthority> authorities = CompanionLoginAuthenticationProvider.authorities(user);
         // Pas de mot de passe dans le principal : l'app ne s'en sert jamais.
         UserAuthDetails details = new UserAuthDetails(user.getId(), user.getUsername(), "", authorities);
-        return new UsernamePasswordAuthenticationToken(details, jwt, authorities);
+        return new CompanionAppAuthentication(details, jwt, authorities);
     }
 
     private static UUID memberId(Jwt jwt) {
