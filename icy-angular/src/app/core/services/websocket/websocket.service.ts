@@ -35,6 +35,7 @@ export class WebSocketService {
   private subscribedNotificationsUserId: string | null = null;
   /** Signaux « ceci a changé » (fiches d'opération, SC World Events) : un abonnement par sujet, partagé entre les lecteurs. */
   private readonly signalSubjects = new Map<string, Subject<void>>();
+  private readonly connections = new Subject<void>();
   private readonly signalSubscriptions = new Map<string, StompSubscription>();
   private readonly signalListenerCounts = new Map<string, number>();
 
@@ -62,6 +63,7 @@ export class WebSocketService {
       // connection must never prevent their recreation after reconnect.
       this.clearSubscriptionHandles();
       this.syncSubscriptions();
+      this.ngZone.run(() => this.connections.next());
     };
 
     this.stompClient.onWebSocketClose = () => this.clearSubscriptionHandles();
@@ -143,6 +145,16 @@ export class WebSocketService {
   /** Signal « la banque de guilde a changé » : la page se relit avec les droits de son lecteur. Fermé avec la page. */
   watchGuildBank(): Observable<void> {
     return this.watchSignal('/topic/bank');
+  }
+
+  /** Signal « ma liste de fabrication a changé » (autre onglet, Icy Companion) : la page Craft la relit. */
+  watchCraftList(userId: string): Observable<void> {
+    return this.watchSignal(`/topic/user/${userId}/craft-list`);
+  }
+
+  /** Connexion établie ou rétablie : un signal envoyé pendant la coupure n'est pas rejoué, à l'écran de relire. */
+  watchConnections(): Observable<void> {
+    return this.connections.asObservable();
   }
 
   private watchSignal(topic: string): Observable<void> {
