@@ -26,6 +26,7 @@ public class PersonalDataExportService {
             new Source("core.user_params", "user_id", "*"),
             new Source("core.user_availability", "user_id", "*"),
             new Source("core.user_tutorials", "user_id", "*"),
+            new Source("core.user_craft_lists", "user_id", "*"),
             new Source("core.notification_subscriptions", "user_id", "id, user_agent, created_at, updated_at"),
             new Source("core.member_follow_up", "user_id", "*"),
             new Source("core.member_reminders", "user_id", "*"),
