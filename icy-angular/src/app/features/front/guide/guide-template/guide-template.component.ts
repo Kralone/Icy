@@ -99,7 +99,7 @@ export class GuideTemplateComponent implements AfterViewInit, OnChanges, OnDestr
     if (section) {
       section.scrollIntoView({ behavior: 'smooth', block: 'start' });
       this.setHash(sectionId);
-      this.activeSectionId = sectionId;
+      this.setActiveSection(sectionId);
     }
   }
 
@@ -111,7 +111,7 @@ export class GuideTemplateComponent implements AfterViewInit, OnChanges, OnDestr
 
     section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     this.setHash(sectionId);
-    this.activeSectionId = sectionId;
+    this.setActiveSection(sectionId);
 
     if (typeof window === 'undefined') {
       return;
@@ -196,7 +196,8 @@ export class GuideTemplateComponent implements AfterViewInit, OnChanges, OnDestr
     this.onResizeBound = () => {
       this.scheduleActiveUpdate();
     };
-    window.addEventListener('scroll', this.onScrollBound, { passive: true });
+    // En capture : dans l'espace membre la page défile dans un conteneur interne, pas dans la fenêtre.
+    window.addEventListener('scroll', this.onScrollBound, { passive: true, capture: true });
     window.addEventListener('resize', this.onResizeBound, { passive: true });
     this.updateActiveSectionFromScroll();
   }
@@ -217,26 +218,48 @@ export class GuideTemplateComponent implements AfterViewInit, OnChanges, OnDestr
     }
 
     if (this.isNearPageBottom()) {
-      this.activeSectionId = this.trackedSections[this.trackedSections.length - 1].id;
+      this.setActiveSection(this.trackedSections[this.trackedSections.length - 1].id);
       return;
     }
 
-    const anchorY = window.scrollY + (window.innerHeight * 0.28);
+    // Position mesurée dans la fenêtre : offsetTop ne suit pas le zoom appliqué sur les très grands écrans.
+    const anchorY = window.innerHeight * 0.28;
     let active = this.trackedSections[0];
     for (const section of this.trackedSections) {
-      if (section.offsetTop <= anchorY) {
+      if (section.getBoundingClientRect().top <= anchorY) {
         active = section;
       } else {
         break;
       }
     }
-    this.activeSectionId = active.id;
+    this.setActiveSection(active.id);
+  }
+
+  private setActiveSection(sectionId: string): void {
+    if (sectionId === this.activeSectionId) {
+      return;
+    }
+    this.activeSectionId = sectionId;
+    this.revealTocLink(sectionId);
+  }
+
+  /** Sur mobile le sommaire est une rangée qui défile : le chapitre actif y reste visible. */
+  private revealTocLink(sectionId: string): void {
+    const list = this.hostRef.nativeElement.querySelector<HTMLElement>('.guide-toc ul');
+    const link = list?.querySelector<HTMLElement>(`a[href="#${sectionId}"]`);
+    if (!list || !link || list.scrollWidth <= list.clientWidth) {
+      return;
+    }
+    const linkBox = link.getBoundingClientRect();
+    const listBox = list.getBoundingClientRect();
+    const left = list.scrollLeft + linkBox.left - listBox.left - (listBox.width - linkBox.width) / 2;
+    list.scrollTo({ left, behavior: 'smooth' });
   }
 
   private disconnectObserver(): void {
     this.trackedSections = [];
     if (typeof window !== 'undefined' && this.onScrollBound) {
-      window.removeEventListener('scroll', this.onScrollBound);
+      window.removeEventListener('scroll', this.onScrollBound, { capture: true });
       this.onScrollBound = undefined;
     }
     if (typeof window !== 'undefined' && this.onResizeBound) {
@@ -326,9 +349,8 @@ export class GuideTemplateComponent implements AfterViewInit, OnChanges, OnDestr
     if (typeof window === 'undefined' || typeof document === 'undefined') {
       return false;
     }
-    const scrollBottom = window.innerHeight + window.scrollY;
-    const fullHeight = document.documentElement.scrollHeight;
-    return scrollBottom >= fullHeight - 6;
+    const lastSection = this.trackedSections[this.trackedSections.length - 1];
+    return !!lastSection && lastSection.getBoundingClientRect().bottom <= window.innerHeight + 6;
   }
 
   private setHash(sectionId: string): void {
