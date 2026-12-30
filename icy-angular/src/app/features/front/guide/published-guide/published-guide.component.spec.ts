@@ -1,6 +1,6 @@
 import { Meta, Title } from '@angular/platform-browser';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { ActivatedRoute, NavigationEnd, Router, convertToParamMap } from '@angular/router';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { GuideService } from '../../../../core/services/guide/guide.service';
 import { Guide } from '../../../../model/guide.model';
 import { PublishedGuideComponent } from './published-guide.component';
@@ -20,12 +20,14 @@ const stored: Guide = {
 
 describe('PublishedGuideComponent', () => {
   const params = new BehaviorSubject(convertToParamMap({ slug: 'storm-breaker' }));
+  const routerEvents = new Subject<unknown>();
   const title = { setTitle: vi.fn() };
   const meta = { updateTag: vi.fn() };
 
   function create(getPublished: GuideService['getPublished']): PublishedGuideComponent {
     return new PublishedGuideComponent(
       { paramMap: params.asObservable() } as unknown as ActivatedRoute,
+      { events: routerEvents.asObservable() } as unknown as Router,
       { getPublished } as unknown as GuideService,
       title as unknown as Title,
       meta as unknown as Meta
@@ -59,6 +61,18 @@ describe('PublishedGuideComponent', () => {
 
     expect(component.guide?.sections).toEqual([]);
     expect(title.setTitle).not.toHaveBeenCalled();
+  });
+
+  it('puts the guide title back after a navigation that keeps the same slug', () => {
+    const getPublished = vi.fn(() => of(stored));
+    const component = create(getPublished);
+    component.ngOnInit();
+    title.setTitle.mockClear();
+
+    routerEvents.next(new NavigationEnd(2, '/guides/storm-breaker?source=menu', '/guides/storm-breaker?source=menu'));
+
+    expect(getPublished).toHaveBeenCalledTimes(1);
+    expect(title.setTitle).toHaveBeenCalledWith('Guide Storm Breaker | IceForge Industries');
   });
 
   it('loads the other guide when the slug of the address changes', () => {
