@@ -31,8 +31,8 @@ export class GuideTopbarComponent {
   @Input() tags: readonly string[] = [];
 
   readonly tabs: readonly GuideTopbarTab[] = [
-    { id: 'debutant', label: 'Guide debutant', route: '/guides/minage-star-citizen' },
-    { id: 'avance', label: 'Guide avance', route: '/guides/minage/confirmed' }
+    { id: 'debutant', label: 'Guide débutant', route: '/guides/minage-star-citizen' },
+    { id: 'avance', label: 'Guide avancé', route: '/guides/minage/confirmed' }
   ];
 
   constructor(private readonly router: Router) {}

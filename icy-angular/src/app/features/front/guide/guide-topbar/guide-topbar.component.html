@@ -20,7 +20,7 @@
         <div class="guide-topbar__title-row">
           <h1>{{ title }}</h1>
           @if (statusLabel) {
-            <span class="guide-badge" [class]="'guide-badge guide-badge--' + statusTone">{{ statusLabel }}</span>
+            <span class="guide-badge" [class]="'guide-badge guide-badge--' + statusTone"><i aria-hidden="true"></i>{{ statusLabel }}</span>
           }
         </div>
       }
@@ -28,20 +28,20 @@
         <p class="guide-topbar__subtitle">{{ subtitle }}</p>
       }
       @if (hasMeta) {
-        <div class="guide-topbar__meta">
+        <dl class="guide-topbar__meta">
           @if (updatedAt) {
-            <span>Mise a jour: {{ updatedAt }}</span>
+            <div><dt>Mise à jour</dt><dd>{{ updatedAt }}</dd></div>
           }
           @if (gameVersion) {
-            <span>Version du jeu: {{ gameVersion }}</span>
+            <div><dt>Version du jeu</dt><dd>{{ gameVersion }}</dd></div>
           }
           @if (readTime) {
-            <span>Lecture: {{ readTime }}</span>
+            <div><dt>Lecture</dt><dd>{{ readTime }}</dd></div>
           }
           @if (difficulty) {
-            <span>Niveau: {{ difficulty }}</span>
+            <div><dt>Niveau</dt><dd>{{ difficulty }}</dd></div>
           }
-        </div>
+        </dl>
       }
     </div>
   </div>

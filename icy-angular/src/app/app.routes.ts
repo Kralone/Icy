@@ -70,6 +70,18 @@ export const routes: Routes = [
       }
     }
   },
+  {
+    path: 'guides/:slug',
+    loadComponent: () => import('./features/front/guide/published-guide/published-guide.component').then(m => m.PublishedGuideComponent),
+    data: {
+      animation: 'PublishedGuidePage',
+      seo: {
+        title: 'Guide Star Citizen | IceForge Industries',
+        description: 'Guide Star Citizen publie par IceForge Industries.',
+        robots: 'index,follow'
+      }
+    }
+  },
   { path: 'guides', redirectTo: 'guides/minage-star-citizen', pathMatch: 'full' },
   { path: 'guide', redirectTo: 'guides/minage-star-citizen', pathMatch: 'full' },
   { path: 'guide/minage', redirectTo: 'guides/minage-star-citizen', pathMatch: 'full' },

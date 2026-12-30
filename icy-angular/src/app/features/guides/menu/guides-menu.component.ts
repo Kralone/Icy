@@ -62,8 +62,9 @@ export class GuidesMenuComponent {
   }
 
   itemRoute(item: InternalGuideMenuItem): string {
-    return this.router.url.startsWith('/icy/outils')
-      ? `/icy/outils/guides/${item.route}`
-      : `/guides/${item.route}`;
+    if (!this.router.url.startsWith('/icy/outils')) {
+      return `/guides/${item.route}`;
+    }
+    return `/icy/outils/guides/${item.route === 'minage/confirmed' ? 'minage-avance' : item.route}`;
   }
 }

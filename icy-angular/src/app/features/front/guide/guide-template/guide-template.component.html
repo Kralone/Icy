@@ -1,10 +1,8 @@
 <section class="guide-page">
-  <div class="guide-page__bg"></div>
-
   @if (!guide.sections.length) {
-    <div class="mx-auto max-w-3xl px-6 py-24 text-center text-white">
-      <h1 class="text-3xl font-bold">Guide non publié</h1>
-      <p class="mt-3 text-white/70">Ce guide n’est pas disponible pour le moment.</p>
+    <div class="guide-empty">
+      <h1>Guide non publié</h1>
+      <p>Ce guide n’est pas disponible pour le moment.</p>
     </div>
   }
 
@@ -55,13 +53,23 @@
             [id]="section.id"
           >
             <header class="guide-card__head">
-              <h2 class="guide-card__title-row">
-                <span>{{ formatSectionTitle($index, section.title) }}</span>
+              @if (section.imageUrl) {
+                <div
+                  class="guide-card__hero-bg"
+                  [style.background-image]="'url(' + section.imageUrl + ')'"
+                  aria-hidden="true"
+                ></div>
+              }
+              <div class="guide-card__title-row">
+                <h2>
+                  <span class="guide-card__index">{{ formatStep($index + 1) }}</span>
+                  <span>{{ formatSectionLabel(section.title) }}</span>
+                </h2>
                 <button
                   type="button"
                   class="guide-card__copy-link-btn"
                   [attr.aria-label]="'Copier le lien du chapitre ' + formatSectionLabel(section.title)"
-                  title="Copier le lien de ce chapitre"
+                  title="Copier le lien"
                   (click)="copySectionLink(section.id)"
                 >
                   <svg viewBox="0 0 256 256" aria-hidden="true">
@@ -75,23 +83,16 @@
                     />
                   </svg>
                   @if (copiedSectionId === section.id) {
-                    <span class="guide-card__copy-toast" role="status" aria-live="polite">Lien copie</span>
+                    <span class="guide-card__copy-toast" role="status" aria-live="polite">Lien copié</span>
                   }
                 </button>
-              </h2>
+              </div>
               @if (section.summary) {
                 <p class="guide-card__summary" [innerHTML]="formatInline(section.summary, section)"></p>
               }
             </header>
 
-            @if (section.imageUrl) {
-              <div
-                class="guide-card__hero-bg"
-                [style.background-image]="'url(' + section.imageUrl + ')'"
-                aria-hidden="true"
-              ></div>
-            }
-
+            <div class="guide-card__body">
             @if (section.blocks?.length) {
               <div class="guide-card__flow">
                 @for (block of section.blocks; track trackBlock($index, block)) {
@@ -218,7 +219,7 @@
                 </aside>
               }
             }
-
+            </div>
           </article>
         }
       </main>

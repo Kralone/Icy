@@ -32,7 +32,14 @@ describe('SSR route policy', () => {
     expect(isKnownAppRoute('/mentions-legales')).toBe(true);
     expect(isKnownAppRoute('/confidentialite')).toBe(true);
     expect(isKnownAppRoute('/definitely-not-a-route')).toBe(false);
-    expect(isKnownAppRoute('/guides/also-not-a-route')).toBe(false);
+    expect(isKnownAppRoute('/guides/not/a/route')).toBe(false);
+    expect(isKnownAppRoute('/guides/Pas_Un_Slug')).toBe(false);
+  });
+
+  it('recognizes the page of a guide created in the administration', () => {
+    expect(isKnownAppRoute('/guides/storm-breaker')).toBe(true);
+    expect(isKnownAppRoute('/icy/outils/guides/storm-breaker?source=menu')).toBe(true);
+    expect(isKnownAppRoute('/guides/r%C3%A9cup%C3%A9ration')).toBe(false);
   });
 
   // nginx tire sa liste des routes Angular (generate-nginx-routes.js). Cette politique, utilisée

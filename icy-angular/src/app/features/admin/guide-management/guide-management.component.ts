@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { GuideService } from '../../../core/services/guide/guide.service';
-import { Guide } from '../../../model/guide.model';
+import { Guide, GUIDE_SLUG_PATTERN } from '../../../model/guide.model';
+
+const SLUG = new RegExp(`^${GUIDE_SLUG_PATTERN}$`);
 
 @Component({
   selector: 'app-guide-management', standalone: true, imports: [CommonModule, FormsModule, RouterLink],
@@ -22,6 +24,11 @@ export class GuideManagementComponent implements OnInit {
   open(guide?: Guide): void { this.editing = guide ?? null; this.form = guide ? { ...guide } : this.empty(); this.showForm = true; this.error = ''; }
   close(): void { this.editing = null; this.form = this.empty(); this.showForm = false; }
   save(): void {
+    this.form.slug = (this.form.slug ?? '').trim().toLowerCase();
+    if (!SLUG.test(this.form.slug)) {
+      this.error = 'Le slug n’accepte que des minuscules, des chiffres et des tirets.';
+      return;
+    }
     try {
       const parsed = JSON.parse(this.form.content || '');
       if (!Array.isArray(parsed.sections)) throw new Error();

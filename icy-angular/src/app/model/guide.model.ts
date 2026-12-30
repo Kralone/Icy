@@ -10,3 +10,6 @@ export interface Guide {
   updatedAt: string;
   createdAt: string;
 }
+
+/** Forme d'un slug de guide : il sert d'adresse `/guides/<slug>`. Le backend applique la même règle. */
+export const GUIDE_SLUG_PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*';
