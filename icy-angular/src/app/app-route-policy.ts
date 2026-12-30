@@ -1,3 +1,5 @@
+import { GUIDE_SLUG_PATTERN } from './model/guide.model';
+
 /** Routes that can be rendered at build time without a member session. */
 export const canonicalPrerenderRoutes = [
   '',
@@ -101,7 +103,7 @@ const canonicalRedirects = new Map<string, string>([
 ]);
 
 /** Guide créé dans l'administration : son adresse reprend son slug, côté public comme côté membre. */
-const publishedGuidePath = /^\/(?:icy\/outils\/)?guides\/[a-z0-9_-]+$/;
+const publishedGuidePath = new RegExp(`^/(?:icy/outils/)?guides/${GUIDE_SLUG_PATTERN}$`);
 
 function normalizePath(url: string): string {
   const path = (url.split('?')[0] || '/').replace(/\/+$/, '');
