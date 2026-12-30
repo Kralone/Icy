@@ -418,16 +418,19 @@ export class WikeloComponent implements OnInit {
   }
 
   /**
-   * Image de l'équipement, sinon celle de son modèle de base : l'ingrédient de l'échange qui porte le même nom
-   * sans le surnom de la variante, puis une autre variante du même modèle.
+   * Image de l'équipement, sinon celle de son modèle de base : l'ingrédient de l'échange qui est le même modèle,
+   * puis une autre variante de ce modèle. Une pièce d'armure n'emprunte jamais l'image d'une autre pièce.
    */
   equipmentVisual(item: WikeloEquipment): WikeloVisual {
     const own = this.equipmentImage(item);
     if (own) return { url: own, base: false };
-    const model = baseItemName(item.name);
-    const start = model.split(' ').slice(0, 2).join(' ');
-    const sameModel = (name: string) => name !== item.name && (this.normalizeName(baseItemName(name)) === this.normalizeName(model)
-      || (model.split(' ').length > 2 && baseItemName(name).startsWith(start + ' ')));
+    // Même modèle : même nom sans le surnom de la variante ; pour une armure, même modèle et même pièce.
+    const identity = (name: string) => {
+      const piece = name.trim().match(ARMOR_PIECE_PATTERN);
+      return this.normalizeName(piece ? `${piece[1]} ${ARMOR_PIECES[piece[2].toLowerCase()].label}` : baseItemName(name));
+    };
+    const model = identity(item.name);
+    const sameModel = (name: string) => name !== item.name && identity(name) === model;
     for (const recipe of item.recipes ?? []) for (const entry of recipe.ingredients) {
       const url = sameModel(entry.name) ? this.chipImage(entry) : null;
       if (url) return { url, base: true };

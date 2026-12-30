@@ -224,6 +224,14 @@ describe('Wikelo catalogue', () => {
     expect(component.equipmentVisual(crimson)).toEqual({ url: null, base: false });
     expect(component.equipmentVisual(legs)).toEqual({ url: '/legs.webp', base: true });
     expect(component.armorVisuals(component.filteredArmorSets[0])).toEqual([{ url: '/legs.webp', base: true }]);
+    // Une pièce n'emprunte pas l'image d'une autre pièce de la même armure.
+    const geistLegs = item(5, 'Geist Armor Legs Snow Camo', 'ARMOR', null);
+    const geistHelmet = item(6, 'Geist Armor Helmet Snow Camo', 'ARMOR', '/geist-helmet.webp');
+    const geistLegsBase = item(7, 'Geist Armor Legs ASD Edition', 'ARMOR', '/geist-legs.webp');
+    component.equipment = [geistLegs, geistHelmet];
+    expect(component.equipmentVisual(geistLegs)).toEqual({ url: null, base: false });
+    component.equipment = [geistLegs, geistHelmet, geistLegsBase];
+    expect(component.equipmentVisual(geistLegs)).toEqual({ url: '/geist-legs.webp', base: true });
   });
 
   it('illustrates an ingredient with the image the same object has in another exchange', () => {
