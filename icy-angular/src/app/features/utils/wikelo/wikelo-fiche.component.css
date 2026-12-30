@@ -84,9 +84,10 @@
   .fiche-lineup { inset: 1.25rem 1.25rem auto; height: 12.5rem; }
 }
 @media (max-width: 699px) {
-  .fiche-backdrop { padding: 0; }
-  .fiche { border-radius: 0; border-width: 0; min-height: 100%; }
-  .fiche-hero { min-height: 18rem; padding: 1.1rem; }
+  .fiche-backdrop { padding: var(--public-topbar-offset, 0px) 0 0; }
+  .fiche { min-height: calc(100dvh - var(--public-topbar-offset, 0px)); }
+  .fiche { border-radius: 0; border-width: 0; }
+  .fiche-hero { min-height: 18rem; padding: 4.25rem 1.1rem 1.1rem; }
   .fiche-hero--item { padding-top: 14rem; }
   .fiche-body { padding: 1.1rem; }
   .recipe { padding: 12px; }
