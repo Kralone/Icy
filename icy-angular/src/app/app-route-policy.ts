@@ -100,6 +100,9 @@ const canonicalRedirects = new Map<string, string>([
   ['/guide/ressources', '/utilitaires/ressources-minage']
 ]);
 
+/** Guide créé dans l'administration : son adresse reprend son slug, côté public comme côté membre. */
+const publishedGuidePath = /^\/(?:icy\/outils\/)?guides\/[a-z0-9_-]+$/;
+
 function normalizePath(url: string): string {
   const path = (url.split('?')[0] || '/').replace(/\/+$/, '');
   return path || '/';
@@ -107,7 +110,7 @@ function normalizePath(url: string): string {
 
 export function isKnownAppRoute(url: string): boolean {
   const path = normalizePath(url);
-  return knownRoutes.has(path) || canonicalRedirects.has(path);
+  return knownRoutes.has(path) || canonicalRedirects.has(path) || publishedGuidePath.test(path);
 }
 
 export function resolveCanonicalRedirect(url: string): string | undefined {

@@ -80,5 +80,9 @@ export const memberToolsRoutes: Routes = [
   {
     path: 'guides/hathor',
     loadComponent: () => import('../front/guide/hathor-guide/hathor-guide.component').then(m => m.HathorGuideComponent)
+  },
+  {
+    path: 'guides/:slug',
+    loadComponent: () => import('../front/guide/published-guide/published-guide.component').then(m => m.PublishedGuideComponent)
   }
 ];

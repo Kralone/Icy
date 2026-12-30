@@ -20,9 +20,24 @@ export function mergePublishedGuide(base: GuideDocument, remote: Guide): GuideDo
       updatedAt: remote.updatedAt ? new Date(remote.updatedAt).toLocaleDateString('fr-FR') : base.updatedAt,
       gameVersion: remote.gameVersion || base.gameVersion,
       status: statusBadge(remote.status),
-      sections: content.sections
+      sections: content.sections.length ? content.sections : base.sections
     };
   } catch { return base; }
+}
+
+export function emptyGuideDocument(slug: string): GuideDocument {
+  return {
+    slug,
+    title: '',
+    subtitle: '',
+    showTopbarTabs: false,
+    updatedAt: '',
+    readTime: '',
+    difficulty: '',
+    status: { label: '', tone: 'writing' },
+    tags: [],
+    sections: []
+  };
 }
 
 export function hideUnpublishedGuide(base: GuideDocument, error: { status?: number }): GuideDocument {
