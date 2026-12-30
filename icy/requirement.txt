@@ -1,9 +1,9 @@
 discord.py==2.7.1
 asyncpg==0.32.0
-python-dotenv==1.2.4
+python-dotenv==1.2.5
 
 # Rabbit
-aio-pika==10.2.7
+aio-pika==10.2.8
 
 beautifulsoup4==4.15.0
-soupsieve==4.1.5
+soupsieve==4.1.6
