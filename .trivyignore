@@ -3,3 +3,9 @@
 # refusé avant déchiffrement, une signature invalide avant décompression (JwtUtilTest).
 # À retirer dès qu'une version corrigée de jjwt existe.
 CVE-2026-142242 exp:2027-03-31
+
+# shadow-utils (login, passwd) dans l'image officielle RabbitMQ, CVE-2026-150246 : élévation de privilèges
+# locale par usermod. Aucune image officielle RabbitMQ reconstruite avec le correctif au 30/12/2026
+# (4.3.9 et 4.4.2 vérifiées). Le conteneur n'exécute ni usermod ni AccountsService.
+# À retirer dès qu'une image reconstruite existe.
+CVE-2026-150246 exp:2027-01-31

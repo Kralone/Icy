@@ -68,8 +68,8 @@ Images (volume partage via nginx)   Discord
 
 ### Infra
 
-- PostgreSQL 18.6 pour la persistence.
-- RabbitMQ 4.3.7 pour la messagerie asynchrone.
+- PostgreSQL 18.7 pour la persistence.
+- RabbitMQ 4.3.9 pour la messagerie asynchrone.
 - Nginx pour servir le front et les images.
 
 ## Structure du repo
