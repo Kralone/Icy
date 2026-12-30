@@ -5,7 +5,9 @@ import com.icy.icy_backend.db.entity.event.Event;
 import com.icy.icy_backend.db.entity.ship.Ship;
 import com.icy.icy_backend.db.entity.user.User;
 import com.icy.icy_backend.db.entity.user.UserShip;
+import com.icy.icy_backend.service.companion.GoalsChangedEvent;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -77,9 +79,11 @@ class WebSocketServiceTest {
     @Test
     void goalWebSocketSendsGoalUpdate() {
         SimpMessagingTemplate template = Mockito.mock(SimpMessagingTemplate.class);
-        GoalWebSocketService service = new GoalWebSocketService(template);
+        ApplicationEventPublisher events = Mockito.mock(ApplicationEventPublisher.class);
+        GoalWebSocketService service = new GoalWebSocketService(template, events);
 
         service.sendGoalUpdate(1L, "UPDATE");
         verify(template).convertAndSend(eq("/topic/goals"), Mockito.any(Object.class));
+        verify(events).publishEvent(new GoalsChangedEvent(1L, "UPDATE"));
     }
 }

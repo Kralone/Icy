@@ -2,7 +2,7 @@
 -- Schéma fourni par Spring, adapté à PostgreSQL comme il le recommande : blob -> text, timestamp -> timestamptz.
 -- Le nom de table est imposé par Spring : elle reste dans le schéma par défaut (public).
 -- Une ligne = une connexion de l'app ; la supprimer déconnecte l'appareil (refresh token inutilisable).
-CREATE TABLE IF NOT EXISTS oauth2_authorization (
+CREATE TABLE oauth2_authorization (
     id varchar(100) NOT NULL,
     registered_client_id varchar(100) NOT NULL,
     principal_name varchar(200) NOT NULL,
@@ -39,5 +39,5 @@ CREATE TABLE IF NOT EXISTS oauth2_authorization (
     PRIMARY KEY (id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_oauth2_authorization_principal
+CREATE INDEX idx_oauth2_authorization_principal
     ON oauth2_authorization (registered_client_id, principal_name);

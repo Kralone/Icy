@@ -33,6 +33,13 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             "WHERE u.username = :username")
     Optional<User> findByUsernameWithRoles(@Param("username") String username);
 
+    /** Membre actif et ses rôles, relus à chaque appel d'Icy Companion. */
+    @Query("SELECT u FROM User u " +
+            "LEFT JOIN FETCH u.roles ur " +
+            "LEFT JOIN FETCH ur.role " +
+            "WHERE u.id = :id")
+    Optional<User> findByIdWithRoles(@Param("id") UUID id);
+
     /** Spécialistes actifs qui ont un pôle : les référents affichés sur les pages des pôles. */
     @Query("SELECT DISTINCT u FROM User u " +
             "JOIN u.roles ur " +

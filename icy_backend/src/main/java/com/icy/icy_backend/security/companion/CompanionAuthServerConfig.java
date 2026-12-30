@@ -8,6 +8,7 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -60,7 +61,9 @@ import java.util.List;
  *   <li>/api/oauth2/authorize, /api/oauth2/token, /api/oauth2/revoke, /api/oauth2/jwks : OAuth2 standard,
  *       code d'autorisation avec PKCE obligatoire pour l'app ;</li>
  *   <li>/api/oauth2/login : page de connexion (session HTTP limitée à ce parcours) ;</li>
- *   <li>/api/companion/** : appels du service compagnon, avec son propre jeton (client_credentials).</li>
+ *   <li>/api/companion/** : appels du service compagnon, avec son propre jeton (client_credentials) ;</li>
+ *   <li>/api/app/** : appels de l'app pour le membre connecté, avec son jeton d'accès. C'est la seule partie
+ *       d'IceForge que ce jeton ouvre : il reste refusé sur le reste de l'API du site.</li>
  * </ul>
  * Les jetons sont signés en RS256 avec une clé privée connue d'IceForge seul ; le service compagnon les vérifie avec
  * la clé publique (/api/oauth2/jwks). Les filtres de ce fichier passent avant celui du site ({@code SecurityConfig}),
@@ -72,6 +75,8 @@ public class CompanionAuthServerConfig {
 
     static final String BASE_PATH = "/api/oauth2";
     static final String LOGIN_PATH = BASE_PATH + "/login";
+    /** Adresses d'IceForge ouvertes à l'app pour le membre connecté. */
+    public static final String APP_PATH = "/api/app";
 
     @Bean
     @Order(1)
@@ -144,6 +149,36 @@ public class CompanionAuthServerConfig {
     }
 
     @Bean
+    @Order(4)
+    SecurityFilterChain companionAppChain(HttpSecurity http, JwtDecoder companionAppJwtDecoder,
+                                          CompanionAppAuthenticationConverter companionAppAuthenticationConverter) throws Exception {
+        http
+                .securityMatcher(APP_PATH + "/**")
+                // Jeton Bearer seulement, jamais de cookie : comme sur l'API du site, il n'y a rien à protéger par CSRF.
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        // Fin d'un flux d'événements et page d'erreur : renvois internes du conteneur, pas des requêtes.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
+                        .anyRequest().authenticated())
+                .oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt
+                        .decoder(companionAppJwtDecoder)
+                        .jwtAuthenticationConverter(companionAppAuthenticationConverter)));
+        return http.build();
+    }
+
+    @Bean
+    CompanionAppAuthenticationConverter companionAppAuthenticationConverter(UserRepository users, JdbcTemplate jdbc) {
+        return new CompanionAppAuthenticationConverter(users, jdbc);
+    }
+
+    /** Vérifie les jetons de l'app reçus sur /api/app/** : notre clé, notre émetteur, l'audience de l'app. */
+    @Bean
+    JwtDecoder companionAppJwtDecoder(RSAKey companionSigningKey, CompanionAuthProperties properties) throws Exception {
+        return audienceDecoder(companionSigningKey, properties, CompanionAuthProperties.APP_CLIENT_ID);
+    }
+
+    @Bean
     RegisteredClientRepository companionClients(CompanionAuthProperties properties, PasswordEncoder passwordEncoder) {
         List<RegisteredClient> clients = new ArrayList<>();
         clients.add(RegisteredClient.withId(CompanionAuthProperties.APP_CLIENT_ID)
@@ -198,12 +233,16 @@ public class CompanionAuthServerConfig {
     /** Vérifie les jetons du service compagnon reçus sur /api/companion/** : notre clé, notre émetteur, son audience. */
     @Bean
     JwtDecoder companionServiceJwtDecoder(RSAKey companionSigningKey, CompanionAuthProperties properties) throws Exception {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(companionSigningKey.toRSAPublicKey()).build();
-        OAuth2TokenValidator<Jwt> audience = JwtValidators.createDefaultWithValidators(
+        return audienceDecoder(companionSigningKey, properties, CompanionAuthProperties.SERVICE_CLIENT_ID);
+    }
+
+    private static JwtDecoder audienceDecoder(RSAKey key, CompanionAuthProperties properties, String audience) throws Exception {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(key.toRSAPublicKey()).build();
+        OAuth2TokenValidator<Jwt> validator = JwtValidators.createDefaultWithValidators(
                 List.of(new org.springframework.security.oauth2.jwt.JwtIssuerValidator(properties.getIssuer()),
                         new org.springframework.security.oauth2.jwt.JwtClaimValidator<List<String>>("aud",
-                                aud -> aud != null && aud.contains(CompanionAuthProperties.SERVICE_CLIENT_ID))));
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(audience));
+                                aud -> aud != null && aud.contains(audience))));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(validator));
         return decoder;
     }
 
