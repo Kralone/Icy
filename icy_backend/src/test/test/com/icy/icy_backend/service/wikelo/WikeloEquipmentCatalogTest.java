@@ -30,4 +30,22 @@ class WikeloEquipmentCatalogTest {
         assertThat(WikeloEquipmentCatalog.recipesFor("Testudo Helmet Clanguard", recipes)).isEmpty();
         assertThat(recipe.ingredients().getFirst().quantity()).isEqualTo("24 SCU");
     }
+
+    @Test void ingredientsCarryTheirCatalogImage() {
+        var images = org.mockito.Mockito.mock(WikeloCatalogImages.class);
+        org.mockito.Mockito.when(images.byExternalId(java.util.Set.of("f55"))).thenReturn(
+                java.util.Map.of("f55", "https://media.example/f55.jpg"));
+        var catalog = new WikeloEquipmentCatalog(null, null, images);
+        var recipe = new WikeloEquipmentRecipe("trade", "Big Style LMG", "None", "https://example.test/trade", "v1",
+                java.util.List.of(new WikeloEquipmentRecipe.Ingredient("F55 LMG", "1", "f55", null, null),
+                        new WikeloEquipmentRecipe.Ingredient("Wikelo Favor", "1")),
+                java.util.List.of(new WikeloEquipmentRecipe.Reward("F55 \"Shadowflux\" LMG", "1")), 10);
+
+        var result = catalog.illustrated(java.util.List.of(recipe)).getFirst();
+
+        assertThat(result.ingredients()).extracting(WikeloEquipmentRecipe.Ingredient::imageUrl)
+                .containsExactly("https://media.example/f55.jpg", null);
+        assertThat(result.reputationGain()).isEqualTo(10);
+        assertThat(result.rewards()).isEqualTo(recipe.rewards());
+    }
 }

@@ -1,0 +1,97 @@
+/* Fiche d'un échange, ouverte par-dessus la page : bandeau à l'image de l'objet, puis le détail. */
+.fiche-backdrop { position: fixed; inset: 0; z-index: 90; overflow-y: auto; overscroll-behavior: contain; padding: calc(var(--public-topbar-offset, 0px) + clamp(12px, 3vh, 36px)) 16px clamp(12px, 3vh, 36px); background: rgb(2 6 12 / 0.82); backdrop-filter: blur(6px); }
+.fiche { width: min(1320px, 100%); margin: 0 auto; border-radius: 20px; overflow: hidden; border: 1px solid rgb(var(--tone) / 0.35); background: linear-gradient(180deg, #0b1324, #0a111c); box-shadow: 0 40px 120px rgb(0 0 0 / 0.6); }
+.fiche-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 14px; min-height: 24rem; padding: 1.75rem; border-bottom: 1px solid var(--line); }
+.fiche-image { position: absolute; inset: 0; z-index: -2; }
+.fiche-image img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+.fiche-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(10 17 28 / 0.92) 0%, rgb(10 17 28 / 0.55) 42%, transparent 75%), linear-gradient(0deg, #0b1324 2%, transparent 55%); }
+.fiche-hero--item { min-height: 19rem; padding-right: min(52%, 40rem); background: radial-gradient(circle at 76% 50%, rgb(var(--tone) / 0.16), transparent 62%), #08111b; }
+.fiche-hero--item::after { content: none; }
+.fiche-lineup { position: absolute; z-index: -1; inset: 1.5rem 4.5rem 1.5rem 50%; display: flex; gap: 8px; overflow: hidden; border-radius: 14px; }
+.fiche-lineup img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; border-radius: 10px; }
+.fiche-close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.22); background: rgb(3 10 17 / 0.64); color: #fff; font-size: 1.4rem; line-height: 1; }
+.fiche-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.fiche h2 { margin: 0; font-size: clamp(1.9rem, 4vw, 3.2rem); line-height: 1.05; font-weight: 800; color: #f8fafc; text-shadow: 0 2px 18px rgb(0 0 0 / 0.6); overflow-wrap: anywhere; }
+.fiche-hero--item h2 { font-size: clamp(1.6rem, 3vw, 2.4rem); }
+.fiche-subtitle { margin: 0; color: var(--muted); font-size: 14px; }
+.fiche-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.fiche-facts > div { padding: 7px 13px; border-radius: 10px; border: 1px solid rgb(255 255 255 / 0.12); background: rgb(8 14 24 / 0.7); backdrop-filter: blur(6px); }
+.fiche-facts dt { font-size: 11px; color: var(--muted); }
+.fiche-facts dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: #f1f5f9; }
+.create-goal { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; border-color: rgb(var(--tone) / 0.5); color: var(--accent); background: rgb(8 14 24 / 0.7); --craft-icon-size: 16px; }
+.create-goal:hover { background: rgb(var(--tone) / 0.14); }
+.fiche-body { display: grid; gap: 24px; padding: 1.5rem 1.75rem 1.75rem; }
+.fiche-body section { min-width: 0; }
+.fiche-body h3 { display: flex; align-items: baseline; gap: 8px; font-size: 16px; margin: 0 0 12px; color: #f4f8fc; }
+.fiche-body h3 > span { color: var(--muted); font-size: 12px; font-weight: 400; }
+.fiche-body h4 { font-size: 12px; font-weight: 600; color: #adbdcd; margin: 0 0 9px; }
+.item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.item-grid li { border-radius: 10px; border: 1px solid var(--line); padding: 10px 13px; font-size: 14px; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
+
+.recipes { display: grid; gap: 14px; }
+.recipe { border: 1px solid var(--line); border-radius: 14px; background: rgb(255 255 255 / 0.025); padding: 16px; }
+.recipe-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 14px; }
+.recipe-heading h3 { margin: 0; }
+.recipe-reputations { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font-size: 12px; color: var(--muted); }
+.reputation-gain b { color: var(--gain); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.recipe-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.recipe-items { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 12px; margin: 0; padding: 0; }
+.recipe-rewards li { display: flex; align-items: baseline; gap: 9px; border-radius: 10px; border: 1px solid var(--line); padding: 8px 11px; font-size: 13px; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+.recipe-rewards li strong { flex: none; color: #c6d4e1; font-variant-numeric: tabular-nums; }
+
+.equipment-spec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 0; }
+.equipment-spec-grid > div { border: 1px solid var(--line); border-radius: 10px; background: rgb(255 255 255 / 0.025); padding: 11px 13px; }
+.equipment-spec-grid dt { font-size: 12px; line-height: 1.4; color: var(--muted); margin-bottom: 6px; }
+.equipment-spec-grid dd { color: #f4f8fc; font-size: 16px; font-weight: 600; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
+.equipment-spec-grid [data-tone="protection"] dd { color: var(--gain); }
+.equipment-prose { max-width: 84ch; }
+.equipment-prose p { margin: 0 0 12px; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+.equipment-prose p:last-child { margin-bottom: 0; }
+
+.armor-piece-list ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+.armor-piece { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: rgb(255 255 255 / 0.025); }
+.armor-piece.piece-unavailable { border-style: dashed; }
+.armor-piece__media { width: 88px; height: 88px; border-radius: 9px; overflow: hidden; background: radial-gradient(circle at 50% 45%, #22344a, #0a1422); }
+.armor-piece__media img { width: 100%; height: 100%; object-fit: contain; }
+.armor-piece__media img.generic { object-fit: cover; filter: saturate(.55) brightness(.5); }
+.armor-piece__body { display: grid; gap: 3px; min-width: 0; }
+.armor-piece__body strong { color: #f4f8fc; font-size: 14px; overflow-wrap: anywhere; }
+.armor-piece__label { color: var(--muted); font-size: 12px; }
+.armor-piece__state { color: #fde68a; font-size: 12px; }
+.armor-piece__specs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; }
+.armor-piece__specs div { display: flex; gap: 6px; align-items: baseline; font-size: 12px; }
+.armor-piece__specs dt { color: #8fa5b8; }
+.armor-piece__specs dd { margin: 0; color: #dbe9f5; font-weight: 600; }
+.armor-piece__prose { margin-top: 6px; font-size: 12px; }
+.armor-piece__prose summary { cursor: pointer; color: #c6d4e1; }
+.armor-piece__prose p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+.modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgb(2 6 12 / 0.85); padding: 20px; }
+.goal-modal { background: #0b1324; border: 1px solid rgb(var(--tone) / 0.35); border-radius: 16px; padding: 26px; width: min(560px, 100%); max-height: 90vh; overflow: auto; }
+.goal-modal h2 { margin-top: 0; }
+.goal-modal h3 { font-size: 15px; margin: 24px 0 10px; }
+.goal-modal label { display: block; font-size: 13px; margin-bottom: 8px; }
+.goal-modal input { width: 100%; min-width: 0; background: #0b1324; border: 1px solid var(--line); color: #fff; border-radius: 12px; padding: 11px 13px; min-height: 46px; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--accent); margin: 0 0 14px; }
+.ingredient-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ingredient-list li { padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.ingredient-list .quantity { color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+
+@media (max-width: 899px) {
+  .recipe-columns { grid-template-columns: 1fr; }
+  .fiche-hero--item { padding-right: 1.75rem; padding-top: 15rem; }
+  .fiche-lineup { inset: 1.25rem 1.25rem auto; height: 12.5rem; }
+}
+@media (max-width: 699px) {
+  .fiche-backdrop { padding: 0; }
+  .fiche { border-radius: 0; border-width: 0; min-height: 100%; }
+  .fiche-hero { min-height: 18rem; padding: 1.1rem; }
+  .fiche-hero--item { padding-top: 14rem; }
+  .fiche-body { padding: 1.1rem; }
+  .recipe { padding: 12px; }
+  .equipment-spec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .armor-piece-list ul { grid-template-columns: 1fr; }
+  .goal-modal { padding: 20px; }
+  .modal-actions { flex-wrap: wrap; }
+}

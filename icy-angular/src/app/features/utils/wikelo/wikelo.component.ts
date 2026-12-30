@@ -42,8 +42,6 @@ export interface ArmorSet {
   /** Échanges distincts du set : un même échange récompense souvent plusieurs pièces. */
   recipes: WikeloEquipmentRecipe[];
   available: boolean;
-  /** Jusqu'à cinq visuels, dans l'ordre des pièces. */
-  images: string[];
 }
 
 /**
@@ -60,7 +58,7 @@ export function groupArmorSets(items: WikeloEquipment[]): ArmorSet[] {
     const key = (piece ? `${model}|${variant}` : `piece|${item.name}`).toLowerCase();
     let set = sets.get(key);
     if (!set) {
-      set = { key, name: piece ? [model, variant].filter(Boolean).join(' ') : item.name, manufacturer: item.manufacturer, pieces: [], recipes: [], available: false, images: [] };
+      set = { key, name: piece ? [model, variant].filter(Boolean).join(' ') : item.name, manufacturer: item.manufacturer, pieces: [], recipes: [], available: false };
       sets.set(key, set);
     }
     set.manufacturer ??= item.manufacturer;
@@ -96,17 +94,20 @@ type WikeloView = 'ships' | EquipmentView;
 type WikeloSort = 'name' | 'reputation';
 /** Ingrédient d'un échange, tel qu'il s'affiche sur sa ligne. */
 export interface WikeloChip { quantity: string | null; name: string; imageUrl?: string | null; }
-/** Série d'un vaisseau Wikelo : le modèle, le nom de la série tel que le jeu l'écrit et sa teinte (triplet RVB). */
-export interface WikeloSeries { model: string; series: string | null; tone: string; }
-/** Teinte de l'Emporium (turquoise de son enseigne), reprise par les séries sans couleur propre. */
-export const WIKELO_TONE = '45 212 191';
-const SERIES_TONES: Record<string, string> = { war: '248 113 113', sneak: '167 139 250', work: '163 230 53' };
+/** Série d'un vaisseau Wikelo : le modèle et le nom de la série tel que le jeu l'écrit. */
+export interface WikeloSeries { model: string; series: string | null; }
+/** Visuel d'une carte : l'image de l'objet, sinon celle de son modèle de base ({@code base}), sinon aucune. */
+export interface WikeloVisual { url: string | null; base: boolean; }
 
 /** « Tiburon Wikelo War Special » : modèle « Tiburon », série « War Special ». Un nom sans série reste entier. */
 export function wikeloSeries(name: string): WikeloSeries {
-  const match = name.trim().match(/^(.*?)\s+Wikelo\s+((?:(\w+)\s+)?Special)$/i);
-  if (!match) return { model: name.trim(), series: null, tone: WIKELO_TONE };
-  return { model: match[1], series: match[2], tone: SERIES_TONES[(match[3] ?? '').toLowerCase()] ?? WIKELO_TONE };
+  const match = name.trim().match(/^(.*?)\s+Wikelo\s+((?:\w+\s+)?Special)$/i);
+  return match ? { model: match[1], series: match[2] } : { model: name.trim(), series: null };
+}
+
+/** Nom du modèle sans le surnom de la variante : « F55 "Shadowflux" LMG » donne « F55 LMG ». */
+export function baseItemName(name: string): string {
+  return name.replace(/["“][^"”]*["”]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 /** Nombre d'ingrédients montrés sur une ligne avant le « +N ». */
 const ROW_CHIPS = 8;
@@ -119,7 +120,7 @@ type EquipmentPresentation = { characteristics: EquipmentCharacteristic[]; parag
   imports: [FormsModule, RouterLink, A11yModule, AsyncStateComponent, NgTemplateOutlet, WikeloShipDetailsComponent, CatalogIconComponent, CraftIconComponent],
   templateUrl: './wikelo.component.html',
   // Fiches dépliées et fenêtre d'objectif : feuille séparée, sous le budget de style par fichier.
-  styleUrls: ['./wikelo.component.css', './wikelo-cards.component.css', './wikelo-rows.component.css', './wikelo-sheet.component.css'],
+  styleUrls: ['./wikelo.component.css', './wikelo-cards.component.css', './wikelo-fiche.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class WikeloComponent implements OnInit {
@@ -196,34 +197,6 @@ export class WikeloComponent implements OnInit {
     private route: ActivatedRoute,
     private destroyRef: DestroyRef
   ) {
-    destroyRef.onDestroy(() => { if (this.scrollFrame !== null) cancelAnimationFrame(this.scrollFrame); });
-  }
-
-  private scrollFrame: number | null = null;
-
-  /**
-   * Une seule fiche est ouverte à la fois : quand celle du dessus se referme, la page est décalée d'autant
-   * pour que la ligne cliquée reste sous le doigt. La mesure attend l'image suivante, une fois la fiche retirée.
-   */
-  private keepInPlace(event?: Event): void {
-    const row = event?.currentTarget instanceof HTMLElement ? event.currentTarget.closest<HTMLElement>('.row') : null;
-    if (!row || typeof requestAnimationFrame === 'undefined') return;
-    const top = row.getBoundingClientRect().top;
-    if (this.scrollFrame !== null) cancelAnimationFrame(this.scrollFrame);
-    this.scrollFrame = requestAnimationFrame(() => {
-      this.scrollFrame = null;
-      const shift = row.getBoundingClientRect().top - top;
-      if (Math.abs(shift) >= 1) (this.scroller(row) ?? window).scrollBy(0, shift);
-    });
-  }
-
-  /** Dans l'espace membre, c'est le contenu de la mise en page qui défile, pas la fenêtre. */
-  private scroller(row: HTMLElement): HTMLElement | null {
-    for (let node = row.parentElement; node; node = node.parentElement) {
-      const overflow = getComputedStyle(node).overflowY;
-      if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) return node;
-    }
-    return null;
   }
 
   ngOnInit(): void {
@@ -329,7 +302,7 @@ export class WikeloComponent implements OnInit {
     const cached = this.armorSetCache;
     // La liste filtrée change d'instance à chaque changement de recherche, d'ingrédient ou de tri.
     if (cached && cached.source === source) return cached.sets;
-    const sets = groupArmorSets(source).map(set => ({ ...set, images: set.pieces.map(piece => this.equipmentImage(piece.item)).filter((url): url is string => !!url).slice(0, 5) }));
+    const sets = groupArmorSets(source);
     // Le tri par nom de set est celui du regroupement ; par réputation, le meilleur échange du set passe devant.
     const gain = (set: ArmorSet) => Math.max(0, ...set.recipes.map(recipe => recipe.reputationGain ?? 0));
     if (this.sort === 'reputation') sets.sort((left, right) => gain(right) - gain(left));
@@ -339,8 +312,7 @@ export class WikeloComponent implements OnInit {
   get availableArmorSets(): ArmorSet[] { return this.filteredArmorSets.filter(set => set.available); }
   get unavailableArmorSets(): ArmorSet[] { return this.filteredArmorSets.filter(set => !set.available); }
 
-  toggleArmorSet(key: string, event?: Event): void {
-    this.keepInPlace(event);
+  toggleArmorSet(key: string): void {
     this.expandedArmorSet = this.expandedArmorSet === key ? null : key;
   }
 
@@ -350,6 +322,9 @@ export class WikeloComponent implements OnInit {
     if (!this.equipmentLoaded) return null;
     return view === 'armor' ? this.filteredArmorSets.length : this.filteredEquipmentIn(view).length;
   }
+
+  /** « 1 échange », « 47 échanges ». */
+  counted(count: number | null, noun: string): string { return `${count ?? 0} ${noun}${(count ?? 0) > 1 ? 's' : ''}`; }
 
   private optionCache: { ships: WikeloShip[]; equipment: WikeloEquipment[]; names: string[] } | null = null;
   /** Ingrédients demandés par au moins un échange, tous onglets confondus. */
@@ -394,8 +369,76 @@ export class WikeloComponent implements OnInit {
     return top;
   }
 
-  chipImage(chip: { imageUrl?: string | null }): string | null {
-    return chip.imageUrl && !this.failedImages.has(chip.imageUrl) ? chip.imageUrl : null;
+  private imageIndexCache: { ships: WikeloShip[]; equipment: WikeloEquipment[]; images: Map<string, string> } | null = null;
+  /** Visuels connus par nom d'objet : ingrédients des échanges, puis fiches d'équipement. */
+  private get imageIndex(): Map<string, string> {
+    const cached = this.imageIndexCache;
+    if (cached && cached.ships === this.ships && cached.equipment === this.equipment) return cached.images;
+    const images = new Map<string, string>();
+    const add = (name: string, url: string | null | undefined) => {
+      const key = this.normalizeName(name);
+      if (url && key && !images.has(key)) images.set(key, url);
+    };
+    for (const ship of this.ships) for (const entry of ship.ingredients ?? []) add(entry.name, entry.imageUrl);
+    for (const item of this.equipment) for (const recipe of item.recipes ?? []) for (const entry of recipe.ingredients) add(entry.name, entry.imageUrl);
+    for (const item of this.equipment) add(item.name, item.imageUrl);
+    this.imageIndexCache = { ships: this.ships, equipment: this.equipment, images };
+    return images;
+  }
+
+  /** Visuel d'un ingrédient : le sien, sinon celui du même objet vu dans un autre échange. */
+  chipImage(chip: { name: string; imageUrl?: string | null }): string | null {
+    const known = this.imageIndex.get(this.normalizeName(chip.name));
+    return [chip.imageUrl, known].find(url => !!url && !this.failedImages.has(url)) ?? null;
+  }
+
+  /** Image du vaisseau, sinon celle du modèle du catalogue dont il porte le nom (« ATLS Orange Line » : « ATLS »). */
+  shipVisual(ship: WikeloShip): WikeloVisual {
+    const own = this.getShipImage(ship.shipName, ship.rewardUuid, ship.rewardImageUrl);
+    if (own) return { url: own, base: false };
+    const image = this.baseShip(ship)?.imageUrl;
+    const usable = !!image && !image.includes('/catalog-fallback.svg') && !this.failedImages.has(image);
+    return { url: usable ? image : null, base: usable };
+  }
+
+  private baseShipCache: { catalog: Ship[]; found: WeakMap<WikeloShip, Ship | null> } | null = null;
+  /** Modèle du catalogue dont le nom entier, le plus long possible, se lit dans celui de l'offre. */
+  private baseShip(ship: WikeloShip): Ship | null {
+    if (this.baseShipCache?.catalog !== this.catalogShips) this.baseShipCache = { catalog: this.catalogShips, found: new WeakMap() };
+    const found = this.baseShipCache.found;
+    if (!found.has(ship)) {
+      const words = (value: string) => ` ${value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+      const offer = words(ship.shipName);
+      const base = this.catalogShips
+        .filter(candidate => words(candidate.name).length > 4 && offer.includes(words(candidate.name)))
+        .sort((left, right) => right.name.length - left.name.length)[0] ?? null;
+      found.set(ship, base);
+    }
+    return found.get(ship) ?? null;
+  }
+
+  /**
+   * Image de l'équipement, sinon celle de son modèle de base : l'ingrédient de l'échange qui porte le même nom
+   * sans le surnom de la variante, puis une autre variante du même modèle.
+   */
+  equipmentVisual(item: WikeloEquipment): WikeloVisual {
+    const own = this.equipmentImage(item);
+    if (own) return { url: own, base: false };
+    const model = baseItemName(item.name);
+    const start = model.split(' ').slice(0, 2).join(' ');
+    const sameModel = (name: string) => name !== item.name && (this.normalizeName(baseItemName(name)) === this.normalizeName(model)
+      || (model.split(' ').length > 2 && baseItemName(name).startsWith(start + ' ')));
+    for (const recipe of item.recipes ?? []) for (const entry of recipe.ingredients) {
+      const url = sameModel(entry.name) ? this.chipImage(entry) : null;
+      if (url) return { url, base: true };
+    }
+    const sibling = this.equipment.find(other => other.family === item.family && sameModel(other.name) && !!this.equipmentImage(other));
+    return sibling ? { url: this.equipmentImage(sibling), base: true } : { url: null, base: false };
+  }
+
+  /** Visuels des pièces du set, dans l'ordre : chaque pièce garde son image, sinon celle de son modèle de base. */
+  armorVisuals(set: ArmorSet): WikeloVisual[] {
+    return set.pieces.map(piece => this.equipmentVisual(piece.item)).filter(visual => !!visual.url);
   }
 
   /** La faveur est la monnaie de Wikelo : elle garde sa tuile dorée, faute d'image au catalogue. */
@@ -406,6 +449,16 @@ export class WikeloComponent implements OnInit {
   get openShip(): WikeloShip | null {
     return this.expandedShipName ? this.ships.find(ship => this.offerKey(ship) === this.expandedShipName) ?? null : null;
   }
+
+  get openEquipment(): WikeloEquipment | null {
+    return this.expandedEquipmentId === null ? null : this.equipment.find(item => item.id === this.expandedEquipmentId) ?? null;
+  }
+
+  get openArmorSet(): ArmorSet | null {
+    return this.expandedArmorSet ? this.filteredArmorSets.find(set => set.key === this.expandedArmorSet) ?? null : null;
+  }
+
+  closeFiche(): void { this.collapse(); }
 
   get hasFilters(): boolean { return !!this.searchTerm.trim() || !!this.ingredientFilter; }
 
@@ -423,8 +476,16 @@ export class WikeloComponent implements OnInit {
     return chips;
   }
 
+  private recipeChipCache = new WeakMap<WikeloEquipmentRecipe, WikeloChip[]>();
   recipeChips(recipe: WikeloEquipmentRecipe | undefined): WikeloChip[] {
-    return (recipe?.ingredients ?? []).map(entry => ({ name: entry.name, quantity: quantityLabel(entry.quantity) }));
+    if (!recipe) return [];
+    let chips = this.recipeChipCache.get(recipe);
+    if (!chips) {
+      chips = recipe.ingredients.map(entry => ({ name: entry.name, quantity: quantityLabel(entry.quantity),
+        imageUrl: entry.imageUrl ?? bundledWikeloImage(entry.uuid, entry.name) }));
+      this.recipeChipCache.set(recipe, chips);
+    }
+    return chips;
   }
 
   shownChips(chips: WikeloChip[]): WikeloChip[] { return chips.length > ROW_CHIPS ? chips.slice(0, ROW_CHIPS - 1) : chips; }
@@ -445,11 +506,6 @@ export class WikeloComponent implements OnInit {
 
   armorSubtitle(set: ArmorSet): string {
     return [this.knownManufacturer(set.manufacturer), set.pieces.map(piece => piece.label).join(', ')].filter(Boolean).join(' · ');
-  }
-
-  /** Premier visuel du set encore affichable. */
-  armorImage(set: ArmorSet): string | null {
-    return set.images.find(url => !this.failedImages.has(url)) ?? null;
   }
 
   /** La source écrit « Unknown » quand elle ne connaît pas le fabricant : rien n'est alors affiché. */
@@ -514,8 +570,7 @@ export class WikeloComponent implements OnInit {
     return item.imageUrl && !this.failedImages.has(item.imageUrl) ? item.imageUrl : null;
   }
 
-  toggleEquipment(id: number, event?: Event): void {
-    this.keepInPlace(event);
+  toggleEquipment(id: number): void {
     this.expandedEquipmentId = this.expandedEquipmentId === id ? null : id;
   }
 
@@ -602,8 +657,7 @@ export class WikeloComponent implements OnInit {
     return itemDetails(value);
   }
 
-  toggleDetails(shipName: string, event?: Event): void {
-    this.keepInPlace(event);
+  toggleDetails(shipName: string): void {
     this.expandedShipName = this.expandedShipName === shipName ? null : shipName;
   }
 

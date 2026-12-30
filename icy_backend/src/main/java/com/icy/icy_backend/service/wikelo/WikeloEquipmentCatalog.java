@@ -6,8 +6,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Map;
 
 /** Published equipment explicitly attributed to Wikelo; this is not an exchange recipe source. */
 @Service
@@ -91,15 +93,18 @@ public class WikeloEquipmentCatalog {
     );
     private final JdbcTemplate jdbcTemplate;
     private final WikeloEquipmentRecipeStore recipeStore;
+    private final WikeloCatalogImages images;
 
-    public WikeloEquipmentCatalog(JdbcTemplate jdbcTemplate, WikeloEquipmentRecipeStore recipeStore) {
+    public WikeloEquipmentCatalog(JdbcTemplate jdbcTemplate, WikeloEquipmentRecipeStore recipeStore,
+                                  WikeloCatalogImages images) {
         this.recipeStore = recipeStore;
         this.jdbcTemplate = jdbcTemplate;
+        this.images = images;
     }
 
     @Transactional(readOnly = true)
     public List<Equipment> getEquipment() {
-        List<WikeloEquipmentRecipe> recipes = recipeStore.published();
+        List<WikeloEquipmentRecipe> recipes = illustrated(recipeStore.published());
         var names = new LinkedHashSet<>(VERIFIED_NAMES);
         recipes.forEach(recipe -> recipe.rewards().stream().map(WikeloEquipmentRecipe.Reward::name)
                 .filter(WikeloEquipmentCatalog::isEquipmentReward).map(WikeloEquipmentCatalog::catalogName).forEach(names::add));
@@ -121,6 +126,24 @@ public class WikeloEquipmentCatalog {
                 row.getString("manufacturer"), row.getString("description"),
                 row.getString("image_url"), row.getString("source_url"), recipesFor(row.getString("name"), recipes)
         ), names.toArray());
+    }
+
+    /** Chaque ingrédient reçoit l'image de sa fiche catalogue, comme dans les échanges de vaisseaux. */
+    List<WikeloEquipmentRecipe> illustrated(List<WikeloEquipmentRecipe> recipes) {
+        var ids = new HashSet<String>();
+        for (WikeloEquipmentRecipe recipe : recipes)
+            if (recipe.ingredients() != null)
+                for (var ingredient : recipe.ingredients()) if (ingredient.uuid() != null) ids.add(ingredient.uuid());
+        Map<String, String> urls = images.byExternalId(ids);
+        if (urls.isEmpty()) return recipes;
+        return recipes.stream().map(recipe -> recipe.ingredients() == null ? recipe : new WikeloEquipmentRecipe(
+                recipe.id(), recipe.name(), recipe.reputation(), recipe.sourceUrl(), recipe.sourceVersion(),
+                recipe.ingredients().stream().map(ingredient -> {
+                    String url = ingredient.uuid() == null ? null : urls.get(ingredient.uuid());
+                    return url == null ? ingredient : new WikeloEquipmentRecipe.Ingredient(
+                            ingredient.name(), ingredient.quantity(), ingredient.uuid(), ingredient.craft(), url);
+                }).toList(),
+                recipe.rewards(), recipe.reputationGain())).toList();
     }
 
     static List<WikeloEquipmentRecipe> recipesFor(String name, List<WikeloEquipmentRecipe> recipes) {

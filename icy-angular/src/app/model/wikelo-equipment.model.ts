@@ -2,6 +2,10 @@ export interface WikeloEquipmentRecipeItem {
   name: string;
   /** Source quantity, including its unit where supplied. */
   quantity: string;
+  /** Identifiant de l'objet dans l'API ; absent des récompenses et des échanges publiés avant son ajout. */
+  uuid?: string;
+  /** Visuel de la fiche catalogue de l'objet, quand elle en a un. */
+  imageUrl?: string;
 }
 
 export interface WikeloEquipmentRecipe {

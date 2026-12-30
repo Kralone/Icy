@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, ActivatedRoute } from '@angular/router';
 import { DestroyRef } from '@angular/core';
 import { of, throwError } from 'rxjs';
-import { groupArmorSets, shipSizeLabel, WikeloComponent } from './wikelo.component';
+import { groupArmorSets, shipSizeLabel, WikeloComponent, wikeloSeries } from './wikelo.component';
 import { WikeloEquipment } from '../../../model/wikelo-equipment.model';
 import { WikeloShip } from '../../../model/wikelo-ship.model';
 import { Ship } from '../../../model/ship.model';
@@ -165,47 +165,75 @@ describe('Wikelo catalogue', () => {
     expect(component.missionName(entry)).toBe('War Mod');
   });
 
-  it('opens one exchange at a time and keeps the clicked row where it was on screen', () => {
-    const list = document.createElement('ul');
-    list.innerHTML = '<li class="row"><button type="button">Prospector</button></li>';
-    document.body.appendChild(list);
-    const row = list.querySelector('li')!;
-    const button = list.querySelector('button')!;
-    let top = 400;
-    row.getBoundingClientRect = () => ({ top } as DOMRect);
-    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
-    const frames: FrameRequestCallback[] = [];
-    const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => frames.push(callback));
-    button.addEventListener('click', event => component.toggleDetails('Prospector', event));
-    button.click();
-    expect(component.expandedShipName).toBe('Prospector');
-    // La fiche ouverte au-dessus s'est refermée : la ligne est remontée de 300 px, la page la suit.
-    top = 100;
-    frames.shift()!(0);
-    expect(scrollBy).toHaveBeenLastCalledWith(0, -300);
-    // Espace membre : le contenu défile dans son propre conteneur, c'est lui qui est décalé.
-    const content = document.createElement('div');
-    content.style.overflowY = 'auto';
-    Object.defineProperty(content, 'scrollHeight', { value: 2000 });
-    Object.defineProperty(content, 'clientHeight', { value: 800 });
-    const contentScroll = vi.fn();
-    content.scrollBy = contentScroll;
-    document.body.appendChild(content);
-    content.appendChild(list);
-    scrollBy.mockClear();
-    top = 400;
-    button.click();
-    top = 250;
-    frames.shift()!(0);
-    expect(contentScroll).toHaveBeenLastCalledWith(0, -150);
-    expect(scrollBy).not.toHaveBeenCalled();
-    expect(component.expandedShipName).toBeNull();
-    frame.mockRestore();
-    content.remove();
-    component.toggleDetails('Prospector');
-    expect(component.expandedShipName).toBe('Prospector');
-    scrollBy.mockRestore();
-    list.remove();
+  it('opens one sheet at a time, whatever the tab', () => {
+    component.ships = [offer];
+    component.toggleDetails(component.offerKey(offer));
+    expect(component.openShip).toBe(offer);
+    component.setView('weapons');
+    expect(component.openShip).toBeNull();
+    component.equipment = [{ id: 42, name: 'Zeta Weapon', family: 'FPS_WEAPON' }] as unknown as WikeloEquipment[];
+    component.toggleEquipment(42);
+    expect(component.openEquipment?.name).toBe('Zeta Weapon');
+    component.toggleEquipment(42);
+    expect(component.openEquipment).toBeNull();
+    component.toggleEquipment(42);
+    component.closeFiche();
+    expect(component.openEquipment).toBeNull();
+  });
+
+  it('splits a Wikelo series from the model without changing any other name', () => {
+    expect(wikeloSeries('Tiburon Wikelo War Special')).toEqual({ model: 'Tiburon', series: 'War Special' });
+    expect(wikeloSeries('Nox Wikelo Special')).toEqual({ model: 'Nox', series: 'Special' });
+    expect(wikeloSeries('ATLS Orange Line')).toEqual({ model: 'ATLS Orange Line', series: null });
+  });
+
+  it('falls back to the image of the base model, then to no image at all', () => {
+    component.catalogShips = [
+      { name: 'ATLS', imageUrl: '/atls.webp' }, { name: 'ATLS GEO', imageUrl: '/atls-geo.webp' },
+      { name: 'Pulse', imageUrl: '/pulse.webp' }, { name: 'Pulse LX', imageUrl: '/pulse-lx.webp' },
+      { name: 'Golem', externalId: 'golem', imageUrl: '/golem.webp' }
+    ] as Ship[];
+    const ship = (shipName: string, rewardUuid: string) => ({ ...offer, shipName, rewardUuid }) as WikeloShip;
+    // La fiche du vaisseau lui-même passe avant tout.
+    expect(component.shipVisual(ship('Golem Wikelo Work Special', 'golem'))).toEqual({ url: '/golem.webp', base: false });
+    // Sans fiche : le modèle dont le nom entier se lit dans celui de l'offre, le plus long d'abord.
+    expect(component.shipVisual(ship('ATLS Orange Line', 'paint'))).toEqual({ url: '/atls.webp', base: true });
+    expect(component.shipVisual(ship('Argo ATLS GEO IKTI', 'geo'))).toEqual({ url: '/atls-geo.webp', base: true });
+    const pulse = ship('Mirai Pulse Wikelo Special', 'pulse');
+    expect(component.shipVisual(pulse)).toEqual({ url: '/pulse.webp', base: true });
+    component.imageFailed('/pulse.webp');
+    expect(component.shipVisual(pulse)).toEqual({ url: null, base: false });
+    expect(component.shipVisual(ship('Unknown Hull', 'none'))).toEqual({ url: null, base: false });
+  });
+
+  it('shows a variant weapon or armor piece with its base model when it has no image of its own', () => {
+    const recipe = (id: string, ingredients: Array<{ name: string; quantity: string; imageUrl?: string }>) =>
+      ({ id, name: 'Trade', reputation: null, sourceUrl: '', sourceVersion: '5.0', ingredients, rewards: [] });
+    const item = (id: number, name: string, family: string, imageUrl: string | null, recipes: unknown[] = []) =>
+      ({ id, name, family, imageUrl, recipes }) as unknown as WikeloEquipment;
+    const shadowflux = item(1, 'F55 "Shadowflux" LMG', 'FPS_WEAPON', null, [recipe('a', [{ name: 'Vanduul Metal', quantity: '5', imageUrl: '/metal.webp' }, { name: 'F55 LMG', quantity: '1', imageUrl: '/f55.webp' }])]);
+    const markOne = item(2, 'F55 "Mark I" LMG', 'FPS_WEAPON', '/f55-mark.webp');
+    const crimson = item(3, 'R97 "Crimson Camo" Shotgun', 'FPS_WEAPON', null, [recipe('b', [{ name: 'R97 Shotgun', quantity: '1' }])]);
+    const legs = item(4, 'Corbel Legs Crush', 'ARMOR', null, [recipe('c', [{ name: 'Corbel Core Mire', quantity: '1', imageUrl: '/core.webp' }, { name: 'Corbel Legs Mire', quantity: '1', imageUrl: '/legs.webp' }])]);
+    component.equipment = [shadowflux, markOne, crimson, legs];
+    expect(component.equipmentVisual(markOne)).toEqual({ url: '/f55-mark.webp', base: false });
+    // L'ingrédient du même modèle passe avant une autre variante.
+    expect(component.equipmentVisual(shadowflux)).toEqual({ url: '/f55.webp', base: true });
+    component.imageFailed('/f55.webp');
+    expect(component.equipmentVisual(shadowflux)).toEqual({ url: '/f55-mark.webp', base: true });
+    expect(component.equipmentVisual(crimson)).toEqual({ url: null, base: false });
+    expect(component.equipmentVisual(legs)).toEqual({ url: '/legs.webp', base: true });
+    expect(component.armorVisuals(component.filteredArmorSets[0])).toEqual([{ url: '/legs.webp', base: true }]);
+  });
+
+  it('illustrates an ingredient with the image the same object has in another exchange', () => {
+    const illustrated = { ...offer, id: 2, ingredients: [{ name: 'Carinite (Pure)', quantity: '6', imageUrl: '/carinite.webp' }] } as unknown as WikeloShip;
+    component.ships = [offer, illustrated];
+    expect(component.chipImage({ name: 'carinite (pure)' })).toBe('/carinite.webp');
+    expect(component.chipImage({ name: 'Wikelo Favor' })).toBeNull();
+    expect(component.isFavor(' Wikelo Favor ')).toBe(true);
+    component.imageFailed('/carinite.webp');
+    expect(component.chipImage({ name: 'Carinite (Pure)', imageUrl: '/carinite.webp' })).toBeNull();
   });
 
   it('filters every tab by ingredient and announces the results on the tabs', () => {
@@ -231,10 +259,10 @@ describe('Wikelo catalogue', () => {
     expect(component.tabCount('weapons')).toBeNull();
   });
 
-  it('shows the cost of an exchange on its row, structured or not, and folds a long list', () => {
-    expect(component.shipChips(offer)).toEqual([{ name: 'Ore', quantity: '2,500 ×' }, { name: 'Token', quantity: '4 ×' }]);
+  it('shows the cost of an exchange on its card, structured or not, and folds a long list', () => {
+    expect(component.shipChips(offer)).toEqual([{ name: 'Ore', quantity: '2,500 ×', imageUrl: null }, { name: 'Token', quantity: '4 ×', imageUrl: null }]);
     const detailed = { ...offer, ingredients: [{ name: 'Quantainium', quantity: '36 SCU' }, { name: 'Wikelo Favor', quantity: '0.5' }] } as unknown as WikeloShip;
-    expect(component.shipChips(detailed)).toEqual([{ name: 'Quantainium', quantity: '36 SCU' }, { name: 'Wikelo Favor', quantity: '0,5 ×' }]);
+    expect(component.shipChips(detailed)).toEqual([{ name: 'Quantainium', quantity: '36 SCU', imageUrl: null }, { name: 'Wikelo Favor', quantity: '0,5 ×', imageUrl: null }]);
     const long = Array.from({ length: 20 }, (_, index) => ({ name: 'Item ' + index, quantity: '1 ×' }));
     expect(component.shownChips(long).length).toBe(7);
     expect(component.hiddenChips(long)).toBe(13);
@@ -267,7 +295,7 @@ describe('Wikelo catalogue', () => {
     expect(component.filteredArmorSets.map(set => set.name)).toEqual(['Ana A', 'Ana Z']);
   });
 
-  it('describes a row with what the catalogue knows and never shows an unknown manufacturer', () => {
+  it('describes a card with what the catalogue knows and never shows an unknown manufacturer', () => {
     expect(component.shipSubtitle({ ...offer, rewardManufacturer: 'MISC' } as WikeloShip, null)).toBe('MISC');
     expect(component.shipSubtitle(offer, { brand: { name: 'MISC' }, focus: 'Minage', size: 'Petit' } as Ship)).toBe('MISC · Minage · Petit');
     const weapon = { family: 'FPS_WEAPON', manufacturer: 'Unknown', description: "Type d'article : Lanceur\nFabricant : Inconnu" } as WikeloEquipment;
