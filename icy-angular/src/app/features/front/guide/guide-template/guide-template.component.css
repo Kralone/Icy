@@ -1,22 +1,22 @@
-/* Page d'un guide, style glace-forge : fond bleu nuit, cadres #0f1b29 à liseré #26384a.
-   Repères de couleur : glace pour les numéros et les fiches du catalogue, ambre pour le chapitre
-   actif et les liens. L'image d'une section reste dans son en-tête, jamais sous le texte. */
+/* Page d'un guide, style glace-forge, sur le modèle de Ressources minage : fond bleu nuit à halo,
+   panneaux à liseré glacé, pilules. Une seule teinte, la glace, pour les repères, le chapitre actif
+   et les liens. L'image d'une section reste dans son en-tête, jamais sous le texte. */
 :host {
   display: block;
 }
 
 .guide-page {
-  --g-text: #edf4fb;
-  --g-muted: #a8b8c9;
-  --g-line: #26384a;
-  --g-panel: #0f1b29;
-  --g-inset: #0b1521;
-  --g-accent: #fbbf24;
+  --g-text: #e2e8f0;
+  --g-muted: #94a3b8;
+  --g-line: rgb(255 255 255 / 0.09);
+  --g-panel: #0b1324;
   --g-ice: 125 211 252;
   --g-sticky-top: calc(var(--public-topbar-offset, 0px) + 12px);
   min-height: 100vh;
-  padding: 28px 24px 70px;
-  background: linear-gradient(180deg, #0a111c, #0f172a 45%, #111827);
+  padding: 2rem clamp(1rem, 3vw, 3rem) 4.5rem;
+  background:
+    radial-gradient(60rem 26rem at 88% -8rem, rgb(var(--g-ice) / 0.08), transparent 70%),
+    linear-gradient(180deg, #0a111c, #0f172a 45%, #111827);
   color: var(--g-text);
   /* Les fiches au survol sont en position absolue : elles ne doivent pas élargir la page. */
   overflow-x: clip;
@@ -52,7 +52,7 @@ app-member-tools-layout .guide-page {
   margin: 0;
   font-size: clamp(26px, 3vw, 34px);
   letter-spacing: -0.02em;
-  color: #f4f8fc;
+  color: #f8fafc;
 }
 
 .guide-page .guide-empty p {
@@ -75,8 +75,9 @@ app-member-tools-layout .guide-page {
   overflow-y: auto;
   padding: 16px 12px 12px;
   border: 1px solid var(--g-line);
-  border-radius: 12px;
-  background: var(--g-panel);
+  border-radius: 1rem;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.055), rgb(255 255 255 / 0.015));
+  box-shadow: inset 0 1px 0 rgb(226 240 255 / 0.12), 0 18px 40px rgb(0 0 0 / 0.3);
   scrollbar-width: thin;
 }
 
@@ -123,42 +124,42 @@ app-member-tools-layout .guide-page {
   gap: 6px;
   min-height: 40px;
   padding: 9px 10px;
-  border-radius: 8px;
-  color: #c6d4e1;
+  border-radius: 0.75rem;
+  color: #cbd5e1;
   font-size: 14px;
   line-height: 1.4;
   text-decoration: none;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 .guide-page .guide-toc__link:hover {
-  background: #16263a;
-  color: #fff;
+  background: rgb(255 255 255 / 0.04);
+  color: #f8fafc;
 }
 
 .guide-page .guide-toc__link:focus-visible,
 .guide-page .guide-card__copy-link-btn:focus-visible,
 .guide-page .guide-inline-link:focus-visible,
 .guide-page .guide-term:focus-visible {
-  outline: 2px solid var(--g-accent);
+  outline: 2px solid rgb(var(--g-ice));
   outline-offset: 2px;
 }
 
 .guide-page .guide-toc__link--active {
-  background: #1a2a3b;
-  color: #fff;
+  background: rgb(34 211 238 / 0.12);
+  color: #cffafe;
   font-weight: 600;
-  box-shadow: inset 2px 0 0 var(--g-accent);
+  box-shadow: inset 0 0 0 1px rgb(34 211 238 / 0.25);
 }
 
 .guide-page .guide-toc__index {
   font-size: 12px;
-  color: #7f95a8;
+  color: #64748b;
   font-variant-numeric: tabular-nums;
 }
 
 .guide-page .guide-toc__link--active .guide-toc__index {
-  color: var(--g-accent);
+  color: rgb(var(--g-ice));
 }
 
 /* Sections. */
@@ -170,8 +171,9 @@ app-member-tools-layout .guide-page {
 
 .guide-page .guide-card {
   border: 1px solid var(--g-line);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--g-panel);
+  box-shadow: inset 0 1px 0 rgb(226 240 255 / 0.08), 0 20px 50px rgb(0 0 0 / 0.3);
   scroll-margin-top: var(--g-sticky-top);
 }
 
@@ -191,7 +193,7 @@ app-member-tools-layout .guide-page {
 .guide-page .guide-card__hero-bg {
   position: absolute;
   inset: 0;
-  border-radius: 13px 13px 0 0;
+  border-radius: 15px 15px 0 0;
   background-size: cover;
   background-position: center;
   pointer-events: none;
@@ -203,8 +205,8 @@ app-member-tools-layout .guide-page {
   inset: 0;
   border-radius: inherit;
   background:
-    linear-gradient(90deg, #0f1b29 0%, rgb(15 27 41 / 0.9) 36%, rgb(15 27 41 / 0.4) 72%, rgb(15 27 41 / 0.2) 100%),
-    linear-gradient(0deg, #0f1b29 0%, rgb(15 27 41 / 0) 60%);
+    linear-gradient(90deg, #0b1324 8%, rgb(11 19 36 / 0.78) 45%, rgb(11 19 36 / 0.35) 100%),
+    linear-gradient(0deg, #0b1324 0%, rgb(11 19 36 / 0) 70%);
 }
 
 .guide-page .guide-card__title-row,
@@ -224,18 +226,17 @@ app-member-tools-layout .guide-page {
   align-items: baseline;
   gap: 12px;
   margin: 0;
-  font-size: clamp(21px, 2vw, 28px);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  color: #f4f8fc;
+  font-size: clamp(1.3rem, 1.9vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.25;
+  color: #f8fafc;
 }
 
 .guide-page .guide-card__index {
   flex: none;
-  font-size: 0.68em;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   color: rgb(var(--g-ice));
   font-variant-numeric: tabular-nums;
 }
@@ -247,17 +248,18 @@ app-member-tools-layout .guide-page {
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1px solid #395268;
-  border-radius: 8px;
-  background: rgb(9 19 30 / 0.7);
-  color: #cfe0ee;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 9999px;
+  background: rgb(11 19 36 / 0.8);
+  color: #cbd5e1;
   cursor: pointer;
-  transition: background-color 160ms ease, border-color 160ms ease;
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 
 .guide-page .guide-card__copy-link-btn:hover {
-  background: #203446;
-  border-color: #5b7890;
+  border-color: rgb(var(--g-ice) / 0.6);
+  background: rgb(var(--g-ice) / 0.1);
+  color: #e0f2fe;
 }
 
 .guide-page .guide-card__copy-link-btn svg {
@@ -269,22 +271,22 @@ app-member-tools-layout .guide-page {
   position: absolute;
   right: 0;
   bottom: calc(100% + 6px);
-  padding: 4px 9px;
-  border: 1px solid #395268;
-  border-radius: 7px;
-  background: var(--g-inset);
+  padding: 4px 10px;
+  border: 1px solid #36546a;
+  border-radius: 0.5rem;
+  background: #0b1525;
   color: var(--g-text);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.45);
+  box-shadow: 0 10px 24px rgb(2 8 23 / 0.6);
   pointer-events: none;
 }
 
 .guide-page .guide-card__summary {
   margin: 10px 0 0;
   max-width: 68ch;
-  color: #c6d4e1;
+  color: #cbd5e1;
   font-size: 15.5px;
   line-height: 1.55;
 }
@@ -307,7 +309,7 @@ app-member-tools-layout .guide-page {
 
 .guide-page .guide-card__text p {
   margin: 0;
-  color: #d3dfeb;
+  color: #cbd5e1;
   font-size: 16px;
   line-height: 1.7;
 }
@@ -315,7 +317,7 @@ app-member-tools-layout .guide-page {
 .guide-page .guide-card__text strong,
 .guide-page .guide-card__list strong,
 .guide-page .guide-callout strong {
-  color: #f4f8fc;
+  color: #f8fafc;
   font-weight: 600;
 }
 
@@ -329,7 +331,7 @@ app-member-tools-layout .guide-page {
 
 .guide-page .guide-card__list li {
   padding-left: 4px;
-  color: #d3dfeb;
+  color: #cbd5e1;
   font-size: 16px;
   line-height: 1.6;
 }
@@ -340,9 +342,9 @@ app-member-tools-layout .guide-page {
 
 .guide-page .guide-card__image-frame {
   overflow: hidden;
-  border: 1px solid var(--g-line);
-  border-radius: 10px;
-  background: #09131e;
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-radius: 0.75rem;
+  background: #070d19;
 }
 
 .guide-page .guide-card__image-frame img {
@@ -363,9 +365,9 @@ app-member-tools-layout .guide-page {
   display: grid;
   gap: 12px;
   padding: 16px 18px 18px;
-  border: 1px solid var(--g-line);
-  border-radius: 10px;
-  background: var(--g-inset);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-radius: 0.75rem;
+  background: rgb(255 255 255 / 0.025);
   min-width: 0;
 }
 
@@ -374,10 +376,10 @@ app-member-tools-layout .guide-page {
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 600;
   line-height: 1.3;
-  color: #f4f8fc;
+  color: #f8fafc;
 }
 
 .guide-page .guide-subsection > h3::before {
@@ -396,7 +398,7 @@ app-member-tools-layout .guide-page {
   padding: 12px 14px;
   border: 1px solid rgb(var(--tone) / 0.3);
   border-left: 3px solid rgb(var(--tone));
-  border-radius: 8px;
+  border-radius: 0.75rem;
   background: rgb(var(--tone) / 0.06);
 }
 
@@ -408,29 +410,30 @@ app-member-tools-layout .guide-page {
 .guide-page .guide-callout h3 {
   margin: 0;
   font-size: 14px;
-  font-weight: 700;
-  color: color-mix(in srgb, rgb(var(--tone)) 72%, #fff);
+  font-weight: 600;
+  color: color-mix(in srgb, rgb(var(--tone)) 55%, white);
 }
 
 .guide-page .guide-callout p {
   margin: 5px 0 0;
-  color: #d3dfeb;
+  color: #cbd5e1;
   font-size: 15px;
   line-height: 1.6;
 }
 
 /* Liens et termes dans le texte. */
 .guide-page .guide-inline-link {
-  color: var(--g-accent);
+  color: rgb(var(--g-ice));
   font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: rgb(251 191 36 / 0.45);
+  text-decoration-color: rgb(var(--g-ice) / 0.45);
   text-underline-offset: 3px;
-  transition: text-decoration-color 140ms ease;
+  transition: color 200ms ease, text-decoration-color 200ms ease;
 }
 
 .guide-page .guide-inline-link:hover {
-  text-decoration-color: var(--g-accent);
+  color: #f8fafc;
+  text-decoration-color: #f8fafc;
 }
 
 .guide-page .guide-term {
@@ -439,13 +442,13 @@ app-member-tools-layout .guide-page {
 }
 
 .guide-page .guide-term--inline {
-  border-bottom: 1px dashed rgb(var(--g-ice) / 0.6);
+  border-bottom: 1px dashed rgb(148 163 184 / 0.7);
 }
 
 .guide-page .guide-term--db {
-  color: #bfe6fb;
+  color: #e0f2fe;
   font-weight: 600;
-  border-bottom-style: solid;
+  border-bottom-color: rgb(var(--g-ice) / 0.7);
 }
 
 .guide-page .guide-term__tooltip {
@@ -455,15 +458,15 @@ app-member-tools-layout .guide-page {
   z-index: 30;
   width: min(300px, 70vw);
   padding: 10px 12px;
-  border: 1px solid #395268;
-  border-radius: 10px;
-  background: var(--g-inset);
-  color: #d3dfeb;
+  border: 1px solid #36546a;
+  border-radius: 0.5rem;
+  background: #0b1525;
+  color: #e2e8f0;
   font-size: 13px;
   font-weight: 400;
   line-height: 1.5;
   text-align: left;
-  box-shadow: 0 16px 44px rgb(0 0 0 / 0.6);
+  box-shadow: 0 10px 24px rgb(2 8 23 / 0.6);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -483,9 +486,9 @@ app-member-tools-layout .guide-page {
   width: 10px;
   height: 10px;
   margin-top: -5px;
-  background: var(--g-inset);
-  border-right: 1px solid #395268;
-  border-bottom: 1px solid #395268;
+  background: #0b1525;
+  border-right: 1px solid #36546a;
+  border-bottom: 1px solid #36546a;
   transform: translateX(-50%) rotate(45deg);
 }
 
@@ -503,15 +506,15 @@ app-member-tools-layout .guide-page {
 }
 
 .guide-page .guide-db-card__eyebrow {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: rgb(var(--g-ice));
 }
 
 .guide-page .guide-db-card__title {
-  color: #f4f8fc;
+  color: #f8fafc;
   font-size: 15px;
 }
 
@@ -524,8 +527,8 @@ app-member-tools-layout .guide-page {
   width: 100%;
   max-height: 130px;
   object-fit: cover;
-  border: 1px solid var(--g-line);
-  border-radius: 8px;
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-radius: 0.5rem;
 }
 
 .guide-page .guide-db-card__stats {
@@ -548,7 +551,7 @@ app-member-tools-layout .guide-page {
 }
 
 .guide-page .guide-db-card__stats-value {
-  color: #f4f8fc;
+  color: #f8fafc;
   font-size: 13px;
   font-weight: 600;
   text-align: right;
@@ -618,10 +621,11 @@ app-member-tools-layout .guide-page {
     top: var(--g-sticky-top);
     z-index: 5;
     margin: 0 -6px 14px;
-    padding: 5px;
-    border-radius: 11px;
-    background: #0b1622;
-    box-shadow: 0 12px 30px rgb(0 0 0 / 0.45);
+    padding: 4px;
+    border-radius: 9999px;
+    background: rgb(8 18 32 / 0.94);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 14px 35px rgb(2 6 23 / 0.28);
   }
 
   .guide-page .guide-toc h2 {
@@ -630,8 +634,9 @@ app-member-tools-layout .guide-page {
 
   .guide-page .guide-toc ul {
     display: flex;
-    gap: 6px;
+    gap: 4px;
     overflow-x: auto;
+    border-radius: 9999px;
     scrollbar-width: none;
   }
 
@@ -640,14 +645,16 @@ app-member-tools-layout .guide-page {
     align-items: center;
     gap: 8px;
     min-height: 44px;
-    padding: 8px 12px;
-    border: 1px solid transparent;
+    padding: 8px 14px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #94a3b8;
     white-space: nowrap;
   }
 
   .guide-page .guide-toc__link--active {
-    border-color: #5b7890;
-    box-shadow: inset 0 -2px 0 var(--g-accent);
+    color: #cffafe;
   }
 
   .guide-page .guide-card {
@@ -667,7 +674,7 @@ app-member-tools-layout .guide-page {
   }
 
   .guide-page .guide-card__hero-bg::after {
-    background: linear-gradient(0deg, #0f1b29 0%, rgb(15 27 41 / 0.88) 45%, rgb(15 27 41 / 0.62) 100%);
+    background: linear-gradient(0deg, #0b1324 0%, rgb(11 19 36 / 0.88) 45%, rgb(11 19 36 / 0.62) 100%);
   }
 
   .guide-page .guide-card__copy-link-btn {

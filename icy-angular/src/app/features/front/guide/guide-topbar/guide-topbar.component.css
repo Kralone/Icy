@@ -1,10 +1,10 @@
-/* En-tête d'un guide, style glace-forge : titre clair sur le fond bleu nuit, sans cadre.
-   L'ambre marque l'onglet actif ; la teinte de la pastille suit le statut du guide. */
+/* En-tête d'un guide, style glace-forge : titre argenté en capitales, sélecteur en pilule,
+   pastille d'état. La teinte de la pastille suit le statut du guide. */
 :host {
   display: block;
-  --muted: #a8b8c9;
-  --line: #26384a;
-  --accent: #fbbf24;
+  --muted: #94a3b8;
+  --line: rgb(255 255 255 / 0.09);
+  --ice: 125 211 252;
 }
 
 .guide-topbar {
@@ -17,42 +17,44 @@
   padding-bottom: 12px;
 }
 
+/* Sélecteur segmenté. */
 .guide-switcher {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 20px;
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  margin-bottom: 22px;
+  padding: 3px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 9999px;
+  background: rgb(11 19 36 / 0.8);
 }
 
 .guide-switcher__tab {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  color: #c6d4e1;
-  font-size: 14px;
-  font-weight: 500;
+  min-height: 34px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
-  transition: border-color 160ms ease, background-color 160ms ease;
+  white-space: nowrap;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
 .guide-switcher__tab:hover {
-  border-color: #46627a;
+  color: #f8fafc;
 }
 
 .guide-switcher__tab:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline: 2px solid rgb(var(--ice));
+  outline-offset: 2px;
 }
 
 .guide-switcher__tab--active {
-  color: #fff;
-  font-weight: 600;
-  border-color: #5b7890;
-  background: #1a2a3b;
-  box-shadow: inset 0 -2px 0 var(--accent);
+  background: rgb(var(--ice) / 0.2);
+  color: #f8fafc;
 }
 
 .guide-topbar--compact .guide-topbar__details,
@@ -70,33 +72,36 @@
 
 .guide-topbar h1 {
   margin: 0;
-  font-size: clamp(30px, 3.4vw, 44px);
-  line-height: 1.1;
-  letter-spacing: -0.025em;
-  color: #f4f8fc;
+  font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #f8fafc 10%, #a8b8c8 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-/* Pastille de statut, sur le modèle de la pastille de grade du menu d'administration. */
+/* Pastille d'état. */
 .guide-badge {
   --tone: 125 211 252;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
+  gap: 0.5rem;
+  padding: 0.3rem 0.8rem;
   border-radius: 9999px;
-  border: 1px solid rgb(var(--tone) / 0.45);
-  background: rgb(var(--tone) / 0.08);
-  color: color-mix(in srgb, rgb(var(--tone)) 60%, rgb(248 250 252));
-  font-size: 12px;
+  border: 1px solid rgb(var(--tone) / 0.35);
+  background: rgb(var(--tone) / 0.1);
+  color: color-mix(in srgb, rgb(var(--tone)) 55%, white);
+  font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .guide-badge i {
-  width: 8px;
-  height: 8px;
+  width: 0.45rem;
+  height: 0.45rem;
   border-radius: 9999px;
   background: rgb(var(--tone));
   box-shadow: 0 0 8px rgb(var(--tone));
@@ -108,9 +113,9 @@
 .guide-badge--alert { --tone: 251 146 60; }
 
 .guide-topbar__subtitle {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   max-width: 78ch;
-  color: var(--muted);
+  color: #cbd5e1;
   font-size: 16px;
   line-height: 1.55;
 }
@@ -119,12 +124,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px 0;
-  margin: 18px 0 0;
+  margin: 20px 0 0;
 }
 
 .guide-topbar__meta > div {
   display: grid;
-  gap: 2px;
+  gap: 4px;
   padding: 0 22px;
   border-left: 1px solid var(--line);
 }
@@ -136,20 +141,23 @@
 
 .guide-topbar__meta dt {
   font-size: 12px;
-  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #90a1b9;
 }
 
 .guide-topbar__meta dd {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: #edf4fb;
+  color: #f1f5f9;
   font-variant-numeric: tabular-nums;
 }
 
 .guide-topbar__tags-wrap {
   view-transition-name: guide-topbar-tags;
-  margin-top: 16px;
+  margin-top: 18px;
 }
 
 .guide-topbar__tags-wrap--empty {
@@ -163,11 +171,11 @@
 }
 
 .guide-tag {
-  padding: 4px 9px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: #0c1723;
-  color: #b9c7d4;
+  padding: 4px 12px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.04);
+  color: #cbd5e1;
   font-size: 12.5px;
 }
 
@@ -177,16 +185,21 @@
   }
 
   .guide-switcher {
-    flex-wrap: nowrap;
+    display: flex;
     overflow-x: auto;
-    margin: 0 -14px 16px;
-    padding: 0 14px 4px;
+    margin-bottom: 18px;
     scrollbar-width: none;
   }
 
   .guide-switcher__tab {
-    flex: none;
+    flex: 1 0 auto;
+    justify-content: center;
     min-height: 44px;
+  }
+
+  .guide-topbar h1 {
+    font-size: 1.45rem;
+    letter-spacing: 0.1em;
   }
 
   .guide-topbar__subtitle {
@@ -199,13 +212,9 @@
     gap: 12px 16px;
   }
 
-  .guide-topbar__meta > div {
-    padding: 0 0 0 12px;
-    border-left: 1px solid var(--line);
-  }
-
+  .guide-topbar__meta > div,
   .guide-topbar__meta > div:first-child {
-    padding-left: 12px;
+    padding: 0 0 0 12px;
     border-left: 1px solid var(--line);
   }
 }
