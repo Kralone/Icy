@@ -43,16 +43,20 @@ public class AppEventStream {
         Duration bounded = lifetime.compareTo(MIN_LIFETIME) < 0 ? MIN_LIFETIME
                 : lifetime.compareTo(MAX_LIFETIME) > 0 ? MAX_LIFETIME : lifetime;
         SseEmitter emitter = new SseEmitter(bounded.toMillis());
-        List<SseEmitter> mine = streams.computeIfAbsent(userId, id -> new CopyOnWriteArrayList<>());
         Runnable forget = () -> remove(userId, emitter);
         emitter.onCompletion(forget);
         emitter.onTimeout(emitter::complete);
         emitter.onError(error -> forget.run());
-        mine.add(emitter);
-        while (mine.size() > MAX_STREAMS_PER_MEMBER) {
-            SseEmitter oldest = mine.remove(0);
-            oldest.complete();
-        }
+        // Inscription et retrait passent par la même entrée de la table : un flux qui se ferme pendant
+        // qu'un autre s'ouvre ne laisse pas le nouveau dans une liste détachée.
+        List<SseEmitter> evicted = new ArrayList<>();
+        streams.compute(userId, (id, known) -> {
+            List<SseEmitter> mine = known == null ? new CopyOnWriteArrayList<>() : known;
+            mine.add(emitter);
+            while (mine.size() > MAX_STREAMS_PER_MEMBER) evicted.add(mine.remove(0));
+            return mine;
+        });
+        evicted.forEach(SseEmitter::complete);
         send(userId, emitter, SseEmitter.event().name("ready").data(Map.of(), MediaType.APPLICATION_JSON));
         return emitter;
     }

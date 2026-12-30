@@ -54,4 +54,33 @@ class AppEventStreamTest {
 
         assertThat(stream.connectedMembers()).containsExactly(pilot);
     }
+
+    @Test
+    void aStreamOpenedWhileAnotherClosesStaysRegistered() throws Exception {
+        try (var threads = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            for (int round = 0; round < 2_000; round++) {
+                SseEmitter closing = stream.open(pilot, Duration.ofMinutes(5));
+                closing.complete();
+                var start = new java.util.concurrent.CountDownLatch(1);
+                // L'envoi vers le flux fermé le retire, pendant que le suivant s'ouvre.
+                var removal = threads.submit(() -> {
+                    start.await();
+                    stream.publishTo(pilot, "goals", null);
+                    return null;
+                });
+                var opening = threads.submit(() -> {
+                    start.await();
+                    return stream.open(pilot, Duration.ofMinutes(5));
+                });
+                start.countDown();
+                removal.get();
+                SseEmitter opened = opening.get();
+
+                assertThat(stream.streamsOf(pilot)).contains(opened);
+                stream.streamsOf(pilot).forEach(SseEmitter::complete);
+                stream.publishTo(pilot, "goals", null);
+                assertThat(stream.connectedMembers()).isEmpty();
+            }
+        }
+    }
 }

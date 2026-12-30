@@ -11,6 +11,7 @@ import com.icy.icy_backend.db.repository.user.UserRepository;
 import com.icy.icy_backend.exception.definition.ForbiddenException;
 import com.icy.icy_backend.exception.definition.ResourceNotFoundException;
 import com.icy.icy_backend.security.AuthUtils;
+import com.icy.icy_backend.service.operation.OperationLock;
 import com.icy.icy_backend.service.pole.PoleAccess;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,7 +55,9 @@ public class CompanionMembershipService {
         boolean participant = participations.existsByEvent_IdAndUser_IdAndStatus(operationId, userId, CONFIRMED)
                 || assignments.findByOperationEventId(operationId).stream()
                 .anyMatch(a -> userId.equals(a.getUserId()) && a.getStatus() == OperationAssignment.Status.CONFIRMED);
-        boolean finished = operation.getEvent() != null && operation.getEvent().isFinished();
+        // L'heure de fin fait foi : le drapeau « terminé » n'est posé que toutes les cinq minutes.
+        boolean finished = operation.getEvent() != null
+                && (operation.getEvent().isFinished() || OperationLock.isClosed(operation.getEvent(), operation));
         boolean canReport = participant && !finished;
         boolean canView = participant || organizer;
         if (!canReport && !canView) throw new ForbiddenException("Tu ne participes pas à cette opération.");
