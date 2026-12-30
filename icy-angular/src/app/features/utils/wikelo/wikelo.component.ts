@@ -200,8 +200,17 @@ export class WikeloComponent implements OnInit {
     this.scrollFrame = requestAnimationFrame(() => {
       this.scrollFrame = null;
       const shift = row.getBoundingClientRect().top - top;
-      if (Math.abs(shift) >= 1) window.scrollBy(0, shift);
+      if (Math.abs(shift) >= 1) (this.scroller(row) ?? window).scrollBy(0, shift);
     });
+  }
+
+  /** Dans l'espace membre, c'est le contenu de la mise en page qui défile, pas la fenêtre. */
+  private scroller(row: HTMLElement): HTMLElement | null {
+    for (let node = row.parentElement; node; node = node.parentElement) {
+      const overflow = getComputedStyle(node).overflowY;
+      if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight) return node;
+    }
+    return null;
   }
 
   ngOnInit(): void {
@@ -305,7 +314,8 @@ export class WikeloComponent implements OnInit {
   get filteredArmorSets(): ArmorSet[] {
     const source = this.filteredEquipmentIn('armor');
     const cached = this.armorSetCache;
-    if (cached && cached.source.length === source.length && cached.source.every((item, index) => item === source[index])) return cached.sets;
+    // La liste filtrée change d'instance à chaque changement de recherche, d'ingrédient ou de tri.
+    if (cached && cached.source === source) return cached.sets;
     const sets = groupArmorSets(source).map(set => ({ ...set, images: set.pieces.map(piece => this.equipmentImage(piece.item)).filter((url): url is string => !!url).slice(0, 5) }));
     // Le tri par nom de set est celui du regroupement ; par réputation, le meilleur échange du set passe devant.
     const gain = (set: ArmorSet) => Math.max(0, ...set.recipes.map(recipe => recipe.reputationGain ?? 0));

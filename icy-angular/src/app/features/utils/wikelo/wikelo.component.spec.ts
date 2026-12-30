@@ -183,9 +183,27 @@ describe('Wikelo catalogue', () => {
     top = 100;
     frames.shift()!(0);
     expect(scrollBy).toHaveBeenLastCalledWith(0, -300);
-    frame.mockRestore();
-    component.toggleDetails('Prospector');
+    // Espace membre : le contenu défile dans son propre conteneur, c'est lui qui est décalé.
+    const content = document.createElement('div');
+    content.style.overflowY = 'auto';
+    Object.defineProperty(content, 'scrollHeight', { value: 2000 });
+    Object.defineProperty(content, 'clientHeight', { value: 800 });
+    const contentScroll = vi.fn();
+    content.scrollBy = contentScroll;
+    document.body.appendChild(content);
+    content.appendChild(list);
+    scrollBy.mockClear();
+    top = 400;
+    button.click();
+    top = 250;
+    frames.shift()!(0);
+    expect(contentScroll).toHaveBeenLastCalledWith(0, -150);
+    expect(scrollBy).not.toHaveBeenCalled();
     expect(component.expandedShipName).toBeNull();
+    frame.mockRestore();
+    content.remove();
+    component.toggleDetails('Prospector');
+    expect(component.expandedShipName).toBe('Prospector');
     scrollBy.mockRestore();
     list.remove();
   });
@@ -234,6 +252,19 @@ describe('Wikelo catalogue', () => {
     component.sort = 'reputation';
     expect(component.filteredShips).toEqual([high, low, offer]);
     expect(component.ships).toEqual([low, offer, high]);
+  });
+
+  it('reorders armor sets by reputation even when their pieces keep the same order', () => {
+    const recipe = (id: string, reputationGain: number) => ({ id, name: 'Trade', reputation: null, reputationGain, sourceUrl: '', sourceVersion: '5.0', ingredients: [], rewards: [] });
+    component.equipment = [
+      { id: 1, name: 'Ana Helmet Z', family: 'ARMOR', recipes: [recipe('z', 100)] },
+      { id: 2, name: 'Ana Legs A', family: 'ARMOR', recipes: [recipe('a', 50)] }
+    ] as unknown as WikeloEquipment[];
+    expect(component.filteredArmorSets.map(set => set.name)).toEqual(['Ana A', 'Ana Z']);
+    component.sort = 'reputation';
+    expect(component.filteredArmorSets.map(set => set.name)).toEqual(['Ana Z', 'Ana A']);
+    component.sort = 'name';
+    expect(component.filteredArmorSets.map(set => set.name)).toEqual(['Ana A', 'Ana Z']);
   });
 
   it('describes a row with what the catalogue knows and never shows an unknown manufacturer', () => {
