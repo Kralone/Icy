@@ -165,23 +165,83 @@ describe('Wikelo catalogue', () => {
     expect(component.missionName(entry)).toBe('War Mod');
   });
 
-  it('opens and closes cards but preserves nested buttons and links', () => {
-    const card = document.createElement('article');
-    card.className = 'offer';
-    card.innerHTML = '<p>Ship</p><button><span>Details</span></button><a href="#">Source</a>';
-    const eventFor = (target: Element) => { const event = new MouseEvent('click', {bubbles: true}); target.dispatchEvent(event); return event; };
-    component.onCardClick(eventFor(card.querySelector('p')!), 'Prospector');
+  it('opens one exchange at a time and keeps the clicked row where it was on screen', () => {
+    const list = document.createElement('ul');
+    list.innerHTML = '<li class="row"><button type="button">Prospector</button></li>';
+    document.body.appendChild(list);
+    const row = list.querySelector('li')!;
+    const button = list.querySelector('button')!;
+    let top = 400;
+    row.getBoundingClientRect = () => ({ top } as DOMRect);
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+    const frames: FrameRequestCallback[] = [];
+    const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => frames.push(callback));
+    button.addEventListener('click', event => component.toggleDetails('Prospector', event));
+    button.click();
     expect(component.expandedShipName).toBe('Prospector');
-    component.onCardClick(eventFor(card.querySelector('button span')!), 'Prospector');
-    component.onCardClick(eventFor(card.querySelector('a')!), 'Prospector');
-    expect(component.expandedShipName).toBe('Prospector');
-    component.closeOnOutsideClick(eventFor(card.querySelector('p')!));
-    expect(component.expandedShipName).toBe('Prospector');
-    component.onCardClick(eventFor(card.querySelector('p')!), 'Prospector');
+    // La fiche ouverte au-dessus s'est refermée : la ligne est remontée de 300 px, la page la suit.
+    top = 100;
+    frames.shift()!(0);
+    expect(scrollBy).toHaveBeenLastCalledWith(0, -300);
+    frame.mockRestore();
+    component.toggleDetails('Prospector');
     expect(component.expandedShipName).toBeNull();
-    component.expandedShipName = 'Prospector';
-    component.closeOnOutsideClick(eventFor(document.createElement('div')));
-    expect(component.expandedShipName).toBeNull();
+    scrollBy.mockRestore();
+    list.remove();
+  });
+
+  it('filters every tab by ingredient and announces the results on the tabs', () => {
+    const recipe = (id: string, name: string) => ({ id, name: 'Trade', reputation: null, sourceUrl: '', sourceVersion: '5.0',
+      ingredients: [{ name, quantity: '2' }], rewards: [] });
+    const favor = { ...offer, id: 2, shipName: 'Golem', costText: null,
+      ingredients: [{ name: 'Wikelo Favor', quantity: '8' }, { name: 'Quantainium', quantity: '36 SCU' }] } as unknown as WikeloShip;
+    component.ships = [offer, favor];
+    component.equipment = [
+      { id: 1, name: 'Zeta Weapon', family: 'FPS_WEAPON', recipes: [recipe('a', 'Wikelo Favor')] },
+      { id: 2, name: 'Alpha Weapon', family: 'FPS_WEAPON', recipes: [recipe('b', 'Carinite')] },
+      { id: 3, name: 'Ana Helmet Endro', family: 'ARMOR', recipes: [recipe('c', 'Carinite')] }
+    ] as unknown as WikeloEquipment[];
+    component.isLoading = false;
+    component.equipmentLoaded = true;
+    expect(component.ingredientOptions).toEqual(['Carinite', 'Ore', 'Quantainium', 'Token', 'Wikelo Favor']);
+    expect([component.tabCount('ships'), component.tabCount('weapons'), component.tabCount('armor')]).toEqual([2, 2, 1]);
+    component.ingredientFilter = 'Wikelo Favor';
+    expect(component.filteredShips).toEqual([favor]);
+    expect([component.tabCount('ships'), component.tabCount('weapons'), component.tabCount('armor')]).toEqual([1, 1, 0]);
+    expect(component.hasFilters).toBe(true);
+    component.equipmentLoaded = false;
+    expect(component.tabCount('weapons')).toBeNull();
+  });
+
+  it('shows the cost of an exchange on its row, structured or not, and folds a long list', () => {
+    expect(component.shipChips(offer)).toEqual([{ name: 'Ore', quantity: '2,500 ×' }, { name: 'Token', quantity: '4 ×' }]);
+    const detailed = { ...offer, ingredients: [{ name: 'Quantainium', quantity: '36 SCU' }, { name: 'Wikelo Favor', quantity: '0.5' }] } as unknown as WikeloShip;
+    expect(component.shipChips(detailed)).toEqual([{ name: 'Quantainium', quantity: '36 SCU' }, { name: 'Wikelo Favor', quantity: '0,5 ×' }]);
+    const long = Array.from({ length: 20 }, (_, index) => ({ name: 'Item ' + index, quantity: '1 ×' }));
+    expect(component.shownChips(long).length).toBe(7);
+    expect(component.hiddenChips(long)).toBe(13);
+    expect(component.shownChips(long.slice(0, 8)).length).toBe(8);
+    expect(component.hiddenChips(long.slice(0, 8))).toBe(0);
+    expect(component.quantity('several')).toBe('several');
+    expect(component.quantity(' ')).toBeNull();
+  });
+
+  it('sorts by the reputation an exchange gives, without changing the published order by name', () => {
+    const low = { ...offer, id: 2, shipName: 'Alpha', reputationGain: 20 } as WikeloShip;
+    const high = { ...offer, id: 3, shipName: 'Zulu', reputationGain: 500 } as WikeloShip;
+    component.ships = [low, offer, high];
+    expect(component.filteredShips).toEqual([low, offer, high]);
+    component.sort = 'reputation';
+    expect(component.filteredShips).toEqual([high, low, offer]);
+    expect(component.ships).toEqual([low, offer, high]);
+  });
+
+  it('describes a row with what the catalogue knows and never shows an unknown manufacturer', () => {
+    expect(component.shipSubtitle({ ...offer, rewardManufacturer: 'MISC' } as WikeloShip, null)).toBe('MISC');
+    expect(component.shipSubtitle(offer, { brand: { name: 'MISC' }, focus: 'Minage', size: 'Petit' } as Ship)).toBe('MISC · Minage · Petit');
+    const weapon = { family: 'FPS_WEAPON', manufacturer: 'Unknown', description: "Type d'article : Lanceur\nFabricant : Inconnu" } as WikeloEquipment;
+    expect(component.equipmentSubtitle(weapon)).toBe('Lanceur');
+    expect(component.equipmentSubtitle({ family: 'FPS_WEAPON', manufacturer: 'Gemini', description: null } as WikeloEquipment)).toBe('Arme · Gemini');
   });
 
   it('limits Wikelo objective controls to administrators', () => {

@@ -34,10 +34,10 @@ describe('Wikelo equipment detail rendering', () => {
     const fixture = TestBed.createComponent(WikeloComponent);
     fixture.detectChanges();
     // Une armure se présente par set : « Ana Arms Endro » appartient au set « Ana Endro ».
-    expect(fixture.nativeElement.querySelector('.armor-set h3')?.textContent).toContain('Ana Endro');
+    expect(fixture.nativeElement.querySelector('.armor-set .row-title strong')?.textContent).toContain('Ana Endro');
     fixture.componentInstance.toggleArmorSet('ana|endro');
     fixture.detectChanges();
-    const detail = fixture.nativeElement.querySelector('.equipment-description') as HTMLElement;
+    const detail = fixture.nativeElement.querySelector('.armor-set .sheet') as HTMLElement;
     expect(detail.querySelectorAll('.recipe-rewards li').length).toBe(2);
     expect(detail.querySelector('.recipe-cost')?.textContent).toContain('3 SCU');
     expect(detail.querySelector('.recipe-rewards')?.textContent).toContain('Ana Helmet Endro');
@@ -70,15 +70,15 @@ describe('Wikelo equipment detail rendering', () => {
     fixture.detectChanges();
     fixture.componentInstance.toggleArmorSet('ana|endro');
     fixture.detectChanges();
-    const heading = fixture.nativeElement.querySelector('.equipment-description .recipe-heading') as HTMLElement;
-    expect(heading.querySelector('.reputation-gain strong')?.textContent).toBe('+25');
+    const heading = fixture.nativeElement.querySelector('.armor-set .sheet .recipe-heading') as HTMLElement;
+    expect(heading.querySelector('.reputation-gain b')?.textContent).toBe('+25');
     expect(heading.querySelector('.recipe-reputation')?.textContent).toContain('Réputation requise : Very Good Customer (340)');
 
     fixture.componentInstance.setView('ships');
     fixture.detectChanges();
-    const cards = [...fixture.nativeElement.querySelectorAll('article.offer')] as HTMLElement[];
+    const cards = [...fixture.nativeElement.querySelectorAll('li.row--ship')] as HTMLElement[];
     expect(cards.map(card => card.querySelector('.reputation-gain')?.textContent?.replace(/\s+/g, ' ').trim()))
-      .toEqual(['+500 réputation Wikelo', undefined]);
+      .toEqual(['+500 réputation', undefined]);
     fixture.destroy();
   });
 });

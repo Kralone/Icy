@@ -26,6 +26,15 @@ export function itemDetails(value: string): WikeloTextItem {
     : { name: value, quantity: null };
 }
 
+/** Quantité de la source telle qu'elle s'affiche : « 36 SCU », « 50 × ». Une quantité qui n'est pas un nombre reste telle quelle. */
+export function quantityLabel(quantity: string | null | undefined): string | null {
+  const value = (quantity ?? '').trim();
+  if (!value) return null;
+  const scu = value.match(/^(.*\d)\s*SCU$/i);
+  if (scu) return scu[1].replace(/\./g, ',') + ' SCU';
+  return /^\d[\d.,]*$/.test(value) ? value.replace(/\./g, ',') + ' ×' : value;
+}
+
 export function textEquipment(componentsText: string | null | undefined): WikeloTextEquipment[] {
   return toParts(componentsText).map(value => {
     const separator = value.indexOf(':');
