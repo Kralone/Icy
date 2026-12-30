@@ -1,0 +1,5 @@
+# jjwt 0.13.0, CVE-2026-142242 : décompression non bornée d'un JWE. Aucune version corrigée publiée.
+# IceForge ne lit que des jetons signés en HS256 (JwtUtil, sans clé de déchiffrement) : un JWE est
+# refusé avant déchiffrement, une signature invalide avant décompression (JwtUtilTest).
+# À retirer dès qu'une version corrigée de jjwt existe.
+CVE-2026-142242 exp:2027-03-31
