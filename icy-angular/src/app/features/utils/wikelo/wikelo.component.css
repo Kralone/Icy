@@ -5,9 +5,10 @@ button, a { touch-action: manipulation; }
 button { cursor: pointer; }
 button:disabled { opacity: .55; cursor: wait; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.wikelo-page { min-height: calc(100dvh - var(--public-topbar-offset, 0px)); padding-bottom: 4rem; --sticky-top: calc(var(--public-topbar-offset, 0px) + 12px); --pad: clamp(1rem, 4vw, 3rem);
+.wikelo-page { min-height: calc(100dvh - var(--public-topbar-offset, 0px)); padding-bottom: 4rem; --pad: clamp(1rem, 4vw, 3rem);
   background: radial-gradient(60rem 26rem at 78% -4rem, rgb(var(--tone) / 0.1), transparent 70%), linear-gradient(180deg, #0a111c, #0f172a 45%, #111827); }
-.wikelo-page--member { --sticky-top: calc(4.5rem + 12px); }
+/* Espace membre : les onglets se fixent sous l'en-tête des outils, haut de 4,5rem. */
+.wikelo-page--member .tabs { top: 4.5rem; }
 
 /* Bandeau : l'enseigne de l'Emporium fondue dans le fond, titre argenté. */
 .hero { position: relative; isolation: isolate; overflow: hidden; min-height: 19rem; display: flex; align-items: flex-end; padding: 1.5rem var(--pad) 1.75rem; }
