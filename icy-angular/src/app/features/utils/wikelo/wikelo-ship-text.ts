@@ -4,7 +4,7 @@ export interface WikeloTextItem { name: string; quantity: string | null; }
 export interface WikeloTextEquipment extends WikeloTextItem { category: string; grade: string | null; }
 
 const TEXT_CATEGORIES: Record<string, string> = {
-  component: 'Composant', 'power plant': 'Centrale énergétique', shield: 'Bouclier', 'quantum drive': 'Moteur quantique',
+  component: 'Composant', 'power plant': 'Centrale énergétique', shield: 'Bouclier', 'quantum drive': 'Moteur quantum',
   cooler: 'Refroidisseur', weapon: 'Arme', weapons: 'Armes', missile: 'Missile', missiles: 'Missiles',
   'missile rack': 'Support de missiles', turret: 'Tourelle', 'mining laser': 'Laser de minage'
 };

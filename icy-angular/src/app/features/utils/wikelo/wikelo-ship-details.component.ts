@@ -23,7 +23,7 @@ const PRECISE = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 const format = (value: number): string => NUMBER.format(value);
 
 const TYPE_LABELS: Record<string, string> = {
-  Cooler: 'Refroidisseur', PowerPlant: 'Centrale énergétique', Shield: 'Bouclier', QuantumDrive: 'Moteur quantique',
+  Cooler: 'Refroidisseur', PowerPlant: 'Centrale énergétique', Shield: 'Bouclier', QuantumDrive: 'Moteur quantum',
   Radar: 'Radar', JumpDrive: 'Moteur de saut', LifeSupportGenerator: 'Générateur de survie',
   WeaponGun: 'Arme', Missile: 'Missile', MissileLauncher: 'Support de missiles', WeaponDefensive: 'Contre-mesures',
   Turret: 'Tourelle', WeaponMining: 'Laser de minage', SalvageHead: 'Tête de récupération'
@@ -47,7 +47,7 @@ const STATS: Array<{ key: string; label: string; value: (value: number) => strin
   { key: 'shieldRegen', label: 'Régénération', value: value => format(value) + ' /s' },
   { key: 'shieldDamageDelay', label: 'Délai après dégâts', value: value => format(value) + ' s' },
   { key: 'shieldDownedDelay', label: 'Délai après rupture', value: value => format(value) + ' s' },
-  { key: 'quantumSpeed', label: 'Vitesse quantique', value: value => format(value / 1_000_000) + ' Mm/s' },
+  { key: 'quantumSpeed', label: 'Vitesse quantum', value: value => format(value / 1_000_000) + ' Mm/s' },
   { key: 'quantumSpoolTime', label: 'Mise en charge', value: value => format(value) + ' s' },
   { key: 'quantumCooldown', label: 'Repos après saut', value: value => format(value) + ' s' },
   { key: 'jumpAlignmentRate', label: 'Vitesse d’alignement', value: value => PRECISE.format(value) },

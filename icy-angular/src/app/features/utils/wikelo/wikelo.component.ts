@@ -22,6 +22,7 @@ import { WikeloShipDetailsComponent } from './wikelo-ship-details.component';
 import { itemDetails, quantityLabel, splitIngredients, textEquipment, toParts } from './wikelo-ship-text';
 import { CatalogIconComponent } from '../../../shared/catalog-icon/catalog-icon.component';
 import { CraftIconComponent } from '../craft/craft-icon.component';
+import { bundledWikeloImage } from './wikelo-bundled-images';
 
 type EquipmentView = 'weapons' | 'armor' | 'other';
 
@@ -94,7 +95,19 @@ export function shipSizeLabel(size?: string | null, sizeClass?: number | null): 
 type WikeloView = 'ships' | EquipmentView;
 type WikeloSort = 'name' | 'reputation';
 /** Ingrédient d'un échange, tel qu'il s'affiche sur sa ligne. */
-export interface WikeloChip { quantity: string | null; name: string; }
+export interface WikeloChip { quantity: string | null; name: string; imageUrl?: string | null; }
+/** Série d'un vaisseau Wikelo : le modèle, le nom de la série tel que le jeu l'écrit et sa teinte (triplet RVB). */
+export interface WikeloSeries { model: string; series: string | null; tone: string; }
+/** Teinte de l'Emporium (turquoise de son enseigne), reprise par les séries sans couleur propre. */
+export const WIKELO_TONE = '45 212 191';
+const SERIES_TONES: Record<string, string> = { war: '248 113 113', sneak: '167 139 250', work: '163 230 53' };
+
+/** « Tiburon Wikelo War Special » : modèle « Tiburon », série « War Special ». Un nom sans série reste entier. */
+export function wikeloSeries(name: string): WikeloSeries {
+  const match = name.trim().match(/^(.*?)\s+Wikelo\s+((?:(\w+)\s+)?Special)$/i);
+  if (!match) return { model: name.trim(), series: null, tone: WIKELO_TONE };
+  return { model: match[1], series: match[2], tone: SERIES_TONES[(match[3] ?? '').toLowerCase()] ?? WIKELO_TONE };
+}
 /** Nombre d'ingrédients montrés sur une ligne avant le « +N ». */
 const ROW_CHIPS = 8;
 type EquipmentCharacteristic = { label: string; value: string; tone: 'general' | 'protection' | 'radiation' | 'temperature' | 'capacity' | 'weapon' };
@@ -106,7 +119,7 @@ type EquipmentPresentation = { characteristics: EquipmentCharacteristic[]; parag
   imports: [FormsModule, RouterLink, A11yModule, AsyncStateComponent, NgTemplateOutlet, WikeloShipDetailsComponent, CatalogIconComponent, CraftIconComponent],
   templateUrl: './wikelo.component.html',
   // Fiches dépliées et fenêtre d'objectif : feuille séparée, sous le budget de style par fichier.
-  styleUrls: ['./wikelo.component.css', './wikelo-sheet.component.css'],
+  styleUrls: ['./wikelo.component.css', './wikelo-cards.component.css', './wikelo-rows.component.css', './wikelo-sheet.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class WikeloComponent implements OnInit {
@@ -352,6 +365,48 @@ export class WikeloComponent implements OnInit {
     return sorted;
   }
 
+  private seriesCache = new WeakMap<WikeloShip, WikeloSeries>();
+  series(ship: WikeloShip): WikeloSeries {
+    let series = this.seriesCache.get(ship);
+    if (!series) { series = wikeloSeries(ship.shipName); this.seriesCache.set(ship, series); }
+    return series;
+  }
+
+  private topCache: { ships: WikeloShip[]; equipment: WikeloEquipment[]; top: Array<{ name: string; count: number; imageUrl: string | null }> } | null = null;
+  /** Ingrédients les plus demandés, tous onglets confondus, avec leur visuel quand il existe. */
+  get topIngredients(): Array<{ name: string; count: number; imageUrl: string | null }> {
+    const cached = this.topCache;
+    if (cached && cached.ships === this.ships && cached.equipment === this.equipment) return cached.top;
+    const found = new Map<string, { name: string; count: number; imageUrl: string | null }>();
+    const add = (name: string, imageUrl: string | null | undefined) => {
+      const key = this.normalizeName(name);
+      const entry = found.get(key) ?? { name: name.trim(), count: 0, imageUrl: null };
+      entry.count++;
+      entry.imageUrl ??= imageUrl ?? null;
+      found.set(key, entry);
+    };
+    for (const ship of this.ships) this.shipChips(ship).forEach(chip => add(chip.name, chip.imageUrl));
+    const recipes = new Map<string, WikeloEquipmentRecipe>();
+    for (const item of this.equipment) for (const recipe of item.recipes ?? []) recipes.set(recipe.id, recipe);
+    for (const recipe of recipes.values()) recipe.ingredients.forEach(entry => add(entry.name, null));
+    const top = [...found.values()].sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, 'fr')).slice(0, 10);
+    this.topCache = { ships: this.ships, equipment: this.equipment, top };
+    return top;
+  }
+
+  chipImage(chip: { imageUrl?: string | null }): string | null {
+    return chip.imageUrl && !this.failedImages.has(chip.imageUrl) ? chip.imageUrl : null;
+  }
+
+  /** La faveur est la monnaie de Wikelo : elle garde sa tuile dorée, faute d'image au catalogue. */
+  isFavor(name: string): boolean { return /^wikelo favor$/i.test(name.trim()); }
+
+  sameIngredient(name: string): boolean { return this.normalizeName(name) === this.normalizeName(this.ingredientFilter); }
+
+  get openShip(): WikeloShip | null {
+    return this.expandedShipName ? this.ships.find(ship => this.offerKey(ship) === this.expandedShipName) ?? null : null;
+  }
+
   get hasFilters(): boolean { return !!this.searchTerm.trim() || !!this.ingredientFilter; }
 
   private chipCache = new WeakMap<WikeloShip, WikeloChip[]>();
@@ -360,8 +415,9 @@ export class WikeloComponent implements OnInit {
     let chips = this.chipCache.get(ship);
     if (!chips) {
       chips = ship.ingredients?.length
-        ? ship.ingredients.map(ingredient => ({ name: ingredient.name, quantity: quantityLabel(ingredient.quantity) }))
-        : this.ingredientDetails(ship);
+        ? ship.ingredients.map(ingredient => ({ name: ingredient.name, quantity: quantityLabel(ingredient.quantity),
+            imageUrl: ingredient.imageUrl ?? bundledWikeloImage(ingredient.uuid, ingredient.name) }))
+        : this.ingredientDetails(ship).map(entry => ({ ...entry, imageUrl: bundledWikeloImage(null, entry.name) }));
       this.chipCache.set(ship, chips);
     }
     return chips;

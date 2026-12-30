@@ -1,17 +1,37 @@
 <div class="wikelo-page" [class.wikelo-page--member]="memberPresentation">
+  <header class="hero">
+    <img class="hero-image" src="assets/images/tools/wikelo-emporium.webp" alt="" fetchpriority="high" decoding="async">
+    <div class="hero-content">
+      <a class="back-link" [routerLink]="[backToMenuLink]">← Retour aux utilitaires</a>
+      <p class="hero-eyebrow">Utilitaires · Échanges</p>
+      <h1>Wikelo</h1>
+      @if (gameVersion) { <p class="hero-meta">Données du jeu, version {{ gameVersion }}</p> }
+    </div>
+  </header>
+  <nav class="tabs" aria-label="Catalogue affiché">
+    <div class="tabs-inner" role="group">
+      <button type="button" class="tab" [class.tab--active]="selectedView === 'ships'" [attr.aria-pressed]="selectedView === 'ships'" (click)="setView('ships')">
+        <span class="tab-icon"><app-catalog-icon key="ship" class="catalog-icon-halo" /></span>
+        <span class="tab-text"><strong>Vaisseaux</strong>@if (tabCount('ships') !== null) { <small>{{ tabCount('ships') }} échanges</small> }</span>
+      </button>
+      <button type="button" class="tab" [class.tab--active]="selectedView === 'weapons'" [attr.aria-pressed]="selectedView === 'weapons'" (click)="setView('weapons')">
+        <span class="tab-icon"><app-craft-icon key="rifle" /></span>
+        <span class="tab-text"><strong>Armes</strong>@if (tabCount('weapons') !== null) { <small>{{ tabCount('weapons') }} fiches</small> }</span>
+      </button>
+      <button type="button" class="tab" [class.tab--active]="selectedView === 'armor'" [attr.aria-pressed]="selectedView === 'armor'" (click)="setView('armor')">
+        <span class="tab-icon"><app-catalog-icon key="armor" class="catalog-icon-halo" /></span>
+        <span class="tab-text"><strong>Armures</strong>@if (tabCount('armor') !== null) { <small>{{ tabCount('armor') }} sets</small> }</span>
+      </button>
+      @if (hasOtherEquipment) {
+        <button type="button" class="tab" [class.tab--active]="selectedView === 'other'" [attr.aria-pressed]="selectedView === 'other'" (click)="setView('other')">
+          <span class="tab-icon"><app-catalog-icon key="item" class="catalog-icon-halo" /></span>
+          <span class="tab-text"><strong>Autres équipements</strong><small>{{ tabCount('other') }} fiches</small></span>
+        </button>
+      }
+    </div>
+  </nav>
   <div class="wikelo-content">
-    <a class="back-link" [routerLink]="[backToMenuLink]">← Retour aux utilitaires</a>
-    <header class="intro">
-      <h1><span class="title-mark"><app-catalog-icon key="price" /></span>Wikelo</h1>
-      @if (gameVersion) { <p class="catalog-meta">Données du jeu, version {{ gameVersion }}</p> }
-    </header>
     <section class="search-panel" aria-label="Recherche Wikelo">
-      <div class="view-tabs" role="group" aria-label="Catalogue affiché">
-        <button type="button" [class.active]="selectedView === 'ships'" [attr.aria-pressed]="selectedView === 'ships'" (click)="setView('ships')"><app-catalog-icon key="ship" />Vaisseaux @if (tabCount('ships') !== null) { <span>{{ tabCount('ships') }}</span> }</button>
-        <button type="button" [class.active]="selectedView === 'weapons'" [attr.aria-pressed]="selectedView === 'weapons'" (click)="setView('weapons')"><app-craft-icon key="rifle" />Armes @if (tabCount('weapons') !== null) { <span>{{ tabCount('weapons') }}</span> }</button>
-        <button type="button" [class.active]="selectedView === 'armor'" [attr.aria-pressed]="selectedView === 'armor'" (click)="setView('armor')"><app-catalog-icon key="armor" />Armures @if (tabCount('armor') !== null) { <span>{{ tabCount('armor') }}</span> }</button>
-        @if (hasOtherEquipment) { <button type="button" [class.active]="selectedView === 'other'" [attr.aria-pressed]="selectedView === 'other'" (click)="setView('other')"><app-catalog-icon key="item" />Autres équipements <span>{{ tabCount('other') }}</span></button> }
-      </div>
       <div class="filters">
         <label class="filter filter--search"><span>Rechercher</span>
           <app-craft-icon class="search-icon" key="search" />
@@ -31,6 +51,16 @@
         </label>
         @if (hasFilters) { <button type="button" class="secondary" (click)="clearFilters()">Effacer</button> }
       </div>
+      @if (topIngredients.length) {
+        <div class="ingredient-pills" role="group" aria-label="Ingrédients les plus demandés">
+          @for (entry of topIngredients; track entry.name) {
+            <button type="button" class="pill" [class.pill--favor]="isFavor(entry.name)" [class.pill--active]="sameIngredient(entry.name)" [attr.aria-pressed]="sameIngredient(entry.name)" (click)="setIngredient(sameIngredient(entry.name) ? '' : entry.name)">
+              <span class="pill-thumb">@if (chipImage(entry); as url) { <img [src]="url" alt="" loading="lazy" (error)="imageFailed(url)"> } @else { <app-catalog-icon [key]="isFavor(entry.name) ? 'price' : 'item'" /> }</span>
+              {{ entry.name }} <small>{{ entry.count }}</small>
+            </button>
+          }
+        </div>
+      }
     </section>
     <div aria-live="polite">
       @if (selectedView !== 'ships') {
@@ -74,51 +104,36 @@
         @else {
           @if (catalogUnavailable) { <p class="notice">Fiches techniques momentanément indisponibles.</p> }
           @if (!filteredShips.length) { <app-async-state kind="empty" title="Aucun échange trouvé" actionLabel="Effacer les filtres" (action)="clearFilters()" /> }
-          <ul class="row-list">
+          <ul class="card-grid">
             @for (ship of filteredShips; track offerKey(ship)) {
               @let key = offerKey(ship);
-              @let open = isExpanded(key);
               @let catalog = getCatalogShip(ship.shipName, ship.rewardUuid);
               @let image = getShipImage(ship.shipName, ship.rewardUuid, ship.rewardImageUrl);
               @let chips = shipChips(ship);
-              <li class="row row--ship" [class.row--open]="open">
-                <button type="button" class="row-main" [attr.aria-expanded]="open" [attr.aria-controls]="'offer-details-' + ship.id" (click)="toggleDetails(key, $event)">
-                  <span class="row-visual">
+              @let series = this.series(ship);
+              <li class="card" [style.--tone]="series.tone">
+                <button type="button" class="card-main" aria-haspopup="dialog" (click)="toggleDetails(key)">
+                  <span class="card-visual">
                     @if (image) { <img [src]="image" alt="" loading="lazy" (error)="imageFailed(image)"> }
                     @else { <app-catalog-icon key="ship" /> }
+                    @if (series.series) { <span class="card-series">{{ series.series }}</span> }
+                    @if (ship.reputationGain) { <span class="card-gain"><b>+{{ ship.reputationGain }}</b> réputation</span> }
                   </span>
-                  <span class="row-title"><strong>{{ ship.shipName }}</strong>@if (shipSubtitle(ship, catalog); as subtitle) { <span>{{ subtitle }}</span> }</span>
-                  <span class="row-cost">
-                    @for (chip of shownChips(chips); track $index) { <span class="chip">@if (chip.quantity) { <b>{{ chip.quantity }}</b> } {{ chip.name }}</span> }
-                    @if (hiddenChips(chips); as hidden) { <span class="chip chip--more">+{{ hidden }}</span> }
+                  <span class="card-head">
+                    <strong>{{ series.model }}</strong>
+                    @if (shipSubtitle(ship, catalog); as subtitle) { <span>{{ subtitle }}</span> }
                   </span>
-                  <span class="row-facts">
-                    @if (ship.reputationGain) { <span class="reputation-gain"><b>+{{ ship.reputationGain }}</b> réputation</span> }
-                    @if (ship.reputationText) { <span class="reputation-required">Rang requis : {{ ship.reputationText }}</span> }
-                  </span>
-                  <span class="row-chevron"><app-craft-icon key="chevron" /></span>
-                </button>
-                @if (open) {
-                  <div class="sheet" [id]="'offer-details-' + ship.id">
-                    <div class="sheet-head">
-                      <div class="sheet-media">
-                        @if (image) { <img [src]="image" [alt]="ship.shipName" (error)="imageFailed(image)"> }
-                        @else { <div class="image-placeholder"><app-catalog-icon key="ship" /><span>Visuel non disponible</span></div> }
-                      </div>
-                      <div class="sheet-summary">
-                        @if (catalog) {
-                          <dl class="specs"><div><dt>Rôle</dt><dd>{{ catalog.focus || 'Non renseigné' }}</dd></div><div><dt>Équipage</dt><dd>{{ catalog.crew || 'Non renseigné' }}</dd></div><div><dt>Soute cargo</dt><dd>{{ catalog.scu === null || catalog.scu === undefined ? 'Non renseignée' : catalog.scu + ' SCU' }}</dd></div>@if ((catalog.oreCapacity ?? 0) > 0) { <div><dt>Minerai</dt><dd>{{ catalog.oreCapacity }} SCU</dd></div> }<div><dt>Taille</dt><dd>{{ catalog.size || 'Non renseignée' }}</dd></div></dl>
-                        }
-                        <dl class="mission-meta"><div><dt>Mission</dt><dd>{{ missionName(ship) }}</dd></div>@if (ship.reputationText) { <div><dt>Réputation requise</dt><dd>{{ ship.reputationText }}</dd></div> }@if (ship.reputationGain) { <div><dt>Réputation gagnée</dt><dd class="gain">+{{ ship.reputationGain }}</dd></div> }</dl>
-                        @if (canCreateGoals) { <button type="button" class="secondary create-goal" (click)="openGoalModal(ship)"><app-craft-icon key="plus" /> Créer un objectif</button> }
-                      </div>
-                    </div>
-                    <app-wikelo-ship-details [ship]="ship" />
-                    @if (ship.rewardsText) {
-                      <section><h3>Récompenses supplémentaires</h3><ul class="item-grid">@for (reward of toParts(ship.rewardsText); track $index) { <li>{{ reward }}</li> }</ul></section>
+                  <span class="card-cost">
+                    @for (chip of shownChips(chips); track $index) {
+                      <span class="cost" [class.cost--favor]="isFavor(chip.name)">
+                        <span class="cost-thumb">@if (chipImage(chip); as url) { <img [src]="url" alt="" loading="lazy" (error)="imageFailed(url)"> } @else { <app-catalog-icon [key]="isFavor(chip.name) ? 'price' : 'item'" /> }</span>
+                        <span class="cost-text">@if (chip.quantity) { <b>{{ chip.quantity }}</b> }<span>{{ chip.name }}</span></span>
+                      </span>
                     }
-                  </div>
-                }
+                    @if (hiddenChips(chips); as hidden) { <span class="cost cost--more">+{{ hidden }}</span> }
+                  </span>
+                  @if (ship.reputationText) { <span class="card-required">Rang requis : {{ ship.reputationText }}</span> }
+                </button>
               </li>
             }
           </ul>
@@ -128,6 +143,43 @@
     </div>
   </div>
 </div>
+@if (openShip; as ship) {
+  @let catalog = getCatalogShip(ship.shipName, ship.rewardUuid);
+  @let image = getShipImage(ship.shipName, ship.rewardUuid, ship.rewardImageUrl);
+  @let series = this.series(ship);
+  <div class="fiche-backdrop" (click)="toggleDetails(offerKey(ship))">
+    <section cdkTrapFocus [cdkTrapFocusAutoCapture]="true" class="fiche" role="dialog" aria-modal="true" aria-labelledby="fiche-title" [style.--tone]="series.tone" (click)="$event.stopPropagation()">
+      <header class="fiche-hero">
+        @if (image) { <img class="fiche-image" [src]="image" alt="" (error)="imageFailed(image)"> }
+        <button type="button" class="fiche-close" aria-label="Fermer" cdkFocusInitial (click)="toggleDetails(offerKey(ship))">×</button>
+        <div class="fiche-pills">
+          @if (series.series) { <span class="card-series">{{ series.series }}</span> }
+          @if (ship.reputationGain) { <span class="card-gain"><b>+{{ ship.reputationGain }}</b> réputation</span> }
+        </div>
+        <h2 id="fiche-title">{{ series.model }}</h2>
+        <dl class="fiche-facts">
+          @if (shipSubtitle(ship, null); as maker) { <div><dt>Constructeur</dt><dd>{{ catalog?.brand?.name ?? maker }}</dd></div> }
+          @if (catalog) {
+            <div><dt>Rôle</dt><dd>{{ catalog.focus || 'Non renseigné' }}</dd></div>
+            <div><dt>Équipage</dt><dd>{{ catalog.crew || 'Non renseigné' }}</dd></div>
+            <div><dt>Soute cargo</dt><dd>{{ catalog.scu === null || catalog.scu === undefined ? 'Non renseignée' : catalog.scu + ' SCU' }}</dd></div>
+            @if ((catalog.oreCapacity ?? 0) > 0) { <div><dt>Minerai</dt><dd>{{ catalog.oreCapacity }} SCU</dd></div> }
+            <div><dt>Taille</dt><dd>{{ catalog.size || 'Non renseignée' }}</dd></div>
+          }
+          <div><dt>Mission</dt><dd>{{ missionName(ship) }}</dd></div>
+          @if (ship.reputationText) { <div><dt>Réputation requise</dt><dd>{{ ship.reputationText }}</dd></div> }
+        </dl>
+        @if (canCreateGoals) { <button type="button" class="secondary create-goal" (click)="openGoalModal(ship)"><app-craft-icon key="plus" /> Créer un objectif</button> }
+      </header>
+      <div class="fiche-body">
+        <app-wikelo-ship-details [ship]="ship" />
+        @if (ship.rewardsText) {
+          <section><h3>Récompenses supplémentaires</h3><ul class="item-grid">@for (reward of toParts(ship.rewardsText); track $index) { <li>{{ reward }}</li> }</ul></section>
+        }
+      </div>
+    </section>
+  </div>
+}
 @if (isGoalModalOpen && selectedGoalShip) {
   <div class="modal-backdrop" (click)="closeGoalModal()">
     <section cdkTrapFocus [cdkTrapFocusAutoCapture]="true" class="goal-modal" role="dialog" aria-modal="true" aria-labelledby="goal-title" (click)="$event.stopPropagation()" (keydown.escape)="closeGoalModal()">
