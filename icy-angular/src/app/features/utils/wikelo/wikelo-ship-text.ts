@@ -4,7 +4,7 @@ export interface WikeloTextItem { name: string; quantity: string | null; }
 export interface WikeloTextEquipment extends WikeloTextItem { category: string; grade: string | null; }
 
 const TEXT_CATEGORIES: Record<string, string> = {
-  component: 'Composant', 'power plant': 'Centrale énergétique', shield: 'Bouclier', 'quantum drive': 'Moteur quantique',
+  component: 'Composant', 'power plant': 'Centrale énergétique', shield: 'Bouclier', 'quantum drive': 'Moteur quantum',
   cooler: 'Refroidisseur', weapon: 'Arme', weapons: 'Armes', missile: 'Missile', missiles: 'Missiles',
   'missile rack': 'Support de missiles', turret: 'Tourelle', 'mining laser': 'Laser de minage'
 };
@@ -24,6 +24,15 @@ export function itemDetails(value: string): WikeloTextItem {
   const match = value.match(/^(\d[\d,.]*)\s*(?:[xX×]\s*|\s+(SCU)\s+)(.+)$/i);
   return match ? { name: match[3].trim(), quantity: match[1] + (match[2] ? ' SCU' : ' ×') }
     : { name: value, quantity: null };
+}
+
+/** Quantité de la source telle qu'elle s'affiche : « 36 SCU », « 50 × ». Une quantité qui n'est pas un nombre reste telle quelle. */
+export function quantityLabel(quantity: string | null | undefined): string | null {
+  const value = (quantity ?? '').trim();
+  if (!value) return null;
+  const scu = value.match(/^(.*\d)\s*SCU$/i);
+  if (scu) return scu[1].replace(/\./g, ',') + ' SCU';
+  return /^\d[\d.,]*$/.test(value) ? value.replace(/\./g, ',') + ' ×' : value;
 }
 
 export function textEquipment(componentsText: string | null | undefined): WikeloTextEquipment[] {

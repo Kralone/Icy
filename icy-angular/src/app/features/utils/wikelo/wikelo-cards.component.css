@@ -1,0 +1,47 @@
+/* Cartes illustrées des trois onglets : visuel, nom, coût en vignettes. */
+.card-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); gap: 18px; }
+.card { position: relative; display: flex; min-width: 0; border-radius: 16px; border: 1px solid rgb(255 255 255 / 0.09); background: #0b1324; overflow: hidden; box-shadow: inset 0 1px 0 rgb(226 240 255 / 0.1), 0 18px 40px rgb(0 0 0 / 0.3); transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease; }
+.card::after { content: ''; position: absolute; inset: auto 0 0 0; height: 3px; background: linear-gradient(90deg, rgb(var(--tone)), rgb(var(--tone) / 0.15)); }
+.card:hover { transform: translateY(-4px); border-color: rgb(var(--tone) / 0.55); box-shadow: inset 0 1px 0 rgb(226 240 255 / 0.1), 0 20px 46px rgb(var(--tone) / 0.16); }
+.card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.card-visual { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: radial-gradient(circle at 50% 42%, rgb(var(--tone) / 0.16), transparent 70%), #08111b; }
+.card-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.92); transition: transform 500ms ease, filter 300ms ease; }
+.card--ship .card-visual img { -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent 100%); mask-image: linear-gradient(180deg, #000 58%, transparent 100%); }
+.card:hover .card-visual img { transform: scale(1.04); filter: brightness(1.06); }
+/* Sans image de l'objet ni de son modèle : l'enseigne de l'Emporium, en retrait. */
+.card-visual img.generic, .fiche-image img.generic, .fiche-lineup img.generic { object-fit: cover; object-position: 50% 30%; filter: saturate(.55) brightness(.5); }
+.card-tags { position: absolute; top: 12px; left: 12px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 9.5rem); }
+.card-series, .card-base, .card-gain { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 11px; border-radius: 999px; background: rgb(6 12 22 / 0.74); backdrop-filter: blur(6px); white-space: nowrap; }
+.card-visual > .card-gain { position: absolute; top: 12px; right: 12px; }
+.card-series { color: #99f6e4; border: 1px solid rgb(var(--tone) / 0.6); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.card-base { color: #cbd5e1; border: 1px solid rgb(255 255 255 / 0.22); font-size: 11.5px; }
+.card-gain { color: #fde68a; border: 1px solid rgb(var(--gold) / 0.5); font-size: 12px; }
+.card-gain b { color: rgb(var(--gold)); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.card-head { position: relative; display: grid; gap: 4px; padding: 14px 16px 0; }
+.card--ship .card-head { margin-top: -2.6rem; padding-top: 0; }
+.card-head strong { font-size: 1.32rem; line-height: 1.2; font-weight: 700; color: #f8fafc; overflow-wrap: anywhere; }
+.card--ship .card-head strong { text-shadow: 0 2px 12px rgb(0 0 0 / 0.7); }
+.card-head span { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.card-head:last-child { padding-bottom: 20px; }
+
+/* Un set d'armure aligne ses pièces, une colonne par pièce. */
+.card-visual--set { display: flex; align-items: stretch; padding: 10px; gap: 6px; }
+.card-visual--set img { position: static; flex: 1 1 0; min-width: 0; width: auto; height: auto; border-radius: 9px; }
+.card-visual--set img.generic { position: absolute; border-radius: 0; }
+.card--closed .card-visual img { filter: saturate(.5) brightness(.7); }
+
+.card-cost { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 44px; align-content: start; gap: 8px 12px; padding: 16px 16px 20px; }
+.cost { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cost-thumb { flex: none; display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 10px; color: #64748b; border: 1px solid rgb(255 255 255 / 0.08); background: radial-gradient(circle at 35% 30%, #22344a, #0a1422); --catalog-icon-size: 1.2rem; }
+.cost-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.cost--favor .cost-thumb { color: rgb(var(--gold)); border-color: rgb(var(--gold) / 0.45); background: radial-gradient(circle at 35% 30%, rgb(var(--gold) / 0.3), rgb(var(--gold) / 0.06)); }
+.cost--favor .cost-text b { color: rgb(var(--gold)); }
+.cost-text { display: grid; min-width: 0; line-height: 1.25; }
+.cost-text b { color: var(--accent); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cost-text span { color: #cbd5e1; font-size: 12.5px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cost--more { justify-content: center; border-radius: 10px; border: 1px dashed rgb(255 255 255 / 0.14); color: var(--muted); font-size: 14px; font-weight: 600; }
+.card-required { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -8px 16px 18px; color: #fde68a; font-size: 12px; }
+.card-head + .card-required { margin-top: 10px; }
+
+@media (max-width: 699px) { .card-grid { gap: 14px; } }
+@media (prefers-reduced-motion: reduce) { .card, .card-visual img { transition: none; } }

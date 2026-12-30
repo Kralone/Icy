@@ -1,19 +1,66 @@
-<div class="wikelo-page" [@.disabled]="reducedMotion">
+<div class="wikelo-page" [class.wikelo-page--member]="memberPresentation">
+  <header class="hero">
+    <img class="hero-image" src="assets/images/tools/wikelo-emporium.webp" alt="" fetchpriority="high" decoding="async">
+    <div class="hero-content">
+      <a class="back-link" [routerLink]="[backToMenuLink]">← Retour aux utilitaires</a>
+      <p class="hero-eyebrow">Utilitaires · Échanges</p>
+      <h1>Wikelo</h1>
+      @if (gameVersion) { <p class="hero-meta">Données du jeu, version {{ gameVersion }}</p> }
+    </div>
+  </header>
+  <nav class="tabs" aria-label="Catalogue affiché">
+    <div class="tabs-inner" role="group">
+      <button type="button" class="tab" [class.tab--active]="selectedView === 'ships'" [attr.aria-pressed]="selectedView === 'ships'" (click)="setView('ships')">
+        <span class="tab-icon"><app-catalog-icon key="ship" class="catalog-icon-halo" /></span>
+        <span class="tab-text"><strong>Vaisseaux</strong>@if (tabCount('ships') !== null) { <small>{{ counted(tabCount('ships'), 'échange') }}</small> }</span>
+      </button>
+      <button type="button" class="tab" [class.tab--active]="selectedView === 'weapons'" [attr.aria-pressed]="selectedView === 'weapons'" (click)="setView('weapons')">
+        <span class="tab-icon"><app-craft-icon key="rifle" /></span>
+        <span class="tab-text"><strong>Armes</strong>@if (tabCount('weapons') !== null) { <small>{{ counted(tabCount('weapons'), 'fiche') }}</small> }</span>
+      </button>
+      <button type="button" class="tab" [class.tab--active]="selectedView === 'armor'" [attr.aria-pressed]="selectedView === 'armor'" (click)="setView('armor')">
+        <span class="tab-icon"><app-catalog-icon key="armor" class="catalog-icon-halo" /></span>
+        <span class="tab-text"><strong>Armures</strong>@if (tabCount('armor') !== null) { <small>{{ counted(tabCount('armor'), 'set') }}</small> }</span>
+      </button>
+      @if (hasOtherEquipment) {
+        <button type="button" class="tab" [class.tab--active]="selectedView === 'other'" [attr.aria-pressed]="selectedView === 'other'" (click)="setView('other')">
+          <span class="tab-icon"><app-catalog-icon key="item" class="catalog-icon-halo" /></span>
+          <span class="tab-text"><strong>Autres équipements</strong><small>{{ counted(tabCount('other'), 'fiche') }}</small></span>
+        </button>
+      }
+    </div>
+  </nav>
   <div class="wikelo-content">
-    <a class="back-link" [routerLink]="[backToMenuLink]">← Retour aux utilitaires</a>
-    <header class="intro">
-      <h1><span>Wikelo</span></h1>
-      <div class="catalog-count"><strong>{{ selectedView === 'ships' ? ships.length : categoryEquipment.length }}</strong><span>{{ selectedView === 'ships' ? 'échanges' : 'équipements' }}</span></div>
-    </header>
     <section class="search-panel" aria-label="Recherche Wikelo">
-      <div class="view-tabs" role="group" aria-label="Catalogue affiché">
-        <button type="button" [class.active]="selectedView === 'ships'" [attr.aria-pressed]="selectedView === 'ships'" (click)="setView('ships')">Vaisseaux</button>
-        <button type="button" [class.active]="selectedView === 'weapons'" [attr.aria-pressed]="selectedView === 'weapons'" (click)="setView('weapons')">Armes</button>
-        <button type="button" [class.active]="selectedView === 'armor'" [attr.aria-pressed]="selectedView === 'armor'" (click)="setView('armor')">Armures</button>
-        @if (hasOtherEquipment) { <button type="button" [class.active]="selectedView === 'other'" [attr.aria-pressed]="selectedView === 'other'" (click)="setView('other')">Autres équipements</button> }
+      <div class="filters">
+        <label class="filter filter--search"><span>Rechercher</span>
+          <app-craft-icon class="search-icon" key="search" />
+          <input id="wikelo-search" type="search" [ngModel]="searchTerm" (ngModelChange)="setSearchTerm($event)" placeholder="Nom, ingrédient, mission ou équipement" autocomplete="off">
+        </label>
+        <label class="filter"><span>Ingrédient</span>
+          <select id="wikelo-ingredient" [ngModel]="ingredientFilter" (ngModelChange)="setIngredient($event)">
+            <option value="">Tous</option>
+            @for (name of ingredientOptions; track name) { <option [value]="name">{{ name }}</option> }
+          </select>
+        </label>
+        <label class="filter"><span>Trier par</span>
+          <select id="wikelo-sort" [ngModel]="sort" (ngModelChange)="setSort($event)">
+            <option value="name">Nom</option>
+            <option value="reputation">Réputation gagnée</option>
+          </select>
+        </label>
+        @if (hasFilters) { <button type="button" class="secondary" (click)="clearFilters()">Effacer</button> }
       </div>
-      <label for="wikelo-search">Rechercher</label>
-      <div class="search-row"><input id="wikelo-search" type="search" [ngModel]="searchTerm" (ngModelChange)="setSearchTerm($event)" placeholder="Nom, ingrédient ou équipement" autocomplete="off">@if (searchTerm) { <button type="button" class="secondary" (click)="clearSearch()">Effacer</button> }</div>
+      @if (topIngredients.length) {
+        <div class="ingredient-pills" role="group" aria-label="Ingrédients les plus demandés">
+          @for (entry of topIngredients; track entry.name) {
+            <button type="button" class="pill" [class.pill--favor]="isFavor(entry.name)" [class.pill--active]="sameIngredient(entry.name)" [attr.aria-pressed]="sameIngredient(entry.name)" (click)="setIngredient(sameIngredient(entry.name) ? '' : entry.name)">
+              <span class="pill-thumb">@if (chipImage(entry); as url) { <img [src]="url" alt="" loading="lazy" (error)="imageFailed(url)"> } @else { <app-catalog-icon [key]="isFavor(entry.name) ? 'price' : 'item'" /> }</span>
+              {{ entry.name }} <small>{{ entry.count }}</small>
+            </button>
+          }
+        </div>
+      }
     </section>
     <div aria-live="polite">
       @if (selectedView !== 'ships') {
@@ -21,36 +68,33 @@
         @else if (equipmentError) { <app-async-state kind="error" [title]="equipmentError" actionLabel="Réessayer" (action)="loadEquipment()" /> }
         @else if (!categoryEquipment.length) { <app-async-state kind="empty" title="Aucune fiche publiée dans cette catégorie" /> }
         @else {
-          <div class="results-heading"><h2>{{ equipmentCategoryLabel }}</h2><span>{{ selectedView === 'armor' ? armorResultCount + ' set(s)' : filteredEquipment.length + ' fiche(s)' }}</span></div>
-          @if (!filteredEquipment.length) { <app-async-state kind="empty" title="Aucun équipement trouvé" actionLabel="Effacer la recherche" (action)="clearSearch()" /> }
+          @if (!filteredEquipment.length) { <app-async-state kind="empty" title="Aucun équipement trouvé" actionLabel="Effacer les filtres" (action)="clearFilters()" /> }
           @if (selectedView === 'armor') {
             @if (availableArmorSets.length) {
-              <section class="availability-section availability-section--open" aria-labelledby="armor-available-title">
-                <h3 class="availability-title" id="armor-available-title">Échanges disponibles <span>{{ availableArmorSets.length }}</span></h3>
-                <div class="offer-grid">@for (set of availableArmorSets; track set.key) { <ng-container *ngTemplateOutlet="armorSetCard; context: { $implicit: set }" /> }</div>
+              <section class="availability" aria-labelledby="armor-available-title">
+                <h2 id="armor-available-title">Échanges disponibles <span>{{ availableArmorSets.length }}</span></h2>
+                <ul class="card-grid">@for (set of availableArmorSets; track set.key) { <ng-container *ngTemplateOutlet="armorSetCard; context: { $implicit: set }" /> }</ul>
               </section>
             }
             @if (unavailableArmorSets.length) {
-              <section class="availability-section availability-section--closed" aria-labelledby="armor-unavailable-title">
-                <h3 class="availability-title" id="armor-unavailable-title">Sans échange actuellement <span>{{ unavailableArmorSets.length }}</span></h3>
-                <div class="offer-grid">@for (set of unavailableArmorSets; track set.key) { <ng-container *ngTemplateOutlet="armorSetCard; context: { $implicit: set }" /> }</div>
-              </section>
-            }
-          } @else if (selectedView === 'weapons') {
-            @if (availableEquipment.length) {
-              <section class="availability-section availability-section--open" aria-labelledby="weapons-available-title">
-                <h3 class="availability-title" id="weapons-available-title">Échanges disponibles <span>{{ availableEquipment.length }}</span></h3>
-                <div class="offer-grid">@for (item of availableEquipment; track item.id) { <ng-container *ngTemplateOutlet="equipmentCard; context: { $implicit: item }" /> }</div>
-              </section>
-            }
-            @if (unavailableEquipment.length) {
-              <section class="availability-section availability-section--closed" aria-labelledby="weapons-unavailable-title">
-                <h3 class="availability-title" id="weapons-unavailable-title">Sans échange actuellement <span>{{ unavailableEquipment.length }}</span></h3>
-                <div class="offer-grid">@for (item of unavailableEquipment; track item.id) { <ng-container *ngTemplateOutlet="equipmentCard; context: { $implicit: item }" /> }</div>
+              <section class="availability availability--closed" aria-labelledby="armor-unavailable-title">
+                <h2 id="armor-unavailable-title">Sans échange actuellement <span>{{ unavailableArmorSets.length }}</span></h2>
+                <ul class="card-grid">@for (set of unavailableArmorSets; track set.key) { <ng-container *ngTemplateOutlet="armorSetCard; context: { $implicit: set }" /> }</ul>
               </section>
             }
           } @else {
-            <div class="offer-grid">@for (item of filteredEquipment; track item.id) { <ng-container *ngTemplateOutlet="equipmentCard; context: { $implicit: item }" /> }</div>
+            @if (availableEquipment.length) {
+              <section class="availability" aria-labelledby="equipment-available-title">
+                <h2 id="equipment-available-title">Échanges disponibles <span>{{ availableEquipment.length }}</span></h2>
+                <ul class="card-grid">@for (item of availableEquipment; track item.id) { <ng-container *ngTemplateOutlet="equipmentCard; context: { $implicit: item }" /> }</ul>
+              </section>
+            }
+            @if (unavailableEquipment.length) {
+              <section class="availability availability--closed" aria-labelledby="equipment-unavailable-title">
+                <h2 id="equipment-unavailable-title">Sans échange actuellement <span>{{ unavailableEquipment.length }}</span></h2>
+                <ul class="card-grid">@for (item of unavailableEquipment; track item.id) { <ng-container *ngTemplateOutlet="equipmentCard; context: { $implicit: item }" /> }</ul>
+              </section>
+            }
           }
         }
       } @else {
@@ -58,47 +102,152 @@
         @else if (errorMessage) { <app-async-state kind="error" title="Catalogue indisponible" [description]="errorMessage" actionLabel="Réessayer" (action)="loadShips()" /> }
         @else if (!ships.length) { <app-async-state kind="empty" title="Aucun échange publié" actionLabel="Actualiser" (action)="loadShips()" /> }
         @else {
-          <div class="results-heading"><h2>Vaisseaux</h2><span>{{ filteredShips.length }} échange(s)</span></div>
           @if (catalogUnavailable) { <p class="notice">Fiches techniques momentanément indisponibles.</p> }
-          @if (!filteredShips.length) { <app-async-state kind="empty" title="Aucun échange trouvé" actionLabel="Effacer la recherche" (action)="clearSearch()" /> }
-          <div class="offer-grid">
-            @for (ship of filteredShips; track ship.id) {
-              <article class="offer" [class.offer-expanded]="isExpanded(offerKey(ship))" (click)="onCardClick($event, offerKey(ship))">
-                <div class="offer-media">
-                  @if (getShipImage(ship.shipName, ship.rewardUuid, ship.rewardImageUrl); as image) { <img [src]="image" [alt]="ship.shipName" loading="lazy" (error)="imageFailed(image)"> }
-                  @else { <div class="image-placeholder"><span aria-hidden="true">◇</span><span>Visuel non disponible</span></div> }
-                </div>
-                <div class="offer-body">
-                  @if (getCatalogShip(ship.shipName, ship.rewardUuid)?.brand; as brand) { <p class="manufacturer ship-manufacturer">@if (brand.imageUrl && !failedImages.has(brand.imageUrl)) { <img [src]="brand.imageUrl" alt="" loading="lazy" (error)="imageFailed(brand.imageUrl)"> }<span>{{ brand.name }}</span></p> }
-                  @else if (ship.rewardManufacturer) { <p class="manufacturer">{{ ship.rewardManufacturer }}</p> }
-                  <h3>{{ ship.shipName }}</h3>
-                  @if (ship.reputationGain) { <p class="reputation-gain"><strong>+{{ ship.reputationGain }}</strong> réputation Wikelo</p> }
-                  @if (getCatalogShip(ship.shipName, ship.rewardUuid); as catalog) {
-                    <dl class="specs"><div><dt>Rôle</dt><dd>{{ catalog.focus || 'Non renseigné' }}</dd></div><div><dt>Équipage</dt><dd>{{ catalog.crew || 'Non renseigné' }}</dd></div><div><dt>Soute cargo</dt><dd>{{ catalog.scu === null || catalog.scu === undefined ? 'Non renseignée' : catalog.scu + ' SCU' }}</dd></div>@if ((catalog.oreCapacity ?? 0) > 0) { <div><dt>Minerai</dt><dd>{{ catalog.oreCapacity }} SCU</dd></div> }<div><dt>Taille</dt><dd>{{ catalog.size || 'Non renseignée' }}</dd></div></dl>
-                  }
-                  <button type="button" class="primary details-toggle" [class.collapse-toggle]="isExpanded(offerKey(ship))" [attr.aria-label]="isExpanded(offerKey(ship)) ? 'Réduire la fiche de ' + ship.shipName : null" [attr.aria-expanded]="isExpanded(offerKey(ship))" [attr.aria-controls]="'offer-details-' + ship.id" (click)="toggleDetails(offerKey(ship))">@if (!isExpanded(offerKey(ship))) { Voir l’échange } <span aria-hidden="true">{{ isExpanded(offerKey(ship)) ? '−' : '+' }}</span></button>
-                </div>
-                @if (isExpanded(offerKey(ship))) {
-                  <div class="offer-details" [id]="'offer-details-' + ship.id" @detailsExpand>
-                    <app-wikelo-ship-details [ship]="ship" />
-                    @if (ship.rewardsText) {
-                      <section><h4>Récompenses supplémentaires</h4><ul class="item-grid">@for (reward of toParts(ship.rewardsText); track $index) { <li>{{ reward }}</li> }</ul></section>
-                    }
-                    <footer class="exchange-footer">
-                      <dl class="mission-meta"><div><dt>Mission</dt><dd>{{ missionName(ship) }}</dd></div>@if (ship.reputationText) { <div><dt>Réputation requise</dt><dd>{{ ship.reputationText }}</dd></div> }</dl>
-                      @if (canCreateGoals) { <button type="button" class="secondary create-goal" (click)="openGoalModal(ship)"><span aria-hidden="true">＋</span> Créer un objectif</button> }
-                    </footer>
-                  </div>
-                }
-              </article>
+          @if (!filteredShips.length) { <app-async-state kind="empty" title="Aucun échange trouvé" actionLabel="Effacer les filtres" (action)="clearFilters()" /> }
+          <ul class="card-grid">
+            @for (ship of filteredShips; track offerKey(ship)) {
+              @let catalog = getCatalogShip(ship.shipName, ship.rewardUuid);
+              @let visual = shipVisual(ship);
+              @let series = this.series(ship);
+              <li class="card card--ship">
+                <button type="button" class="card-main" aria-haspopup="dialog" (click)="toggleDetails(offerKey(ship))">
+                  <span class="card-visual">
+                    <ng-container *ngTemplateOutlet="picture; context: { $implicit: visual }" />
+                    <span class="card-tags">
+                      @if (series.series) { <span class="card-series">{{ series.series }}</span> }
+                      @if (visual.base) { <span class="card-base">Modèle de base</span> }
+                    </span>
+                    @if (ship.reputationGain) { <span class="card-gain"><b>+{{ ship.reputationGain }}</b> réputation</span> }
+                  </span>
+                  <span class="card-head">
+                    <strong>{{ series.model }}</strong>
+                    @if (shipSubtitle(ship, catalog); as subtitle) { <span>{{ subtitle }}</span> }
+                  </span>
+                  <ng-container *ngTemplateOutlet="costTiles; context: { $implicit: shipChips(ship) }" />
+                  @if (ship.reputationText) { <span class="card-required">Rang requis : {{ ship.reputationText }}</span> }
+                </button>
+              </li>
             }
-          </div>
+          </ul>
         }
       }
       @if (goalCreateStatus && !isGoalModalOpen) { <p class="notice" role="status">{{ goalCreateStatus }}</p> }
     </div>
   </div>
 </div>
+@if (openShip; as ship) {
+  @let catalog = getCatalogShip(ship.shipName, ship.rewardUuid);
+  @let visual = shipVisual(ship);
+  @let series = this.series(ship);
+  <div class="fiche-backdrop" (click)="closeFiche()">
+    <section cdkTrapFocus [cdkTrapFocusAutoCapture]="true" class="fiche" role="dialog" aria-modal="true" aria-labelledby="fiche-title" (click)="$event.stopPropagation()">
+      <header class="fiche-hero">
+        <span class="fiche-image"><ng-container *ngTemplateOutlet="picture; context: { $implicit: visual }" /></span>
+        <button type="button" class="fiche-close" aria-label="Fermer" cdkFocusInitial (click)="closeFiche()">×</button>
+        <div class="fiche-pills">
+          @if (series.series) { <span class="card-series">{{ series.series }}</span> }
+          @if (visual.base) { <span class="card-base">Modèle de base</span> }
+          @if (ship.reputationGain) { <span class="card-gain"><b>+{{ ship.reputationGain }}</b> réputation</span> }
+        </div>
+        <h2 id="fiche-title">{{ series.model }}</h2>
+        <dl class="fiche-facts">
+          @if (shipSubtitle(ship, null); as maker) { <div><dt>Constructeur</dt><dd>{{ catalog?.brand?.name ?? maker }}</dd></div> }
+          @if (catalog) {
+            <div><dt>Rôle</dt><dd>{{ catalog.focus || 'Non renseigné' }}</dd></div>
+            <div><dt>Équipage</dt><dd>{{ catalog.crew || 'Non renseigné' }}</dd></div>
+            <div><dt>Soute cargo</dt><dd>{{ catalog.scu === null || catalog.scu === undefined ? 'Non renseignée' : catalog.scu + ' SCU' }}</dd></div>
+            @if ((catalog.oreCapacity ?? 0) > 0) { <div><dt>Minerai</dt><dd>{{ catalog.oreCapacity }} SCU</dd></div> }
+            <div><dt>Taille</dt><dd>{{ catalog.size || 'Non renseignée' }}</dd></div>
+          }
+          <div><dt>Mission</dt><dd>{{ missionName(ship) }}</dd></div>
+          @if (ship.reputationText) { <div><dt>Réputation requise</dt><dd>{{ ship.reputationText }}</dd></div> }
+        </dl>
+        @if (canCreateGoals) { <button type="button" class="secondary create-goal" (click)="openGoalModal(ship)"><app-craft-icon key="plus" /> Créer un objectif</button> }
+      </header>
+      <div class="fiche-body">
+        <app-wikelo-ship-details [ship]="ship" />
+        @if (ship.rewardsText) {
+          <section><h3>Récompenses supplémentaires</h3><ul class="item-grid">@for (reward of toParts(ship.rewardsText); track $index) { <li>{{ reward }}</li> }</ul></section>
+        }
+      </div>
+    </section>
+  </div>
+}
+@if (openEquipment; as item) {
+  @let visual = equipmentVisual(item);
+  @let presentation = equipmentPresentation(item);
+  <div class="fiche-backdrop" (click)="closeFiche()">
+    <section cdkTrapFocus [cdkTrapFocusAutoCapture]="true" class="fiche" role="dialog" aria-modal="true" aria-labelledby="fiche-title" (click)="$event.stopPropagation()">
+      <header class="fiche-hero fiche-hero--item">
+        <span class="fiche-lineup"><ng-container *ngTemplateOutlet="picture; context: { $implicit: visual }" /></span>
+        <button type="button" class="fiche-close" aria-label="Fermer" cdkFocusInitial (click)="closeFiche()">×</button>
+        <div class="fiche-pills">
+          @if (visual.base) { <span class="card-base">Modèle de base</span> }
+          @if (item.recipes?.[0]?.reputationGain; as gain) { <span class="card-gain"><b>+{{ gain }}</b> réputation</span> }
+        </div>
+        <h2 id="fiche-title">{{ item.name }}</h2>
+        <p class="fiche-subtitle">{{ equipmentSubtitle(item) }}</p>
+      </header>
+      <div class="fiche-body">
+        @if (item.recipes?.length) { <ng-container *ngTemplateOutlet="recipeList; context: { $implicit: item.recipes }" /> }
+        @if (presentation.characteristics.length) {
+          <section aria-label="Caractéristiques">
+            <h3>Caractéristiques</h3>
+            <dl class="equipment-spec-grid">@for (feature of presentation.characteristics; track $index) { <div [attr.data-tone]="feature.tone"><dt>{{ feature.label }}</dt><dd>{{ feature.value }}</dd></div> }</dl>
+          </section>
+        }
+        @if (presentation.paragraphs.length) {
+          <section class="equipment-prose" aria-label="Description"><h3>Description</h3>@for (paragraph of presentation.paragraphs; track $index) { <p>{{ paragraph }}</p> }</section>
+        } @else if (!presentation.characteristics.length && !item.recipes?.length) { <p class="muted">Description non renseignée.</p> }
+      </div>
+    </section>
+  </div>
+}
+@if (openArmorSet; as set) {
+  @let visuals = armorVisuals(set);
+  <div class="fiche-backdrop" (click)="closeFiche()">
+    <section cdkTrapFocus [cdkTrapFocusAutoCapture]="true" class="fiche" role="dialog" aria-modal="true" aria-labelledby="fiche-title" (click)="$event.stopPropagation()">
+      <header class="fiche-hero fiche-hero--item">
+        <span class="fiche-lineup">
+          @for (visual of visuals; track $index) { <ng-container *ngTemplateOutlet="picture; context: { $implicit: visual }" /> }
+          @empty { <ng-container *ngTemplateOutlet="picture; context: { $implicit: { url: null, base: false } }" /> }
+        </span>
+        <button type="button" class="fiche-close" aria-label="Fermer" cdkFocusInitial (click)="closeFiche()">×</button>
+        <div class="fiche-pills">
+          @if (set.recipes[0]?.reputationGain; as gain) { <span class="card-gain"><b>+{{ gain }}</b> réputation</span> }
+        </div>
+        <h2 id="fiche-title">{{ set.name }}</h2>
+        <p class="fiche-subtitle">{{ armorSubtitle(set) }}</p>
+      </header>
+      <div class="fiche-body">
+        @if (set.recipes.length) { <ng-container *ngTemplateOutlet="recipeList; context: { $implicit: set.recipes }" /> }
+        <section class="armor-piece-list" aria-label="Pièces du set">
+          <h3>Pièces <span>{{ set.pieces.length }}</span></h3>
+          <ul>
+            @for (piece of set.pieces; track piece.item.id) {
+              @let presentation = equipmentPresentation(piece.item);
+              @let visual = equipmentVisual(piece.item);
+              <li class="armor-piece" [class.piece-unavailable]="!piece.available">
+                <div class="armor-piece__media"><ng-container *ngTemplateOutlet="picture; context: { $implicit: visual }" /></div>
+                <div class="armor-piece__body">
+                  <span class="armor-piece__label">{{ piece.label }}@if (visual.base) { · Modèle de base }</span>
+                  <strong>{{ piece.item.name }}</strong>
+                  @if (set.available && !piece.available) { <span class="armor-piece__state">Sans échange actuellement</span> }
+                  @if (presentation.characteristics.length) {
+                    <dl class="armor-piece__specs">@for (feature of presentation.characteristics; track $index) { <div [attr.data-tone]="feature.tone"><dt>{{ feature.label }}</dt><dd>{{ feature.value }}</dd></div> }</dl>
+                  }
+                  @if (presentation.paragraphs.length) {
+                    <details class="armor-piece__prose"><summary>Description</summary>@for (paragraph of presentation.paragraphs; track $index) { <p>{{ paragraph }}</p> }</details>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+    </section>
+  </div>
+}
 @if (isGoalModalOpen && selectedGoalShip) {
   <div class="modal-backdrop" (click)="closeGoalModal()">
     <section cdkTrapFocus [cdkTrapFocusAutoCapture]="true" class="goal-modal" role="dialog" aria-modal="true" aria-labelledby="goal-title" (click)="$event.stopPropagation()" (keydown.escape)="closeGoalModal()">
@@ -112,101 +261,80 @@
   </div>
 }
 
-<ng-template #equipmentCard let-item>
-  <article class="offer equipment-offer" [class.offer-expanded]="expandedEquipmentId === item.id" (click)="onEquipmentClick($event, item.id)">
-    <div class="offer-media">
-      @if (equipmentImage(item); as image) { <img [src]="image" [alt]="item.name" loading="lazy" (error)="imageFailed(image)"> }
-      @else { <div class="image-placeholder"><span aria-hidden="true">◇</span><span>Visuel non disponible</span></div> }
-    </div>
-    <div class="offer-body">
-      <p class="manufacturer">{{ item.family === 'FPS_WEAPON' ? 'Arme' : item.family === 'ARMOR' ? 'Armure' : 'Vêtement' }} @if (item.manufacturer) { · {{ item.manufacturer }} }</p>
-      <h3>{{ item.name }}</h3>
-      <!-- Armes : la section dit déjà si un échange existe. -->
-      @if (!item.recipes?.length && selectedView === 'other') { <p class="conditions-unavailable">Indisponible</p> }
-      <button type="button" class="primary details-toggle" [class.collapse-toggle]="expandedEquipmentId === item.id" [attr.aria-label]="expandedEquipmentId === item.id ? 'Réduire la fiche de ' + item.name : null" [attr.aria-expanded]="expandedEquipmentId === item.id" [attr.aria-controls]="'equipment-details-' + item.id" (click)="toggleEquipment(item.id)">@if (expandedEquipmentId !== item.id) { {{ item.recipes?.length ? 'Voir l’échange' : 'Voir la fiche' }} } <span aria-hidden="true">{{ expandedEquipmentId === item.id ? '−' : '+' }}</span></button>
-    </div>
-    @if (expandedEquipmentId === item.id) {
-      <div class="offer-details equipment-description" [id]="'equipment-details-' + item.id" @detailsExpand>
-        @if (item.recipes?.length) {
-          <section class="equipment-recipes" aria-label="Conditions d’échange">
-            @for (recipe of item.recipes; track recipe.id) {
-              <article class="equipment-recipe">
-                <header class="recipe-heading"><h4>{{ recipe.name }}</h4><span class="recipe-reputations">@if (recipe.reputationGain) { <span class="reputation-gain"><strong>+{{ recipe.reputationGain }}</strong> réputation Wikelo</span> }@if (equipmentReputation(recipe.reputation); as reputation) { <span class="recipe-reputation">Réputation requise : {{ reputation }}</span> }</span></header>
-                <div class="recipe-columns">
-                  <section><h5>À fournir</h5><ul class="recipe-items recipe-cost">@for (ingredient of recipe.ingredients; track $index) { <li>@if (ingredient.quantity) { <strong>{{ ingredient.quantity }}</strong> }<span>{{ ingredient.name }}</span></li> } @empty { <li>Ingrédients non renseignés.</li> }</ul></section>
-                  <section><h5>Récompenses de l’échange</h5><ul class="recipe-items recipe-rewards">@for (reward of recipe.rewards; track $index) { <li>@if (reward.quantity) { <strong>{{ reward.quantity }}</strong> }<span>{{ reward.name }}</span></li> } @empty { <li>Récompenses non renseignées.</li> }</ul></section>
-                </div>
-              </article>
-            }
-          </section>
-        }
-        @let presentation = equipmentPresentation(item);
-        @if (presentation.characteristics.length) {
-          <section class="equipment-characteristics" aria-label="Caractéristiques">
-            <h4>Caractéristiques</h4>
-            <dl class="equipment-spec-grid">@for (feature of presentation.characteristics; track $index) { <div [attr.data-tone]="feature.tone"><dt>{{ feature.label }}</dt><dd>{{ feature.value }}</dd></div> }</dl>
-          </section>
-        }
-        @if (presentation.paragraphs.length) {
-          <section class="equipment-prose" aria-label="Description"><h4>Description</h4>@for (paragraph of presentation.paragraphs; track $index) { <p>{{ paragraph }}</p> }</section>
-        } @else if (!presentation.characteristics.length) { <p class="muted">Description non renseignée.</p> }
-      </div>
+<ng-template #picture let-visual>
+  @if (visual.url) { <img [src]="visual.url" alt="" loading="lazy" (error)="imageFailed(visual.url)"> }
+  @else { <img class="generic" src="assets/images/tools/wikelo-emporium.webp" alt="" loading="lazy"> }
+</ng-template>
+
+<ng-template #costTile let-chip>
+  <span class="cost-thumb">@if (chipImage(chip); as url) { <img [src]="url" alt="" loading="lazy" (error)="imageFailed(url)"> } @else { <app-catalog-icon [key]="isFavor(chip.name) ? 'price' : 'item'" /> }</span>
+  <span class="cost-text">@if (chip.quantity) { <b>{{ chip.quantity }}</b> }<span>{{ chip.name }}</span></span>
+</ng-template>
+
+<ng-template #costTiles let-chips>
+  @if (chips.length) {
+    <span class="card-cost">
+      @for (chip of shownChips(chips); track $index) {
+        <span class="cost" [class.cost--favor]="isFavor(chip.name)"><ng-container *ngTemplateOutlet="costTile; context: { $implicit: chip }" /></span>
+      }
+      @if (hiddenChips(chips); as hidden) { <span class="cost cost--more">+{{ hidden }}</span> }
+    </span>
+  }
+</ng-template>
+
+<ng-template #cardNotes let-recipes>
+  @let reputation = equipmentReputation(recipes[0]?.reputation ?? null);
+  @if ((reputation && reputation !== 'Aucune') || recipes.length > 1) {
+    <span class="card-required">
+      @if (reputation && reputation !== 'Aucune') { <span>Rang requis : {{ reputation }}</span> }
+      @if (recipes.length > 1) { <span>{{ counted(recipes.length, 'échange') }}</span> }
+    </span>
+  }
+</ng-template>
+
+<ng-template #recipeList let-recipes>
+  <section class="recipes" aria-label="Conditions d’échange">
+    @for (recipe of recipes; track recipe.id) {
+      <article class="recipe">
+        <header class="recipe-heading"><h3>{{ recipe.name }}</h3><span class="recipe-reputations">@if (recipe.reputationGain) { <span class="reputation-gain"><b>+{{ recipe.reputationGain }}</b> réputation</span> }@if (equipmentReputation(recipe.reputation); as reputation) { <span class="recipe-reputation">Réputation requise : {{ reputation }}</span> }</span></header>
+        <div class="recipe-columns">
+          <section><h4>À fournir</h4><ul class="recipe-items recipe-cost">@for (chip of recipeChips(recipe); track $index) { <li class="cost" [class.cost--favor]="isFavor(chip.name)"><ng-container *ngTemplateOutlet="costTile; context: { $implicit: chip }" /></li> } @empty { <li>Ingrédients non renseignés.</li> }</ul></section>
+          <section><h4>Récompenses de l’échange</h4><ul class="recipe-items recipe-rewards">@for (reward of recipe.rewards; track $index) { <li>@if (quantity(reward.quantity); as amount) { <strong>{{ amount }}</strong> }<span>{{ reward.name }}</span></li> } @empty { <li>Récompenses non renseignées.</li> }</ul></section>
+        </div>
+      </article>
     }
-  </article>
+  </section>
+</ng-template>
+
+<ng-template #equipmentCard let-item>
+  @let visual = equipmentVisual(item);
+  @let recipes = item.recipes ?? [];
+  <li class="card card--item" [class.card--closed]="!recipes.length">
+    <button type="button" class="card-main" aria-haspopup="dialog" (click)="toggleEquipment(item.id)">
+      <span class="card-visual">
+        <ng-container *ngTemplateOutlet="picture; context: { $implicit: visual }" />
+        @if (visual.base) { <span class="card-tags"><span class="card-base">Modèle de base</span></span> }
+        @if (recipes[0]?.reputationGain; as gain) { <span class="card-gain"><b>+{{ gain }}</b> réputation</span> }
+      </span>
+      <span class="card-head"><strong>{{ item.name }}</strong><span>{{ equipmentSubtitle(item) }}</span></span>
+      <ng-container *ngTemplateOutlet="costTiles; context: { $implicit: recipeChips(recipes[0]) }" />
+      <ng-container *ngTemplateOutlet="cardNotes; context: { $implicit: recipes }" />
+    </button>
+  </li>
 </ng-template>
 
 <ng-template #armorSetCard let-set>
-  <article class="offer equipment-offer armor-set" [class.offer-expanded]="expandedArmorSet === set.key" (click)="onArmorSetClick($event, set.key)">
-    <div class="offer-media armor-collage" [attr.data-count]="set.images.length">
-      @for (image of set.images; track image) { <img [src]="image" alt="" loading="lazy" (error)="imageFailed(image)"> }
-      @empty { <div class="image-placeholder"><span aria-hidden="true">◇</span><span>Visuel non disponible</span></div> }
-    </div>
-    <div class="offer-body">
-      <p class="manufacturer">Set d’armure @if (set.manufacturer) { · {{ set.manufacturer }} }</p>
-      <h3>{{ set.name }}</h3>
-      <ul class="armor-pieces" aria-label="Pièces du set">
-        @for (piece of set.pieces; track piece.item.id) { <li [class.piece-unavailable]="!piece.available" [attr.title]="piece.item.name">{{ piece.label }}</li> }
-      </ul>
-      <button type="button" class="primary details-toggle" [class.collapse-toggle]="expandedArmorSet === set.key" [attr.aria-label]="expandedArmorSet === set.key ? 'Réduire le set ' + set.name : null" [attr.aria-expanded]="expandedArmorSet === set.key" [attr.aria-controls]="'armor-set-' + set.key" (click)="toggleArmorSet(set.key)">@if (expandedArmorSet !== set.key) { {{ set.available ? 'Voir les échanges' : 'Voir les pièces' }} } <span aria-hidden="true">{{ expandedArmorSet === set.key ? '−' : '+' }}</span></button>
-    </div>
-    @if (expandedArmorSet === set.key) {
-      <div class="offer-details equipment-description" [id]="'armor-set-' + set.key" @detailsExpand>
-        @if (set.recipes.length) {
-          <section class="equipment-recipes" aria-label="Conditions d’échange">
-            @for (recipe of set.recipes; track recipe.id) {
-              <article class="equipment-recipe">
-                <header class="recipe-heading"><h4>{{ recipe.name }}</h4><span class="recipe-reputations">@if (recipe.reputationGain) { <span class="reputation-gain"><strong>+{{ recipe.reputationGain }}</strong> réputation Wikelo</span> }@if (equipmentReputation(recipe.reputation); as reputation) { <span class="recipe-reputation">Réputation requise : {{ reputation }}</span> }</span></header>
-                <div class="recipe-columns">
-                  <section><h5>À fournir</h5><ul class="recipe-items recipe-cost">@for (ingredient of recipe.ingredients; track $index) { <li>@if (ingredient.quantity) { <strong>{{ ingredient.quantity }}</strong> }<span>{{ ingredient.name }}</span></li> } @empty { <li>Ingrédients non renseignés.</li> }</ul></section>
-                  <section><h5>Récompenses de l’échange</h5><ul class="recipe-items recipe-rewards">@for (reward of recipe.rewards; track $index) { <li>@if (reward.quantity) { <strong>{{ reward.quantity }}</strong> }<span>{{ reward.name }}</span></li> } @empty { <li>Récompenses non renseignées.</li> }</ul></section>
-                </div>
-              </article>
-            }
-          </section>
-        }
-        <section class="armor-piece-list" aria-label="Pièces du set">
-          <h4>Pièces <span>{{ set.pieces.length }}</span></h4>
-          <ul>
-            @for (piece of set.pieces; track piece.item.id) {
-              @let presentation = equipmentPresentation(piece.item);
-              <li class="armor-piece" [class.piece-unavailable]="!piece.available">
-                <div class="armor-piece__media">@if (equipmentImage(piece.item); as image) { <img [src]="image" alt="" loading="lazy" (error)="imageFailed(image)"> } @else { <span aria-hidden="true">◇</span> }</div>
-                <div class="armor-piece__body">
-                  <span class="armor-piece__label">{{ piece.label }}</span>
-                  <strong>{{ piece.item.name }}</strong>
-                  <span class="armor-piece__state">{{ piece.available ? 'Échange disponible' : 'Sans échange actuellement' }}</span>
-                  @if (presentation.characteristics.length) {
-                    <dl class="armor-piece__specs">@for (feature of presentation.characteristics; track $index) { <div [attr.data-tone]="feature.tone"><dt>{{ feature.label }}</dt><dd>{{ feature.value }}</dd></div> }</dl>
-                  }
-                  @if (presentation.paragraphs.length) {
-                    <details class="armor-piece__prose"><summary>Description</summary>@for (paragraph of presentation.paragraphs; track $index) { <p>{{ paragraph }}</p> }</details>
-                  }
-                </div>
-              </li>
-            }
-          </ul>
-        </section>
-      </div>
-    }
-  </article>
+  @let visuals = armorVisuals(set);
+  <li class="card card--item armor-set" [class.card--closed]="!set.available">
+    <button type="button" class="card-main" aria-haspopup="dialog" (click)="toggleArmorSet(set.key)">
+      <span class="card-visual card-visual--set">
+        @for (visual of visuals; track $index) { <ng-container *ngTemplateOutlet="picture; context: { $implicit: visual }" /> }
+        @empty { <ng-container *ngTemplateOutlet="picture; context: { $implicit: { url: null, base: false } }" /> }
+        @if (set.recipes[0]?.reputationGain; as gain) { <span class="card-gain"><b>+{{ gain }}</b> réputation</span> }
+      </span>
+      <span class="card-head"><strong>{{ set.name }}</strong><span>{{ armorSubtitle(set) }}</span></span>
+      <ng-container *ngTemplateOutlet="costTiles; context: { $implicit: recipeChips(set.recipes[0]) }" />
+      <ng-container *ngTemplateOutlet="cardNotes; context: { $implicit: set.recipes }" />
+    </button>
+  </li>
 </ng-template>

@@ -1,5 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, HostListener, ElementRef, Optional } from '@angular/core';
-import { animate, style, transition, trigger, group, query, stagger } from '@angular/animations';
+import { Component, OnInit, ChangeDetectionStrategy, HostListener } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { NgTemplateOutlet } from '@angular/common';
 import { AsyncStateComponent } from '../../../shared/async-state/async-state.component';
@@ -20,7 +19,10 @@ import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { utilityRouteFor } from '../utility-route-context';
 import { WikeloShipDetailsComponent } from './wikelo-ship-details.component';
-import { itemDetails, splitIngredients, textEquipment, toParts } from './wikelo-ship-text';
+import { itemDetails, quantityLabel, splitIngredients, textEquipment, toParts } from './wikelo-ship-text';
+import { CatalogIconComponent } from '../../../shared/catalog-icon/catalog-icon.component';
+import { CraftIconComponent } from '../craft/craft-icon.component';
+import { bundledWikeloImage } from './wikelo-bundled-images';
 
 type EquipmentView = 'weapons' | 'armor' | 'other';
 
@@ -40,8 +42,6 @@ export interface ArmorSet {
   /** Échanges distincts du set : un même échange récompense souvent plusieurs pièces. */
   recipes: WikeloEquipmentRecipe[];
   available: boolean;
-  /** Jusqu'à cinq visuels, dans l'ordre des pièces. */
-  images: string[];
 }
 
 /**
@@ -58,7 +58,7 @@ export function groupArmorSets(items: WikeloEquipment[]): ArmorSet[] {
     const key = (piece ? `${model}|${variant}` : `piece|${item.name}`).toLowerCase();
     let set = sets.get(key);
     if (!set) {
-      set = { key, name: piece ? [model, variant].filter(Boolean).join(' ') : item.name, manufacturer: item.manufacturer, pieces: [], recipes: [], available: false, images: [] };
+      set = { key, name: piece ? [model, variant].filter(Boolean).join(' ') : item.name, manufacturer: item.manufacturer, pieces: [], recipes: [], available: false };
       sets.set(key, set);
     }
     set.manufacturer ??= item.manufacturer;
@@ -91,33 +91,37 @@ export function shipSizeLabel(size?: string | null, sizeClass?: number | null): 
   return sizeClass <= 2 ? 'Petit' : sizeClass === 3 ? 'Moyen' : sizeClass <= 5 ? 'Grand' : 'Capital';
 }
 type WikeloView = 'ships' | EquipmentView;
+type WikeloSort = 'name' | 'reputation';
+/** Ingrédient d'un échange, tel qu'il s'affiche sur sa ligne. */
+export interface WikeloChip { quantity: string | null; name: string; imageUrl?: string | null; }
+/** Série d'un vaisseau Wikelo : le modèle et le nom de la série tel que le jeu l'écrit. */
+export interface WikeloSeries { model: string; series: string | null; }
+/** Visuel d'une carte : l'image de l'objet, sinon celle de son modèle de base ({@code base}), sinon aucune. */
+export interface WikeloVisual { url: string | null; base: boolean; }
+
+/** « Tiburon Wikelo War Special » : modèle « Tiburon », série « War Special ». Un nom sans série reste entier. */
+export function wikeloSeries(name: string): WikeloSeries {
+  const match = name.trim().match(/^(.*?)\s+Wikelo\s+((?:\w+\s+)?Special)$/i);
+  return match ? { model: match[1], series: match[2] } : { model: name.trim(), series: null };
+}
+
+/** Nom du modèle sans le surnom de la variante : « F55 "Shadowflux" LMG » donne « F55 LMG ». */
+export function baseItemName(name: string): string {
+  return name.replace(/["“][^"”]*["”]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+/** Nombre d'ingrédients montrés sur une ligne avant le « +N ». */
+const ROW_CHIPS = 8;
 type EquipmentCharacteristic = { label: string; value: string; tone: 'general' | 'protection' | 'radiation' | 'temperature' | 'capacity' | 'weapon' };
 type EquipmentPresentation = { characteristics: EquipmentCharacteristic[]; paragraphs: string[] };
 
 @Component({
   standalone: true,
   selector: 'app-wikelo',
-  imports: [FormsModule, RouterLink, A11yModule, AsyncStateComponent, NgTemplateOutlet, WikeloShipDetailsComponent],
+  imports: [FormsModule, RouterLink, A11yModule, AsyncStateComponent, NgTemplateOutlet, WikeloShipDetailsComponent, CatalogIconComponent, CraftIconComponent],
   templateUrl: './wikelo.component.html',
-  // Sections de disponibilité et sets d'armure : feuille séparée, sous le budget de style par fichier.
-  styleUrls: ['./wikelo.component.css', './wikelo-sets.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  animations: [
-    trigger('detailsExpand', [
-      transition(':enter', [
-        style({ height: '0px', opacity: 0 }),
-        query(':scope > *', style({ opacity: 0, transform: 'translateY(14px)' }), { optional: true }),
-        group([
-          animate('420ms cubic-bezier(0.22, 1, 0.36, 1)', style({ height: '*', opacity: 1 })),
-          query(':scope > *', stagger(45, animate('300ms 80ms cubic-bezier(0.22, 1, 0.36, 1)', style({ opacity: 1, transform: 'translateY(0)' }))), { optional: true })
-        ])
-      ]),
-      transition(':leave', [
-        style({ height: '*', opacity: 1, transform: 'translateY(0)' }),
-        animate('220ms cubic-bezier(0.4, 0, 1, 1)', style({ height: '0px', opacity: 0, transform: 'translateY(-4px)' }))
-      ])
-    ])
-  ]
+  // Fiches dépliées et fenêtre d'objectif : feuille séparée, sous le budget de style par fichier.
+  styleUrls: ['./wikelo.component.css', './wikelo-cards.component.css', './wikelo-fiche.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class WikeloComponent implements OnInit {
   private readonly roleLabels: Record<string, string> = {
@@ -170,6 +174,8 @@ export class WikeloComponent implements OnInit {
   catalogShips: Ship[] = [];
   users: User[] = [];
   searchTerm = '';
+  ingredientFilter = '';
+  sort: WikeloSort = 'name';
   expandedShipName: string | null = null;
   selectedGoalShip: WikeloShip | null = null;
   isGoalModalOpen = false;
@@ -189,36 +195,31 @@ export class WikeloComponent implements OnInit {
     private authService: AuthService,
     private router: Router,
     private route: ActivatedRoute,
-    private destroyRef: DestroyRef,
-    @Optional() private elementRef: ElementRef<HTMLElement> | null = null
+    private destroyRef: DestroyRef
   ) {
-    destroyRef.onDestroy(() => { if (this.scrollFrame !== null) cancelAnimationFrame(this.scrollFrame); });
-  }
-
-  private scrollFrame: number | null = null;
-  get reducedMotion(): boolean {
-    return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  }
-
-  private revealExpandedCard(): void {
-    if (!this.elementRef || typeof requestAnimationFrame === 'undefined') return;
-    if (this.scrollFrame !== null) cancelAnimationFrame(this.scrollFrame);
-    this.scrollFrame = requestAnimationFrame(() => {
-      this.scrollFrame = null;
-      this.elementRef?.nativeElement.querySelector<HTMLElement>('.offer-expanded')
-        ?.scrollIntoView({ behavior: this.reducedMotion ? 'instant' : 'smooth', block: 'start' });
-    });
   }
 
   ngOnInit(): void {
     this.resolvePermissions();
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.searchTerm = params.get('q') ?? '';
+      this.ingredientFilter = params.get('ing') ?? '';
+      this.sort = params.get('sort') === 'reputation' ? 'reputation' : 'name';
       this.selectedView = this.resolveView(params.get('view'));
-      if (this.selectedView !== 'ships' && !this.equipmentLoaded && !this.equipmentLoading) this.loadEquipment();
     });
     this.loadCatalogShips();
     this.loadShips();
+    // Chargés dès l'arrivée : les onglets annoncent leurs résultats, et un ingrédient se cherche dans tous les échanges.
+    if (!this.equipmentLoaded && !this.equipmentLoading) this.loadEquipment();
+  }
+
+  /** Dans l'espace membre, l'en-tête des outils reste collé en haut : la ligne ouverte s'arrête dessous. */
+  get memberPresentation(): boolean {
+    return this.router.url.startsWith('/icy/outils');
+  }
+
+  get gameVersion(): string | null {
+    return this.ships.find(ship => ship.sourceVersion)?.sourceVersion ?? null;
   }
 
   get backToMenuLink(): string {
@@ -250,27 +251,44 @@ export class WikeloComponent implements OnInit {
     return 'ships';
   }
 
-  get equipmentCategoryLabel(): string {
-    return this.selectedView === 'armor' ? 'Armures' : this.selectedView === 'other' ? 'Autres équipements' : 'Armes';
-  }
-
   get hasOtherEquipment(): boolean { return this.equipment.some(item => item.family === 'ITEM'); }
 
-  get categoryEquipment(): WikeloEquipment[] {
-    const family = this.selectedView === 'armor' ? 'ARMOR' : this.selectedView === 'other' ? 'ITEM' : 'FPS_WEAPON';
+  get categoryEquipment(): WikeloEquipment[] { return this.equipmentIn(this.equipmentView); }
+
+  get filteredEquipment(): WikeloEquipment[] { return this.filteredEquipmentIn(this.equipmentView); }
+
+  private get equipmentView(): EquipmentView { return this.selectedView === 'ships' ? 'weapons' : this.selectedView; }
+
+  private equipmentIn(view: EquipmentView): WikeloEquipment[] {
+    const family = view === 'armor' ? 'ARMOR' : view === 'other' ? 'ITEM' : 'FPS_WEAPON';
     return this.equipment.filter(item => item.family === family);
   }
 
-  get filteredEquipment(): WikeloEquipment[] {
+  private filteredCache = new Map<EquipmentView, { key: string; source: WikeloEquipment[]; items: WikeloEquipment[] }>();
+  private filteredEquipmentIn(view: EquipmentView): WikeloEquipment[] {
+    const key = [this.searchTerm, this.ingredientFilter, this.sort].join('\u0000');
+    const cached = this.filteredCache.get(view);
+    if (cached && cached.key === key && cached.source === this.equipment) return cached.items;
     const search = this.normalizeName(this.searchTerm);
-    return this.categoryEquipment.filter(item => !search || [item.name, item.manufacturer ?? '', item.description ?? '',
-      ...(item.recipes ?? []).flatMap(recipe => [recipe.name, ...recipe.ingredients.map(ingredient => ingredient.name),
-        ...recipe.rewards.map(reward => reward.name)])]
-      .some(value => this.normalizeName(value).includes(search)))
-      .sort((left, right) => {
-        const availability = Number((right.recipes?.length ?? 0) > 0) - Number((left.recipes?.length ?? 0) > 0);
-        return availability || left.name.localeCompare(right.name, 'fr', {sensitivity: 'base'});
-      });
+    const ingredient = this.normalizeName(this.ingredientFilter);
+    const items = this.equipmentIn(view).filter(item => {
+      const recipes = item.recipes ?? [];
+      if (ingredient && !recipes.some(recipe => recipe.ingredients.some(entry => this.normalizeName(entry.name) === ingredient))) return false;
+      return !search || [item.name, item.manufacturer ?? '', item.description ?? '',
+        ...recipes.flatMap(recipe => [recipe.name, ...recipe.ingredients.map(entry => entry.name), ...recipe.rewards.map(reward => reward.name)])]
+        .some(value => this.normalizeName(value).includes(search));
+    }).sort((left, right) => {
+      const availability = Number((right.recipes?.length ?? 0) > 0) - Number((left.recipes?.length ?? 0) > 0);
+      const gain = this.sort === 'reputation' ? this.equipmentGain(right) - this.equipmentGain(left) : 0;
+      return availability || gain || left.name.localeCompare(right.name, 'fr', {sensitivity: 'base'});
+    });
+    this.filteredCache.set(view, { key, source: this.equipment, items });
+    return items;
+  }
+
+  /** Réputation la plus élevée rapportée par un échange de l'équipement ; 0 quand la source n'en annonce pas. */
+  equipmentGain(item: WikeloEquipment): number {
+    return Math.max(0, ...(item.recipes ?? []).map(recipe => recipe.reputationGain ?? 0));
   }
 
   /** Armes : celles qu'un échange permet d'obtenir, puis les autres. */
@@ -280,27 +298,223 @@ export class WikeloComponent implements OnInit {
   private armorSetCache: { source: WikeloEquipment[]; sets: ArmorSet[] } | null = null;
   /** Sets d'armure dont au moins une pièce correspond à la recherche. */
   get filteredArmorSets(): ArmorSet[] {
-    const source = this.filteredEquipment;
+    const source = this.filteredEquipmentIn('armor');
     const cached = this.armorSetCache;
-    if (cached && cached.source.length === source.length && cached.source.every((item, index) => item === source[index])) return cached.sets;
-    const sets = groupArmorSets(source).map(set => ({ ...set, images: set.pieces.map(piece => this.equipmentImage(piece.item)).filter((url): url is string => !!url).slice(0, 5) }));
+    // La liste filtrée change d'instance à chaque changement de recherche, d'ingrédient ou de tri.
+    if (cached && cached.source === source) return cached.sets;
+    const sets = groupArmorSets(source);
+    // Le tri par nom de set est celui du regroupement ; par réputation, le meilleur échange du set passe devant.
+    const gain = (set: ArmorSet) => Math.max(0, ...set.recipes.map(recipe => recipe.reputationGain ?? 0));
+    if (this.sort === 'reputation') sets.sort((left, right) => gain(right) - gain(left));
     this.armorSetCache = { source, sets };
     return sets;
   }
   get availableArmorSets(): ArmorSet[] { return this.filteredArmorSets.filter(set => set.available); }
   get unavailableArmorSets(): ArmorSet[] { return this.filteredArmorSets.filter(set => !set.available); }
-  get armorResultCount(): number { return this.filteredArmorSets.length; }
 
   toggleArmorSet(key: string): void {
     this.expandedArmorSet = this.expandedArmorSet === key ? null : key;
-    if (this.expandedArmorSet !== null) this.revealExpandedCard();
   }
 
-  onArmorSetClick(event: MouseEvent, key: string): void {
-    const target = event.target;
-    if (target instanceof Element && target.closest('button, a, input, select, textarea, [role="button"]')) return;
-    if (typeof window !== 'undefined' && window.getSelection()?.toString()) return;
-    this.toggleArmorSet(key);
+  /** Nombre de résultats d'un onglet avec les filtres en cours ; absent tant que ses données ne sont pas chargées. */
+  tabCount(view: WikeloView): number | null {
+    if (view === 'ships') return this.isLoading || this.errorMessage ? null : this.filteredShips.length;
+    if (!this.equipmentLoaded) return null;
+    return view === 'armor' ? this.filteredArmorSets.length : this.filteredEquipmentIn(view).length;
+  }
+
+  /** « 1 échange », « 47 échanges ». */
+  counted(count: number | null, noun: string): string { return `${count ?? 0} ${noun}${(count ?? 0) > 1 ? 's' : ''}`; }
+
+  private optionCache: { ships: WikeloShip[]; equipment: WikeloEquipment[]; names: string[] } | null = null;
+  /** Ingrédients demandés par au moins un échange, tous onglets confondus. */
+  get ingredientOptions(): string[] {
+    const cached = this.optionCache;
+    if (cached && cached.ships === this.ships && cached.equipment === this.equipment) return cached.names;
+    const names = new Map<string, string>();
+    const add = (name: string) => { const key = this.normalizeName(name); if (key && !names.has(key)) names.set(key, name.trim()); };
+    for (const ship of this.ships) this.shipChips(ship).forEach(chip => add(chip.name));
+    for (const item of this.equipment) for (const recipe of item.recipes ?? []) recipe.ingredients.forEach(entry => add(entry.name));
+    const sorted = [...names.values()].sort((left, right) => left.localeCompare(right, 'fr', { sensitivity: 'base' }));
+    this.optionCache = { ships: this.ships, equipment: this.equipment, names: sorted };
+    return sorted;
+  }
+
+  private seriesCache = new WeakMap<WikeloShip, WikeloSeries>();
+  series(ship: WikeloShip): WikeloSeries {
+    let series = this.seriesCache.get(ship);
+    if (!series) { series = wikeloSeries(ship.shipName); this.seriesCache.set(ship, series); }
+    return series;
+  }
+
+  private topCache: { ships: WikeloShip[]; equipment: WikeloEquipment[]; top: Array<{ name: string; count: number; imageUrl: string | null }> } | null = null;
+  /** Ingrédients les plus demandés, tous onglets confondus, avec leur visuel quand il existe. */
+  get topIngredients(): Array<{ name: string; count: number; imageUrl: string | null }> {
+    const cached = this.topCache;
+    if (cached && cached.ships === this.ships && cached.equipment === this.equipment) return cached.top;
+    const found = new Map<string, { name: string; count: number; imageUrl: string | null }>();
+    const add = (name: string, imageUrl: string | null | undefined) => {
+      const key = this.normalizeName(name);
+      const entry = found.get(key) ?? { name: name.trim(), count: 0, imageUrl: null };
+      entry.count++;
+      entry.imageUrl ??= imageUrl ?? null;
+      found.set(key, entry);
+    };
+    for (const ship of this.ships) this.shipChips(ship).forEach(chip => add(chip.name, chip.imageUrl));
+    const recipes = new Map<string, WikeloEquipmentRecipe>();
+    for (const item of this.equipment) for (const recipe of item.recipes ?? []) recipes.set(recipe.id, recipe);
+    for (const recipe of recipes.values()) recipe.ingredients.forEach(entry => add(entry.name, null));
+    const top = [...found.values()].sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, 'fr')).slice(0, 10);
+    this.topCache = { ships: this.ships, equipment: this.equipment, top };
+    return top;
+  }
+
+  private imageIndexCache: { ships: WikeloShip[]; equipment: WikeloEquipment[]; images: Map<string, string> } | null = null;
+  /** Visuels connus par nom d'objet : ingrédients des échanges, puis fiches d'équipement. */
+  private get imageIndex(): Map<string, string> {
+    const cached = this.imageIndexCache;
+    if (cached && cached.ships === this.ships && cached.equipment === this.equipment) return cached.images;
+    const images = new Map<string, string>();
+    const add = (name: string, url: string | null | undefined) => {
+      const key = this.normalizeName(name);
+      if (url && key && !images.has(key)) images.set(key, url);
+    };
+    for (const ship of this.ships) for (const entry of ship.ingredients ?? []) add(entry.name, entry.imageUrl);
+    for (const item of this.equipment) for (const recipe of item.recipes ?? []) for (const entry of recipe.ingredients) add(entry.name, entry.imageUrl);
+    for (const item of this.equipment) add(item.name, item.imageUrl);
+    this.imageIndexCache = { ships: this.ships, equipment: this.equipment, images };
+    return images;
+  }
+
+  /** Visuel d'un ingrédient : le sien, sinon celui du même objet vu dans un autre échange. */
+  chipImage(chip: { name: string; imageUrl?: string | null }): string | null {
+    const known = this.imageIndex.get(this.normalizeName(chip.name));
+    return [chip.imageUrl, known].find(url => !!url && !this.failedImages.has(url)) ?? null;
+  }
+
+  /** Image du vaisseau, sinon celle du modèle du catalogue dont il porte le nom (« ATLS Orange Line » : « ATLS »). */
+  shipVisual(ship: WikeloShip): WikeloVisual {
+    const own = this.getShipImage(ship.shipName, ship.rewardUuid, ship.rewardImageUrl);
+    if (own) return { url: own, base: false };
+    const image = this.baseShip(ship)?.imageUrl;
+    const usable = !!image && !image.includes('/catalog-fallback.svg') && !this.failedImages.has(image);
+    return { url: usable ? image : null, base: usable };
+  }
+
+  private baseShipCache: { catalog: Ship[]; found: WeakMap<WikeloShip, Ship | null> } | null = null;
+  /** Modèle du catalogue dont le nom entier, le plus long possible, se lit dans celui de l'offre. */
+  private baseShip(ship: WikeloShip): Ship | null {
+    if (this.baseShipCache?.catalog !== this.catalogShips) this.baseShipCache = { catalog: this.catalogShips, found: new WeakMap() };
+    const found = this.baseShipCache.found;
+    if (!found.has(ship)) {
+      const words = (value: string) => ` ${value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+      const offer = words(ship.shipName);
+      const base = this.catalogShips
+        .filter(candidate => words(candidate.name).length > 4 && offer.includes(words(candidate.name)))
+        .sort((left, right) => right.name.length - left.name.length)[0] ?? null;
+      found.set(ship, base);
+    }
+    return found.get(ship) ?? null;
+  }
+
+  /**
+   * Image de l'équipement, sinon celle de son modèle de base : l'ingrédient de l'échange qui est le même modèle,
+   * puis une autre variante de ce modèle. Une pièce d'armure n'emprunte jamais l'image d'une autre pièce.
+   */
+  equipmentVisual(item: WikeloEquipment): WikeloVisual {
+    const own = this.equipmentImage(item);
+    if (own) return { url: own, base: false };
+    // Même modèle : même nom sans le surnom de la variante ; pour une armure, même modèle et même pièce.
+    const identity = (name: string) => {
+      const piece = name.trim().match(ARMOR_PIECE_PATTERN);
+      return this.normalizeName(piece ? `${piece[1]} ${ARMOR_PIECES[piece[2].toLowerCase()].label}` : baseItemName(name));
+    };
+    const model = identity(item.name);
+    const sameModel = (name: string) => name !== item.name && identity(name) === model;
+    for (const recipe of item.recipes ?? []) for (const entry of recipe.ingredients) {
+      const url = sameModel(entry.name) ? this.chipImage(entry) : null;
+      if (url) return { url, base: true };
+    }
+    const sibling = this.equipment.find(other => other.family === item.family && sameModel(other.name) && !!this.equipmentImage(other));
+    return sibling ? { url: this.equipmentImage(sibling), base: true } : { url: null, base: false };
+  }
+
+  /** Visuels des pièces du set, dans l'ordre : chaque pièce garde son image, sinon celle de son modèle de base. */
+  armorVisuals(set: ArmorSet): WikeloVisual[] {
+    return set.pieces.map(piece => this.equipmentVisual(piece.item)).filter(visual => !!visual.url);
+  }
+
+  /** La faveur est la monnaie de Wikelo : elle garde sa tuile dorée, faute d'image au catalogue. */
+  isFavor(name: string): boolean { return /^wikelo favor$/i.test(name.trim()); }
+
+  sameIngredient(name: string): boolean { return this.normalizeName(name) === this.normalizeName(this.ingredientFilter); }
+
+  get openShip(): WikeloShip | null {
+    return this.expandedShipName ? this.ships.find(ship => this.offerKey(ship) === this.expandedShipName) ?? null : null;
+  }
+
+  get openEquipment(): WikeloEquipment | null {
+    return this.expandedEquipmentId === null ? null : this.equipment.find(item => item.id === this.expandedEquipmentId) ?? null;
+  }
+
+  get openArmorSet(): ArmorSet | null {
+    return this.expandedArmorSet ? this.filteredArmorSets.find(set => set.key === this.expandedArmorSet) ?? null : null;
+  }
+
+  closeFiche(): void { this.collapse(); }
+
+  get hasFilters(): boolean { return !!this.searchTerm.trim() || !!this.ingredientFilter; }
+
+  private chipCache = new WeakMap<WikeloShip, WikeloChip[]>();
+  /** Coût d'un échange de vaisseau : le détail publié, sinon le texte de la source. */
+  shipChips(ship: WikeloShip): WikeloChip[] {
+    let chips = this.chipCache.get(ship);
+    if (!chips) {
+      chips = ship.ingredients?.length
+        ? ship.ingredients.map(ingredient => ({ name: ingredient.name, quantity: quantityLabel(ingredient.quantity),
+            imageUrl: ingredient.imageUrl ?? bundledWikeloImage(ingredient.uuid, ingredient.name) }))
+        : this.ingredientDetails(ship).map(entry => ({ ...entry, imageUrl: bundledWikeloImage(null, entry.name) }));
+      this.chipCache.set(ship, chips);
+    }
+    return chips;
+  }
+
+  private recipeChipCache = new WeakMap<WikeloEquipmentRecipe, WikeloChip[]>();
+  recipeChips(recipe: WikeloEquipmentRecipe | undefined): WikeloChip[] {
+    if (!recipe) return [];
+    let chips = this.recipeChipCache.get(recipe);
+    if (!chips) {
+      chips = recipe.ingredients.map(entry => ({ name: entry.name, quantity: quantityLabel(entry.quantity),
+        imageUrl: entry.imageUrl ?? bundledWikeloImage(entry.uuid, entry.name) }));
+      this.recipeChipCache.set(recipe, chips);
+    }
+    return chips;
+  }
+
+  shownChips(chips: WikeloChip[]): WikeloChip[] { return chips.length > ROW_CHIPS ? chips.slice(0, ROW_CHIPS - 1) : chips; }
+  hiddenChips(chips: WikeloChip[]): number { return chips.length > ROW_CHIPS ? chips.length - ROW_CHIPS + 1 : 0; }
+
+  quantity(value: string | null | undefined): string | null { return quantityLabel(value); }
+
+  /** Constructeur, rôle et taille de la fiche catalogue ; le constructeur de l'offre quand la fiche manque. */
+  shipSubtitle(ship: WikeloShip, catalog: Ship | null): string {
+    return [catalog?.brand?.name ?? ship.rewardManufacturer, catalog?.focus, catalog?.size].filter(Boolean).join(' · ');
+  }
+
+  equipmentSubtitle(item: WikeloEquipment): string {
+    const type = this.equipmentPresentation(item).characteristics.find(feature => feature.label === 'Type')?.value;
+    const family = item.family === 'FPS_WEAPON' ? 'Arme' : item.family === 'ARMOR' ? 'Armure' : 'Vêtement';
+    return [type ?? family, this.knownManufacturer(item.manufacturer)].filter(Boolean).join(' · ');
+  }
+
+  armorSubtitle(set: ArmorSet): string {
+    return [this.knownManufacturer(set.manufacturer), set.pieces.map(piece => piece.label).join(', ')].filter(Boolean).join(' · ');
+  }
+
+  /** La source écrit « Unknown » quand elle ne connaît pas le fabricant : rien n'est alors affiché. */
+  private knownManufacturer(value: string | null | undefined): string | null {
+    const name = value?.trim();
+    return name && !['unknown', 'inconnu'].includes(name.toLowerCase()) ? name : null;
   }
 
   equipmentPresentation(item: WikeloEquipment): EquipmentPresentation {
@@ -361,21 +575,27 @@ export class WikeloComponent implements OnInit {
 
   toggleEquipment(id: number): void {
     this.expandedEquipmentId = this.expandedEquipmentId === id ? null : id;
-    if (this.expandedEquipmentId !== null) this.revealExpandedCard();
   }
 
-  onEquipmentClick(event: MouseEvent, id: number): void {
-    const target = event.target;
-    if (target instanceof Element && target.closest('button, a, input, select, textarea, [role="button"]')) return;
-    if (typeof window !== 'undefined' && window.getSelection()?.toString()) return;
-    this.toggleEquipment(id);
-  }
-
+  private shipCache: { key: string; source: WikeloShip[]; ships: WikeloShip[] } | null = null;
   get filteredShips(): WikeloShip[] {
-    const normalizedSearch = this.normalizeName(this.searchTerm);
-    if (!normalizedSearch) return this.ships;
+    const key = [this.searchTerm, this.ingredientFilter, this.sort].join('\u0000');
+    if (this.shipCache && this.shipCache.key === key && this.shipCache.source === this.ships) return this.shipCache.ships;
+    const ships = this.matchingShips();
+    if (this.sort === 'reputation') ships.sort((left, right) => (right.reputationGain ?? 0) - (left.reputationGain ?? 0));
+    this.shipCache = { key, source: this.ships, ships };
+    return ships;
+  }
 
-    return this.ships.filter((ship) => {
+  private matchingShips(): WikeloShip[] {
+    const normalizedSearch = this.normalizeName(this.searchTerm);
+    const ingredient = this.normalizeName(this.ingredientFilter);
+    const wanted = ingredient
+      ? this.ships.filter(ship => this.shipChips(ship).some(chip => this.normalizeName(chip.name) === ingredient))
+      : [...this.ships];
+    if (!normalizedSearch) return wanted;
+
+    return wanted.filter((ship) => {
       const name = this.normalizeName(ship.shipName);
       const components = this.normalizeName(ship.componentsText ?? '');
       const cost = this.normalizeName(ship.costText ?? '');
@@ -385,7 +605,8 @@ export class WikeloComponent implements OnInit {
         ...(ship.equipment ?? []).map(item => item.name)
       ].join(' '));
       return name.includes(normalizedSearch) || components.includes(normalizedSearch) || cost.includes(normalizedSearch)
-        || details.includes(normalizedSearch);
+        || details.includes(normalizedSearch) || this.normalizeName(this.missionName(ship)).includes(normalizedSearch)
+        || this.shipChips(ship).some(chip => this.normalizeName(chip.name).includes(normalizedSearch));
     });
   }
 
@@ -417,21 +638,6 @@ export class WikeloComponent implements OnInit {
     };
   }
 
-  onCardClick(event: MouseEvent, shipName: string): void {
-    const target = event.target;
-    if (target instanceof Element && target.closest('button, a, input, select, textarea, [role="button"]')) return;
-    if (typeof window !== 'undefined' && window.getSelection()?.toString()) return;
-    this.toggleDetails(shipName);
-  }
-
-  @HostListener('document:click', ['$event'])
-  closeOnOutsideClick(event: MouseEvent): void {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    if (target.closest('.offer, .goal-modal, button, a, input, select, textarea')) return;
-    if (!this.isGoalModalOpen) { this.expandedShipName = null; this.expandedEquipmentId = null; this.expandedArmorSet = null; }
-  }
-
   @HostListener('document:keydown.escape')
   closeDetailsOnEscape(): void {
     if (!this.isGoalModalOpen) { this.expandedShipName = null; this.expandedEquipmentId = null; this.expandedArmorSet = null; }
@@ -456,18 +662,10 @@ export class WikeloComponent implements OnInit {
 
   toggleDetails(shipName: string): void {
     this.expandedShipName = this.expandedShipName === shipName ? null : shipName;
-    if (this.expandedShipName !== null) this.revealExpandedCard();
   }
 
   isExpanded(shipName: string): boolean {
     return this.expandedShipName === shipName;
-  }
-
-  summarize(value: string | null | undefined, maxLength = 120): string {
-    const text = (value ?? '').replace(/\s+/g, ' ').trim();
-    if (!text) return '-';
-    if (text.length <= maxLength) return text;
-    return text.slice(0, maxLength).trim() + '...';
   }
 
   toParts(value: string | null | undefined): string[] {
@@ -481,6 +679,31 @@ export class WikeloComponent implements OnInit {
 
   clearSearch(): void {
     this.setSearchTerm('');
+  }
+
+  setIngredient(value: string): void {
+    this.ingredientFilter = value;
+    this.collapse();
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { ing: value || null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  setSort(value: WikeloSort): void {
+    this.sort = value;
+    this.collapse();
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { sort: value === 'name' ? null : value }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  clearFilters(): void {
+    this.searchTerm = '';
+    this.ingredientFilter = '';
+    this.collapse();
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { q: null, ing: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  private collapse(): void {
+    this.expandedShipName = null;
+    this.expandedEquipmentId = null;
+    this.expandedArmorSet = null;
   }
 
   openGoalModal(ship: WikeloShip): void {
