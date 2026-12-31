@@ -19,12 +19,13 @@ import { RouterLink } from '@angular/router';
       display: flex;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 0.5rem;
-      font-size: 0.8rem;
-      color: #64748b;
+      gap: 0.375rem;
+      font-size: 0.6875rem;
+      line-height: 1rem;
+      color: #475569;
     }
     .legal-links a {
-      color: #94a3b8;
+      color: #7b8aa1;
       text-decoration: none;
     }
     .legal-links a:hover,
