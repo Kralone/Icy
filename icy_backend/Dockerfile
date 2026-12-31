@@ -7,7 +7,10 @@ ENV MAVEN_OPTS="-Daether.connector.http.retryHandler.count=5 -Daether.connector.
 COPY docker/mvn-resilient.sh /usr/local/bin/mvn-resilient
 RUN mvn-resilient -B -ntp dependency:go-offline
 COPY src ./src
-RUN mvn-resilient -B -ntp verify
+# Les tests tournent à chaque construction. Seule la CI les saute (ops/ci/docker-bake.hcl),
+# quand sa tâche « Backend » les lance déjà sur le même commit.
+ARG ICEFORGE_SKIP_TESTS=false
+RUN mvn-resilient -B -ntp verify -DskipTests="${ICEFORGE_SKIP_TESTS}"
 
 FROM eclipse-temurin:25-jre-alpine-3.24@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89
 # Les paquets système de l'image de base sont mis à niveau : son empreinte est fixée, pas leurs correctifs de sécurité.

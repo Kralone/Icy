@@ -39,6 +39,15 @@ le projet ne construit pas. CodeQL analyse Java, TypeScript/JavaScript et Python
 La revue de dépendances bloque une pull request qui introduit une vulnérabilité de
 sévérité haute ou critique.
 
+Les images de la CI sont construites par `ops/ci/build-images.sh`, avec le cache des
+couches de GitHub Actions. Sur les pull requests et sur `main`, les tests du
+backend ne sont pas relancés dans l'image : la tâche Backend de la CI les lance
+sur le même commit. L'exécution hebdomadaire et les lancements manuels du
+workflow de sécurité reconstruisent toutes les couches sans cache, tests compris,
+et renouvellent le cache. Les images de production
+(`ops/staging/package-release.ps1`) n'utilisent ni ce cache ni cette option :
+leurs tests tournent à chaque construction.
+
 Toutes les actions tierces sont épinglées par SHA. Dependabot surveille aussi
 ces SHA afin de proposer leurs mises à jour.
 
