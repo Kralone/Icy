@@ -20,8 +20,9 @@ export class ExecutiveHangarApiService {
     });
   }
 
-  resetConfig(): Observable<ApiResponse<ExecutiveHangarConfig>> {
-    return this.http.post<ApiResponse<ExecutiveHangarConfig>>(`${this.baseUrl}/reset`, {});
+  /** Recale le minuteur sur le site source (ancre, durées, version du jeu). */
+  syncFromSource(): Observable<ApiResponse<ExecutiveHangarConfig>> {
+    return this.http.post<ApiResponse<ExecutiveHangarConfig>>(`${this.baseUrl}/sync`, {});
   }
 
   getPlayerStatuses(): Observable<ApiResponse<ExecutiveHangarPlayerStatus[]>> {

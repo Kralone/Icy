@@ -1,56 +1,49 @@
 <div class="executive-hangar-page min-h-screen w-full text-white px-6 py-10">
-  <div class="executive-hangar-page-content max-w-6xl mx-auto space-y-8">
-    <div class="flex items-center justify-between gap-3">
-      <a
-        [routerLink]="[backToMenuLink]"
-        class="text-xs uppercase tracking-[0.2em] text-slate-400 hover:text-cyan-200 inline-flex items-center gap-2 transition"
-        >
-        <span class="text-lg">←</span> Retour aux utilitaires
-      </a>
-
-      @if (canManageTiming && selectedTab === 'status') {
-        <button
-          type="button"
-          (click)="openTimingModal()"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/20
-               bg-white/5 text-slate-200 text-xs tracking-wide
-               hover:border-cyan-300/40 hover:text-cyan-100 transition"
-          >
-          Régler le cycle
-        </button>
-      }
-    </div>
-
-    <header class="executive-heading">
-      <h1>Hangar exécutif</h1>
-      <div class="executive-tabs" role="group" aria-label="Vue du hangar">
-        <button type="button" [class.active]="selectedTab === 'status'" [attr.aria-pressed]="selectedTab === 'status'" (click)="setTab('status')">Statut</button>
-        <button type="button" [class.active]="selectedTab === 'ships'" [attr.aria-pressed]="selectedTab === 'ships'" (click)="setTab('ships')">Vaisseaux</button>
+  <div class="executive-hangar-page-content mx-auto">
+    <header class="hangar-header">
+      <a class="hangar-back" [routerLink]="[backToMenuLink]"><span aria-hidden="true">←</span> Retour aux utilitaires</a>
+      <div class="executive-heading">
+        <div class="hangar-title">
+          <p class="hangar-eyebrow">Utilitaires · PYAM</p>
+          <h1>Hangar exécutif</h1>
+          @if (gameVersion) {
+            <p class="hangar-meta">
+              <span>Minuteur, version {{ gameVersion }}</span>
+              @if (sourceUpdatedOn) { <span>mis à jour le {{ sourceUpdatedOn | date:'d MMM y' }}</span> }
+              @if (sourceHost) { <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">{{ sourceHost }}</a> }
+            </p>
+          }
+        </div>
+        <div class="hangar-actions">
+          @if (canManageTiming && selectedTab === 'status') {
+            <button type="button" class="hangar-button" (click)="openTimingModal()">Régler le cycle</button>
+          }
+          <div class="executive-tabs" role="group" aria-label="Vue du hangar">
+            <button type="button" [class.active]="selectedTab === 'status'" [attr.aria-pressed]="selectedTab === 'status'" (click)="setTab('status')">Statut</button>
+            <button type="button" [class.active]="selectedTab === 'ships'" [attr.aria-pressed]="selectedTab === 'ships'" (click)="setTab('ships')">Vaisseaux</button>
+          </div>
+        </div>
       </div>
     </header>
     @if (selectedTab === 'ships') {
       <app-executive-hangar-ships />
     } @else {
-    <section class="rounded-2xl border border-white/10 bg-white/5 shadow-[0_25px_60px_rgba(0,0,0,0.35)] p-6">
+    <section class="hangar-card status-card" [class.status-card--online]="isOnline" aria-labelledby="hangar-status-title">
+      <h2 id="hangar-status-title" class="sr-only">Statut</h2>
       @if (configError) {
-        <p class="mb-4 text-sm text-amber-200">{{ configError }}</p>
+        <p class="status-error">{{ configError }}</p>
       }
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-
-          <h2 class="text-2xl font-semibold text-cyan-200">Statut</h2>
+      <div class="status-top">
+        <div class="status-main">
+          <p class="status-label">{{ nextChangeLabel }}</p>
+          <p class="status-countdown">{{ countdown }}</p>
         </div>
         <div class="status-pill" [class.status-pill--online]="isOnline" [class.status-pill--offline]="!isOnline">
-          {{ statusLabelFr }}
+          <span class="status-dot" aria-hidden="true"></span>{{ statusLabelFr }}
         </div>
       </div>
 
-      <p class="mt-5 text-slate-300">
-        Prochain changement dans
-        <span class="text-cyan-200 font-semibold">{{ countdown }}</span>
-      </p>
-
-      <div class="progress-indicator mt-5">
+      <div class="progress-indicator">
         @for (color of circles; track $index) {
           <div
             class="indicator-segment"
@@ -60,51 +53,67 @@
         }
       </div>
 
-      <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-        @if (isAuthenticated) {
-          <a
-            [routerLink]="[playersLink]"
-          class="inline-flex items-center gap-2 px-7 py-3 rounded-full border border-cyan-200/85
-                 bg-cyan-300/25 text-cyan-50 font-bold tracking-wide
-                 shadow-[0_0_30px_rgba(34,211,238,0.45)] hover:bg-cyan-200/35 hover:scale-[1.03]
-                 transition"
+      @if (cycleBar; as bar) {
+        <div class="cycle">
+          <div class="cycle-track" aria-hidden="true">
+            <div class="cycle-zone cycle-zone--offline" [style.width.%]="bar.offlineShare">
+              <span class="cycle-fill" [style.width.%]="bar.offlineFill"></span>
+              <span class="cycle-zone-label">Hors ligne</span>
+            </div>
+            <div class="cycle-zone cycle-zone--online">
+              <span class="cycle-fill" [style.width.%]="bar.onlineFill"></span>
+              <span class="cycle-zone-label">En ligne</span>
+            </div>
+            @for (tick of bar.ticks; track $index) {
+              <span class="cycle-tick" [style.left.%]="tick"></span>
+            }
+            <div
+              class="cycle-cursor"
+              [class.cycle-cursor--start]="bar.progress < 6"
+              [class.cycle-cursor--end]="bar.progress > 94"
+              [style.left.%]="bar.progress"
             >
-            ← Voir les joueurs
-          </a>
-        }
+              <span class="cycle-cursor-label">Maintenant {{ now | date:'HH:mm' }}</span>
+            </div>
+          </div>
+          <div class="cycle-times">
+            <div class="cycle-time cycle-time--start"><strong>{{ bar.startsAt | date:'HH:mm' }}</strong><span>Fermeture</span></div>
+            <div class="cycle-time cycle-time--open" [style.left.%]="bar.offlineShare"><strong>{{ bar.opensAt | date:'HH:mm' }}</strong><span>Ouverture</span></div>
+            <div class="cycle-time cycle-time--end"><strong>{{ bar.closesAt | date:'HH:mm' }}</strong><span>Fermeture</span></div>
+          </div>
+        </div>
+      }
 
-        <a
-          [routerLink]="[mapsLink]"
-          class="inline-flex items-center gap-2 px-7 py-3 rounded-full border border-cyan-200/85
-                 bg-cyan-300/25 text-cyan-50 font-bold tracking-wide
-                 shadow-[0_0_30px_rgba(34,211,238,0.45)] hover:bg-cyan-200/35 hover:scale-[1.03]
-                 transition"
-          >
-          Voir les cartes →
-        </a>
+      <div class="status-links">
+        @if (isAuthenticated) {
+          <a class="hangar-button hangar-button--accent" [routerLink]="[playersLink]"><span aria-hidden="true">←</span> Voir les joueurs</a>
+        }
+        <a class="hangar-button hangar-button--accent status-links-end" [routerLink]="[mapsLink]">Voir les cartes <span aria-hidden="true">→</span></a>
       </div>
     </section>
 
-    <section class="rounded-2xl border border-white/10 bg-white/5 shadow-[0_25px_60px_rgba(0,0,0,0.35)] p-6">
-      <h2 class="text-xl font-semibold text-cyan-200">Prochains cycles</h2>
+    <section class="hangar-card" aria-labelledby="hangar-schedule-title">
+      <h2 id="hangar-schedule-title" class="hangar-card-title">Prochains cycles</h2>
 
-      <div class="mt-4 overflow-x-auto rounded-xl border border-white/10">
-        <table class="min-w-full text-sm divide-y divide-white/10">
-          <thead class="bg-[#0b1324] text-cyan-200 uppercase tracking-[0.2em]">
+      <div class="schedule">
+        <table>
+          <thead>
             <tr>
-              <th class="px-4 py-3 text-left">Statut</th>
-              <th class="px-4 py-3 text-left">Heure locale</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Heure locale</th>
+              <th scope="col" class="schedule-delay">Délai</th>
             </tr>
           </thead>
           <tbody>
             @for (row of scheduleRows; track row) {
-              <tr class="border-b border-white/10 text-slate-200">
-                <td class="px-4 py-3">
+              <tr>
+                <td>
                   <span class="status-chip" [class.status-chip--online]="row.statusClass === 'status-online'" [class.status-chip--offline]="row.statusClass === 'status-offline'">
                     {{ row.status }}
                   </span>
                 </td>
-                <td class="px-4 py-3">{{ row.time | date:'medium' }}</td>
+                <td class="schedule-time"><span class="schedule-day">{{ row.time | date:'EEE' }} </span>{{ row.time | date:'d MMM' }} <strong>{{ row.time | date:'HH:mm' }}</strong></td>
+                <td class="schedule-delay">{{ relativeDelay(row.time) }}</td>
               </tr>
             }
           </tbody>
@@ -116,50 +125,35 @@
 </div>
 
 @if (showTimingModal) {
-  <div
-    class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[80] flex items-center justify-center p-4"
-    (click)="closeTimingModal()"
-    >
-    <div
-      class="w-full max-w-lg rounded-2xl border border-white/10 bg-[#0b1324] p-6 text-white shadow-[0_28px_60px_rgba(0,0,0,0.6)]"
-      (click)="$event.stopPropagation()"
-      >
-      <h3 class="text-xl font-semibold text-cyan-200">Prochain cycle EN LIGNE</h3>
-      <label class="block mt-4 text-sm text-slate-300">Date et heure</label>
-      <input
-        type="datetime-local"
-        [(ngModel)]="timingInput"
-        step="1"
-      class="mt-2 w-full rounded-xl border border-white/15 bg-[#101a2f] px-4 py-2 text-white
-             focus:outline-none focus:ring-2 focus:ring-cyan-400"
-        />
-        @if (timingError) {
-          <p class="mt-3 text-sm text-red-300">{{ timingError }}</p>
-        }
-        <div class="mt-6 flex flex-wrap justify-end gap-3">
-          <button
-            type="button"
-            (click)="resetTimingToDefault()"
-            class="px-4 py-2 rounded-full border border-white/20 text-slate-200 hover:border-cyan-300/50 transition"
-            >
-            Reinitialiser
-          </button>
-          <button
-            type="button"
-            (click)="closeTimingModal()"
-            class="px-4 py-2 rounded-full border border-white/20 text-slate-200 hover:border-cyan-300/50 transition"
-            >
-            Annuler
-          </button>
-          <button
-            type="button"
-            (click)="saveNextOnlineTiming()"
-        class="px-5 py-2 rounded-full border border-cyan-200/85 bg-cyan-300/25 text-cyan-50 font-bold
-               hover:bg-cyan-200/35 transition"
-            >
-            Appliquer
-          </button>
+  <div class="timing-backdrop" (click)="closeTimingModal()">
+    <div class="timing-modal" role="dialog" aria-modal="true" aria-labelledby="timing-title" (click)="$event.stopPropagation()">
+      <h3 id="timing-title">Régler le cycle</h3>
+
+      <div class="timing-block">
+        <div class="timing-source">
+          <span class="timing-label">Synchronisation</span>
+          @if (sourceHost) { <a [href]="sourceUrl" target="_blank" rel="noopener noreferrer">{{ sourceHost }}</a> }
+          @if (gameVersion) { <span class="timing-version">{{ gameVersion }}</span> }
+        </div>
+        <button type="button" class="hangar-button hangar-button--accent" (click)="syncFromSource()" [disabled]="syncing">
+          {{ syncing ? 'Synchronisation…' : 'Synchroniser' }}
+        </button>
+      </div>
+
+      <div class="timing-block timing-block--manual">
+        <label class="timing-label" for="timing-next-online">Prochain cycle en ligne</label>
+        <div class="timing-manual">
+          <input id="timing-next-online" type="datetime-local" [(ngModel)]="timingInput" step="1" />
+          <button type="button" class="hangar-button" (click)="saveNextOnlineTiming()" [disabled]="syncing">Appliquer</button>
         </div>
       </div>
+
+      @if (timingError) {
+        <p class="timing-error" role="alert">{{ timingError }}</p>
+      }
+      <div class="timing-footer">
+        <button type="button" class="hangar-button hangar-button--quiet" (click)="closeTimingModal()">Fermer</button>
+      </div>
     </div>
-  }
+  </div>
+}
