@@ -8,6 +8,10 @@ import com.icy.icy_backend.db.entity.catalog.CatalogSyncRun;
 import com.icy.icy_backend.db.entity.utils.WikeloShip;
 import com.icy.icy_backend.db.repository.catalog.CatalogSyncRunRepository;
 import com.icy.icy_backend.service.uex.UexDatasetService;
+import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarConfigDTO;
+import com.icy.icy_backend.db.entity.utils.ExecutiveHangarConfig;
+import com.icy.icy_backend.service.utils.ExecutiveHangarSourceException;
+import com.icy.icy_backend.service.utils.ExecutiveHangarSyncService;
 import com.icy.icy_backend.service.wikelo.WikeloService;
 import com.icy.icy_backend.service.wikelo.WikeloEquipmentRecipeStore;
 import org.junit.jupiter.api.Test;
@@ -38,6 +42,10 @@ class CatalogSyncWorkerTest {
         UexDatasetService uexDatasetService = mock(UexDatasetService.class);
         WikeloService wikeloService = mock(WikeloService.class);
         WikeloEquipmentRecipeStore recipes = mock(WikeloEquipmentRecipeStore.class);
+        ExecutiveHangarSyncService executiveHangarSync = mock(ExecutiveHangarSyncService.class);
+        when(executiveHangarSync.syncFromSource(null)).thenReturn(new ExecutiveHangarConfigDTO(
+                new ExecutiveHangarConfig(), 3_900_098L, 7_200_181L, "5.0.0-LIVE", "13459838", "2026-12-23",
+                "https://exec.xyxyll.com/", null));
         CatalogSyncProperties properties = new CatalogSyncProperties();
 
         CatalogSyncRun run = new CatalogSyncRun();
@@ -71,13 +79,15 @@ class CatalogSyncWorkerTest {
                 uexDatasetService,
                 wikeloService,
                 recipes,
+                executiveHangarSync,
                 properties,
                 new ObjectMapper().findAndRegisterModules()
         );
 
         worker.run(42L, "SCRAPE_ALL", null);
 
-        InOrder order = inOrder(wikiScraper, uexDatasetService, wikeloService, recipes, catalogMapper, economyMapper);
+        InOrder order = inOrder(executiveHangarSync, wikiScraper, uexDatasetService, wikeloService, recipes, catalogMapper, economyMapper);
+        order.verify(executiveHangarSync).syncFromSource(null);
         order.verify(wikiScraper).scrape("vehicles", 42L);
         order.verify(wikiScraper).scrape("items", 42L);
         order.verify(wikiScraper).scrape("locations", 42L);
@@ -95,9 +105,41 @@ class CatalogSyncWorkerTest {
         order.verify(recipes).publish(42L);
 
         assertThat(run.getStatus()).isEqualTo("SUCCEEDED");
-        assertThat(run.getCurrentStep()).isEqualTo(13);
-        assertThat(run.getTotalSteps()).isEqualTo(13);
+        assertThat(run.getCurrentStep()).isEqualTo(14);
+        assertThat(run.getTotalSteps()).isEqualTo(14);
         assertThat(run.getMessage()).contains("tout le catalogue");
+        assertThat(run.getErrorMessage()).isNull();
+    }
+
+    @Test
+    void anUnreachableHangarSourceIsReportedWithoutStoppingTheCatalogRun() {
+        CatalogSyncRunRepository runs = mock(CatalogSyncRunRepository.class);
+        StarCitizenWikiScraper wiki = mock(StarCitizenWikiScraper.class);
+        UexDatasetService uex = mock(UexDatasetService.class);
+        WikeloService wikelo = mock(WikeloService.class);
+        CatalogRawStore raw = mock(CatalogRawStore.class);
+        ExecutiveHangarSyncService executiveHangarSync = mock(ExecutiveHangarSyncService.class);
+        when(executiveHangarSync.syncFromSource(null))
+                .thenThrow(new ExecutiveHangarSourceException("Source injoignable : https://exec.xyxyll.com/"));
+        CatalogSyncRun run = new CatalogSyncRun();
+        run.setId(5L);
+        when(runs.findById(5L)).thenReturn(Optional.of(run));
+        when(wiki.datasets()).thenReturn(List.of("vehicles"));
+        when(uex.supportedDatasetKeys()).thenReturn(List.of());
+        when(wikelo.scrapeShips()).thenReturn(List.of(offer("Test Ship")));
+        when(raw.upsert(org.mockito.ArgumentMatchers.eq("WIKELO"), org.mockito.ArgumentMatchers.eq("offers"),
+                org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.eq(5L))).thenReturn(1);
+
+        CatalogSyncWorker worker = new CatalogSyncWorker(runs, wiki, mock(CatalogMapper.class),
+                mock(CatalogEconomyMapper.class), raw, uex, wikelo, mock(WikeloEquipmentRecipeStore.class),
+                executiveHangarSync, new CatalogSyncProperties(), new ObjectMapper().findAndRegisterModules());
+
+        worker.run(5L, "SCRAPE_ALL", null);
+
+        verify(wiki).scrape("vehicles", 5L);
+        assertThat(run.getStatus()).isEqualTo("SUCCEEDED");
+        assertThat(run.getCurrentStep()).isEqualTo(run.getTotalSteps());
+        assertThat(run.getErrorMessage()).startsWith("Hangar exécutif non synchronisé");
     }
 
     @Test
@@ -112,7 +154,7 @@ class CatalogSyncWorkerTest {
         when(wiki.scrapeBlueprints(11L)).thenReturn(1721);
         CatalogSyncWorker worker = new CatalogSyncWorker(runs, wiki, mapper, mock(CatalogEconomyMapper.class),
                 mock(CatalogRawStore.class), mock(UexDatasetService.class), mock(WikeloService.class),
-                mock(WikeloEquipmentRecipeStore.class), new CatalogSyncProperties(),
+                mock(WikeloEquipmentRecipeStore.class), mock(ExecutiveHangarSyncService.class), new CatalogSyncProperties(),
                 new ObjectMapper().findAndRegisterModules());
 
         worker.run(11L, "SCRAPE", CatalogSyncScope.COMMODITIES);
@@ -147,7 +189,7 @@ class CatalogSyncWorkerTest {
         when(mapper.mapWikiDataset("locations", 9L)).thenReturn(30);
         CatalogSyncWorker worker = new CatalogSyncWorker(runs, wiki, mapper, mock(CatalogEconomyMapper.class),
                 mock(CatalogRawStore.class), uex, mock(WikeloService.class), mock(WikeloEquipmentRecipeStore.class),
-                properties, new ObjectMapper().findAndRegisterModules());
+                mock(ExecutiveHangarSyncService.class), properties, new ObjectMapper().findAndRegisterModules());
 
         worker.run(9L, "SCRAPE", CatalogSyncScope.LOCATIONS);
 
@@ -182,7 +224,8 @@ class CatalogSyncWorkerTest {
         when(mapper.mapWikiDataset("vehicles", 7L)).thenReturn(11);
         when(recipes.publish(7L)).thenReturn(2);
         CatalogSyncWorker worker = new CatalogSyncWorker(runs, wiki, mapper, economy, raw, uex,
-                wikelo, recipes, new CatalogSyncProperties(), new ObjectMapper().findAndRegisterModules());
+                wikelo, recipes, mock(ExecutiveHangarSyncService.class), new CatalogSyncProperties(),
+                new ObjectMapper().findAndRegisterModules());
 
         worker.run(7L, "SCRAPE", CatalogSyncScope.WIKELO);
 
@@ -222,7 +265,8 @@ class CatalogSyncWorkerTest {
         when(raw.loadActive("WIKELO", "offers")).thenReturn(List.of(stored));
         when(recipes.publish(8L)).thenReturn(1);
         CatalogSyncWorker worker = new CatalogSyncWorker(runs, wiki, mapper, mock(CatalogEconomyMapper.class), raw,
-                mock(UexDatasetService.class), wikelo, recipes, new CatalogSyncProperties(), new ObjectMapper().findAndRegisterModules());
+                mock(UexDatasetService.class), wikelo, recipes, mock(ExecutiveHangarSyncService.class),
+                new CatalogSyncProperties(), new ObjectMapper().findAndRegisterModules());
 
         worker.run(8L, "SCRAPE", CatalogSyncScope.WIKELO);
         assertThat(run.getStatus()).isEqualTo("WAITING_FOR_REVIEW");

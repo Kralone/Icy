@@ -83,6 +83,9 @@ icy:
     # Minerais (zones de minage) relus chaque nuit depuis l'API Star Citizen Wiki.
     mining-auto-enabled: ${CATALOG_MINING_AUTO_SYNC:true}
     mining-auto-cron: ${CATALOG_MINING_AUTO_CRON:0 30 5 * * *}
+  exec-hangar:
+    # Site dont le minuteur du hangar exécutif est repris à chaque synchronisation.
+    source-url: ${EXEC_HANGAR_SOURCE_URL:https://exec.xyxyll.com/}
 
 
 server:

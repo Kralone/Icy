@@ -9,6 +9,7 @@ import com.icy.icy_backend.db.entity.catalog.CatalogSyncRun;
 import com.icy.icy_backend.db.entity.utils.WikeloShip;
 import com.icy.icy_backend.db.repository.catalog.CatalogSyncRunRepository;
 import com.icy.icy_backend.service.uex.UexDatasetService;
+import com.icy.icy_backend.service.utils.ExecutiveHangarSyncService;
 import com.icy.icy_backend.service.wikelo.WikeloService;
 import com.icy.icy_backend.service.wikelo.WikeloEquipmentRecipeStore;
 import org.slf4j.Logger;
@@ -35,6 +36,7 @@ public class CatalogSyncWorker {
     private final UexDatasetService uexDatasetService;
     private final WikeloService wikeloService;
     private final WikeloEquipmentRecipeStore equipmentRecipes;
+    private final ExecutiveHangarSyncService executiveHangarSync;
     private final CatalogSyncProperties properties;
     private final ObjectMapper objectMapper;
 
@@ -47,6 +49,7 @@ public class CatalogSyncWorker {
             UexDatasetService uexDatasetService,
             WikeloService wikeloService,
             WikeloEquipmentRecipeStore equipmentRecipes,
+            ExecutiveHangarSyncService executiveHangarSync,
             CatalogSyncProperties properties,
             ObjectMapper objectMapper
     ) {
@@ -58,6 +61,7 @@ public class CatalogSyncWorker {
         this.uexDatasetService = uexDatasetService;
         this.wikeloService = wikeloService;
         this.equipmentRecipes = equipmentRecipes;
+        this.executiveHangarSync = executiveHangarSync;
         this.properties = properties;
         this.objectMapper = objectMapper;
     }
@@ -137,6 +141,7 @@ public class CatalogSyncWorker {
     }
 
     private void scrapeAndMapAll(CatalogSyncRun run) {
+        syncExecutiveHangar(run);
         for (String dataset : wikiScraper.datasets()) {
             int count = wikiScraper.scrape(dataset, run.getId());
             advance(run, "Wiki " + dataset + " : " + count + " lignes brutes");
@@ -159,6 +164,21 @@ public class CatalogSyncWorker {
         advance(run, "Wikelo : " + recipeCount + " recettes d’équipement brutes");
         scrapeBlueprints(run);
         mapAll(run, wikeloRows);
+    }
+
+    /**
+     * Le minuteur du hangar exécutif vient d'un site tiers : son indisponibilité est signalée sur le
+     * traitement sans arrêter l'actualisation du catalogue.
+     */
+    private void syncExecutiveHangar(CatalogSyncRun run) {
+        try {
+            String gameVersion = executiveHangarSync.syncFromSource(null).getGameVersion();
+            advance(run, "Hangar exécutif : minuteur synchronisé" + (gameVersion == null ? "" : " (" + gameVersion + ")"));
+        } catch (RuntimeException exception) {
+            logger.warn("Synchronisation du hangar executif impossible pendant le run catalogue {}", run.getId(), exception);
+            run.setErrorMessage("Hangar exécutif non synchronisé : " + exception.getMessage());
+            advance(run, "Hangar exécutif : source indisponible");
+        }
     }
 
     /** Les plans se lisent tels quels dans les lignes brutes : aucune étape de mapping ne suit. */
@@ -309,7 +329,7 @@ public class CatalogSyncWorker {
     private int totalSteps(String operation, CatalogSyncScope scope) {
         if (SCRAPE_ALL.equals(operation)) {
             int wikiDatasetCount = wikiScraper.datasets().size();
-            return (wikiDatasetCount * 2) + uexDatasetService.supportedDatasetKeys().size() + 6;
+            return (wikiDatasetCount * 2) + uexDatasetService.supportedDatasetKeys().size() + 7;
         }
         if (scope == CatalogSyncScope.ECONOMY) {
             return economyMapper.requiredDatasets().size() + 1;
