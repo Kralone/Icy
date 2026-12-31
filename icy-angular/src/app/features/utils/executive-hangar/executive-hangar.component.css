@@ -29,18 +29,58 @@
   z-index: 2;
 }
 
+.executive-hangar-page-content { max-width: 1800px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+
+/* En-tête : retour, titre, version du minuteur, onglets. */
+.hangar-header { display: grid; gap: 18px; }
+.hangar-back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; color: #94a3b8; font-size: 13px; text-decoration: none; transition: color 150ms ease; }
+.hangar-back:hover, .hangar-back:focus-visible { color: #a5f3fc; }
+.executive-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px; }
+.hangar-eyebrow { margin: 0 0 6px; color: #67e8f9; font-size: 12px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
+.executive-heading h1 { margin: 0; color: #f1f5f9; font-size: clamp(28px, 3vw, 40px); font-weight: 700; letter-spacing: 0.01em; line-height: 1.1; }
+.hangar-meta { display: flex; flex-wrap: wrap; align-items: center; margin: 10px 0 0; color: #94a3b8; font-size: 13px; }
+.hangar-meta > * + *::before { content: '·'; margin: 0 8px; color: #475569; }
+.hangar-meta a { color: #a5f3fc; text-decoration: none; }
+.hangar-meta a:hover, .hangar-meta a:focus-visible { text-decoration: underline; }
+.hangar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.executive-tabs { display: flex; gap: 8px; }
+.executive-tabs button { padding: 10px 18px; min-height: 44px; border: 1px solid #39516b; border-radius: 8px; background: #0c1728; color: #cbd5e1; font-size: 14px; cursor: pointer; }
+.executive-tabs button.active { border-color: #67e8f9; color: #cffafe; background: #164358; }
+.executive-tabs button:focus-visible { outline: 2px solid #a5f3fc; outline-offset: 3px; }
+
+.hangar-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px; border: 1px solid #39516b; border-radius: 8px; background: rgba(12, 23, 40, 0.85); color: #cbd5e1; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease; }
+.hangar-button:hover:not(:disabled) { border-color: #67e8f9; color: #cffafe; }
+.hangar-button:focus-visible { outline: 2px solid #a5f3fc; outline-offset: 3px; }
+.hangar-button:disabled { opacity: 0.55; cursor: default; }
+.hangar-button--accent { border-color: rgba(103, 232, 249, 0.6); background: rgba(22, 67, 88, 0.85); color: #cffafe; }
+.hangar-button--accent:hover:not(:disabled) { background: rgba(21, 94, 117, 0.9); }
+.hangar-button--quiet { border-color: transparent; background: transparent; color: #94a3b8; }
+
+.hangar-card { padding: 24px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; background: rgba(255, 255, 255, 0.05); box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35); }
+.hangar-card-title { margin: 0 0 16px; color: #a5f3fc; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+
+/* Statut : état, compte à rebours, voyants, barre du cycle. */
+.status-card { display: grid; gap: 22px; }
+.status-error { margin: 0; color: #fde68a; font-size: 14px; }
+.status-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 32px; }
+.status-main { display: grid; justify-items: start; gap: 6px; }
+.status-label { margin: 0; color: #94a3b8; font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+.status-countdown { margin: 0; color: #f8fafc; font-size: clamp(44px, 7vw, 76px); font-weight: 700; line-height: 1; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
 .status-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 130px;
-  padding: 0.55rem 1rem;
-  border-radius: 9999px;
+  gap: 8px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   border: 1px solid transparent;
 }
+
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
 
 .status-pill--online {
   color: #86efac;
@@ -61,8 +101,8 @@
 }
 
 .indicator-segment {
-  width: 30px;
-  height: 12px;
+  width: 44px;
+  height: 14px;
   border-radius: 4px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: transparent;
@@ -81,14 +121,62 @@
   box-shadow: 0 0 18px rgba(239, 68, 68, 0.35);
 }
 
+/* Barre du cycle : recharge hors ligne puis ouverture, curseur à l'heure courante. */
+.cycle { display: grid; gap: 10px; padding-top: 26px; }
+.cycle-track { position: relative; display: flex; height: 30px; border-radius: 6px; }
+.cycle-zone { position: relative; flex: 0 0 auto; overflow: hidden; display: flex; align-items: center; height: 100%; }
+.cycle-zone--offline { border-radius: 6px 0 0 6px; background: rgba(239, 68, 68, 0.13); box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.28); }
+.cycle-zone--online { flex: 1 1 0; border-radius: 0 6px 6px 0; background: rgba(34, 197, 94, 0.13); box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.32); }
+.cycle-fill { position: absolute; inset: 0 auto 0 0; transition: width 900ms linear; }
+.cycle-zone--offline .cycle-fill { background: linear-gradient(90deg, rgba(239, 68, 68, 0.3), rgba(239, 68, 68, 0.62)); }
+.cycle-zone--online .cycle-fill { background: linear-gradient(90deg, rgba(34, 197, 94, 0.38), rgba(34, 197, 94, 0.78)); }
+.cycle-zone-label { position: relative; padding: 0 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; }
+.cycle-zone--offline .cycle-zone-label { color: #fecaca; }
+.cycle-zone--online .cycle-zone-label { color: #bbf7d0; }
+.cycle-tick { position: absolute; bottom: 0; width: 1px; height: 7px; background: rgba(248, 250, 252, 0.4); pointer-events: none; }
+.cycle-cursor { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; border-radius: 2px; background: #f8fafc; box-shadow: 0 0 12px rgba(248, 250, 252, 0.75); transition: left 900ms linear; }
+.cycle-cursor::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 2px solid #f8fafc; border-radius: 50%; background: #0a111c; animation: cycle-pulse 2s ease-in-out infinite; }
+.cycle-cursor-label { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); padding: 2px 8px; border-radius: 4px; background: #f8fafc; color: #0a111c; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cycle-cursor--start .cycle-cursor-label { left: -1px; transform: none; }
+.cycle-cursor--end .cycle-cursor-label { left: auto; right: -1px; transform: none; }
+@keyframes cycle-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(248, 250, 252, 0.45); }
+  50% { box-shadow: 0 0 0 7px rgba(248, 250, 252, 0); }
+}
+.cycle-times { position: relative; height: 38px; }
+.cycle-time { position: absolute; top: 0; display: grid; gap: 2px; padding-top: 6px; border-top: 0; line-height: 1.1; }
+.cycle-time::before { content: ''; position: absolute; top: 0; width: 1px; height: 5px; background: #64748b; }
+.cycle-time strong { color: #e2e8f0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cycle-time span { color: #94a3b8; font-size: 11px; letter-spacing: 0.06em; }
+.cycle-time--start { left: 0; }
+.cycle-time--start::before { left: 0; }
+.cycle-time--open { transform: translateX(-50%); justify-items: center; }
+.cycle-time--open::before { left: 50%; }
+.cycle-time--end { right: 0; justify-items: end; }
+.cycle-time--end::before { right: 0; }
+
+.status-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.status-links-end { margin-left: auto; }
+
+/* Prochains cycles. */
+.schedule { overflow-x: auto; border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 8px; }
+.schedule table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.schedule th { padding: 12px 16px; background: #0b1324; color: #94a3b8; font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-align: left; text-transform: uppercase; }
+.schedule td { padding: 11px 16px; border-top: 1px solid rgba(148, 163, 184, 0.12); color: #cbd5e1; }
+.schedule-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.schedule-time strong { margin-left: 8px; color: #f1f5f9; font-weight: 700; }
+.schedule .schedule-delay { color: #94a3b8; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 .status-chip {
   display: inline-flex;
   align-items: center;
-  border-radius: 9999px;
-  padding: 0.2rem 0.75rem;
+  border-radius: 6px;
+  padding: 0.2rem 0.65rem;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .status-chip--online {
@@ -103,11 +191,48 @@
   border: 1px solid rgba(248, 113, 113, 0.4);
 }
 
-.executive-hangar-page-content { max-width: 1800px; }
-.executive-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; }
-.executive-heading h1 { margin: 0; color: #a5f3fc; font-size: clamp(26px, 3vw, 36px); font-weight: 600; }
-.executive-tabs { display: flex; gap: 8px; }
-.executive-tabs button { padding: 10px 18px; min-height: 44px; border: 1px solid #39516b; border-radius: 8px; background: #0c1728; color: #cbd5e1; font-size: 14px; cursor: pointer; }
-.executive-tabs button.active { border-color: #67e8f9; color: #cffafe; background: #164358; }
-.executive-tabs button:focus-visible { outline: 2px solid #a5f3fc; outline-offset: 3px; }
-@media (max-width: 640px) { .executive-hangar-page { padding: 24px 16px; } }
+/* Réglage du cycle. */
+.timing-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); }
+.timing-modal { display: grid; gap: 18px; width: 100%; max-width: 520px; padding: 24px; border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 12px; background: #0b1324; color: #f1f5f9; box-shadow: 0 28px 60px rgba(0, 0, 0, 0.6); }
+.timing-modal h3 { margin: 0; color: #f1f5f9; font-size: 20px; font-weight: 700; }
+.timing-block { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 8px; background: rgba(15, 23, 42, 0.7); }
+.timing-block--manual { display: grid; justify-content: stretch; }
+.timing-source { display: grid; gap: 4px; }
+.timing-source a { color: #a5f3fc; font-size: 14px; text-decoration: none; }
+.timing-source a:hover, .timing-source a:focus-visible { text-decoration: underline; }
+.timing-version { color: #cbd5e1; font-size: 13px; font-variant-numeric: tabular-nums; }
+.timing-label { color: #94a3b8; font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+.timing-manual { display: flex; flex-wrap: wrap; gap: 10px; }
+.timing-manual input { flex: 1 1 220px; min-height: 44px; padding: 8px 12px; border: 1px solid #39516b; border-radius: 8px; background: #101a2f; color: #f1f5f9; color-scheme: dark; }
+.timing-manual input:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+.timing-error { margin: 0; color: #fca5a5; font-size: 14px; }
+.timing-footer { display: flex; justify-content: flex-end; }
+
+@media (max-width: 640px) {
+  .executive-hangar-page { padding: 24px 16px; }
+  .hangar-card { padding: 18px 16px; }
+  .hangar-actions { width: 100%; }
+  .executive-tabs { flex: 1 1 auto; }
+  .executive-tabs button { flex: 1 1 0; }
+  .indicator-segment { flex: 1 1 0; width: auto; }
+  .schedule-day { display: none; }
+  .cycle-zone-label { padding: 0 8px; font-size: 10px; letter-spacing: 0.1em; }
+  .status-links .hangar-button { flex: 1 1 100%; }
+  .status-top .status-pill { order: -1; }
+  .schedule th, .schedule td { padding: 10px 8px; }
+  .schedule th:first-child, .schedule td:first-child { padding-left: 12px; }
+  .schedule th:last-child, .schedule td:last-child { padding-right: 12px; }
+  .schedule th { letter-spacing: 0.1em; }
+  .schedule table { font-size: 13px; }
+  .schedule-time strong { margin-left: 4px; }
+  .status-chip { padding: 0.2rem 0.45rem; font-size: 11px; letter-spacing: 0.04em; }
+}
+
+@media (min-width: 2400px) {
+  .executive-hangar-page-content, .timing-modal { zoom: 1.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cycle-cursor::after { animation: none; }
+  .cycle-fill, .cycle-cursor { transition: none; }
+}
