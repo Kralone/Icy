@@ -12,6 +12,8 @@ import {
   UexDatasetSummary
 } from '../../../core/services/uex/uex-dataset.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ExecutiveHangarApiService } from '../../../core/services/utils/executive-hangar-api.service';
+import { ExecutiveHangarSourceStatus } from '../../../model/executive-hangar.model';
 
 type DatasetCategory = 'UNIVERSE' | 'VEHICLES' | 'EQUIPMENT' | 'ECONOMY' | 'ORGANIZATIONS';
 
@@ -24,11 +26,26 @@ type DatasetPresentation = {
 
 type PreviewRecord = Record<string, unknown>;
 
+/** Le minuteur du Hangar exécutif n'est pas un jeu de données UEX : il a sa carte et son appel à part. */
+const HANGAR_KEY = 'exec_hangar_timer';
+const HANGAR_SCOPE = 'EXEC_HANGAR';
+const HANGAR_TITLE = 'Hangar exécutif';
+const HANGAR_IMAGE = 'https://media.starcitizen.tools/thumb/b/b8/Cutter_Approaching_Checkmate_Station.png/1200px-Cutter_Approaching_Checkmate_Station.png.webp';
+
+type SyncScope = CatalogMapScope | typeof HANGAR_SCOPE;
+type HangarState = 'SYNCED' | 'MANUAL' | 'PENDING';
+
+const HANGAR_STATE_LABELS: Record<HangarState, string> = {
+  SYNCED: 'Synchronisée',
+  MANUAL: 'Réglage manuel',
+  PENDING: 'À initialiser'
+};
+
 const CATEGORY_LABELS: Record<DatasetCategory, string> = {
   UNIVERSE: 'Univers',
   VEHICLES: 'Vaisseaux',
-  EQUIPMENT: 'Equipement',
-  ECONOMY: 'Economie',
+  EQUIPMENT: 'Équipement',
+  ECONOMY: 'Économie',
   ORGANIZATIONS: 'Organisations'
 };
 
@@ -41,30 +58,30 @@ const CATEGORY_IMAGES: Record<DatasetCategory, string> = {
 };
 
 const DATASET_PRESENTATIONS: Record<string, Omit<DatasetPresentation, 'imageUrl'>> = {
-  categories: { title: 'Categories d\'objets', category: 'EQUIPMENT', description: 'Familles utilisees pour classer les objets.' },
-  categories_attributes: { title: 'Attributs des categories', category: 'EQUIPMENT', description: 'Caracteristiques disponibles par famille d\'objets.' },
+  categories: { title: 'Catégories d\'objets', category: 'EQUIPMENT', description: 'Familles utilisées pour classer les objets.' },
+  categories_attributes: { title: 'Attributs des catégories', category: 'EQUIPMENT', description: 'Caractéristiques disponibles par famille d\'objets.' },
   cities: { title: 'Villes', category: 'UNIVERSE', description: 'Villes et zones urbaines visitables.' },
-  commodities: { title: 'Marchandises', category: 'ECONOMY', description: 'Ressources et marchandises negociables.' },
+  commodities: { title: 'Marchandises', category: 'ECONOMY', description: 'Ressources et marchandises négociables.' },
   commodities_prices: { title: 'Prix des marchandises', category: 'ECONOMY', description: 'Cours d\'achat et de vente par terminal.' },
   companies: { title: 'Entreprises', category: 'ORGANIZATIONS', description: 'Fabricants, marques et organisations.' },
-  items_prices: { title: 'Prix des equipements', category: 'ECONOMY', description: 'Points de vente et tarifs des objets.' },
-  jump_points: { title: 'Points de saut', category: 'UNIVERSE', description: 'Passages entre les systemes stellaires.' },
-  moons: { title: 'Lunes', category: 'UNIVERSE', description: 'Satellites naturels repertories.' },
+  items_prices: { title: 'Prix des équipements', category: 'ECONOMY', description: 'Points de vente et tarifs des objets.' },
+  jump_points: { title: 'Points de saut', category: 'UNIVERSE', description: 'Passages entre les systèmes stellaires.' },
+  moons: { title: 'Lunes', category: 'UNIVERSE', description: 'Satellites naturels répertoriés.' },
   orbits: { title: 'Orbites', category: 'UNIVERSE', description: 'Zones orbitales et leurs relations.' },
-  outposts: { title: 'Avant-postes', category: 'UNIVERSE', description: 'Sites planetaires et installations isolees.' },
-  planets: { title: 'Planetes', category: 'UNIVERSE', description: 'Mondes connus et leurs proprietes.' },
-  poi: { title: 'Points d\'interet', category: 'UNIVERSE', description: 'Lieux remarquables et destinations utiles.' },
-  refineries_audits: { title: 'Audits des raffineries', category: 'ECONOMY', description: 'Etat et controles des installations.' },
-  refineries_capacities: { title: 'Capacites de raffinage', category: 'ECONOMY', description: 'Capacites disponibles par raffinerie.' },
-  refineries_methods: { title: 'Methodes de raffinage', category: 'ECONOMY', description: 'Procedures, couts et durees de traitement.' },
+  outposts: { title: 'Avant-postes', category: 'UNIVERSE', description: 'Sites planétaires et installations isolées.' },
+  planets: { title: 'Planètes', category: 'UNIVERSE', description: 'Mondes connus et leurs propriétés.' },
+  poi: { title: 'Points d\'intérêt', category: 'UNIVERSE', description: 'Lieux remarquables et destinations utiles.' },
+  refineries_audits: { title: 'Audits des raffineries', category: 'ECONOMY', description: 'État et contrôles des installations.' },
+  refineries_capacities: { title: 'Capacités de raffinage', category: 'ECONOMY', description: 'Capacités disponibles par raffinerie.' },
+  refineries_methods: { title: 'Méthodes de raffinage', category: 'ECONOMY', description: 'Procédures, coûts et durées de traitement.' },
   refineries_yields: { title: 'Rendements des raffineries', category: 'ECONOMY', description: 'Rendements par ressource et installation.' },
   space_stations: { title: 'Stations spatiales', category: 'UNIVERSE', description: 'Stations, ports orbitaux et relais.' },
-  star_systems: { title: 'Systemes stellaires', category: 'UNIVERSE', description: 'Structure generale des systemes connus.' },
+  star_systems: { title: 'Systèmes stellaires', category: 'UNIVERSE', description: 'Structure générale des systèmes connus.' },
   terminals: { title: 'Terminaux commerciaux', category: 'ECONOMY', description: 'Commerces, kiosques et points de transaction.' },
-  vehicles: { title: 'Vaisseaux et vehicules', category: 'VEHICLES', description: 'Catalogue des appareils et constructeurs.' },
-  vehicles_prices: { title: 'Prix indicatifs des vehicules', category: 'VEHICLES', description: 'Valeurs de reference des appareils.' },
-  vehicles_purchases_prices: { title: 'Achat de vehicules', category: 'VEHICLES', description: 'Concessionnaires et prix d\'achat.' },
-  vehicles_rentals_prices: { title: 'Location de vehicules', category: 'VEHICLES', description: 'Loueurs, tarifs et durees disponibles.' }
+  vehicles: { title: 'Vaisseaux et véhicules', category: 'VEHICLES', description: 'Catalogue des appareils et constructeurs.' },
+  vehicles_prices: { title: 'Prix indicatifs des véhicules', category: 'VEHICLES', description: 'Valeurs de référence des appareils.' },
+  vehicles_purchases_prices: { title: 'Achat de véhicules', category: 'VEHICLES', description: 'Concessionnaires et prix d\'achat.' },
+  vehicles_rentals_prices: { title: 'Location de véhicules', category: 'VEHICLES', description: 'Loueurs, tarifs et durées disponibles.' }
 };
 
 @Component({
@@ -89,7 +106,12 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
   refreshingKey = '';
   error = '';
   success = '';
-  selectedMapScope: CatalogMapScope = 'VEHICLES';
+  selectedMapScope: SyncScope = 'VEHICLES';
+  hangarSource: ExecutiveHangarSourceStatus | null = null;
+  syncingHangar = false;
+  readonly hangarKey = HANGAR_KEY;
+  readonly hangarTitle = HANGAR_TITLE;
+  readonly hangarImageUrl = HANGAR_IMAGE;
   catalogRun: CatalogSyncRun | null = null;
   catalogConflicts: CatalogConflict[] = [];
   loadingConflicts = false;
@@ -97,13 +119,14 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
   conflictSelections = new Map<number, Set<string>>();
   resolvingConflictId: number | null = null;
   startingCatalogAction = false;
-  readonly mapScopes: Array<{ value: CatalogMapScope; label: string }> = [
-    { value: 'VEHICLES', label: 'Vaisseaux et vehicules' },
+  readonly mapScopes: Array<{ value: SyncScope; label: string }> = [
+    { value: 'VEHICLES', label: 'Vaisseaux et véhicules' },
     { value: 'ITEMS', label: 'Armes, armures, modules et outils' },
-    { value: 'LOCATIONS', label: 'Systemes, planetes, villes et stations' },
+    { value: 'LOCATIONS', label: 'Systèmes, planètes, villes et stations' },
     { value: 'COMMODITIES', label: 'Minerais, zones de minage et plans de fabrication' },
     { value: 'ECONOMY', label: 'Prix, achats, ventes et locations' },
-    { value: 'WIKELO', label: 'Wikelo' }
+    { value: 'WIKELO', label: 'Wikelo' },
+    { value: HANGAR_SCOPE, label: HANGAR_TITLE }
   ];
   readonly datasetCategories: Array<{ value: DatasetCategory | 'ALL'; label: string }> = [
     { value: 'ALL', label: 'Tout' },
@@ -111,8 +134,12 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
   ];
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private catalogPollHandle: ReturnType<typeof setTimeout> | null = null;
+  private hangarReloadedForRunId: number | null = null;
 
-  constructor(private readonly uexDatasetService: UexDatasetService) {}
+  constructor(
+    private readonly uexDatasetService: UexDatasetService,
+    private readonly hangarApi: ExecutiveHangarApiService
+  ) {}
 
   ngOnInit(): void {
     this.loadDatasets();
@@ -125,7 +152,7 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
 
   scrapeAll(): void {
     const confirmed = window.confirm(
-      'Actualiser toutes les sources puis republier toutes les categories du catalogue ?'
+      'Actualiser toutes les sources puis republier toutes les catégories du catalogue ?'
     );
     if (!confirmed) return;
 
@@ -135,40 +162,45 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
       next: (response) => {
         this.catalogRun = response?.data ?? null;
         this.startingCatalogAction = false;
-        this.success = 'Actualisation de toutes les sources et publication de tout le catalogue lancees.';
+        this.success = 'Actualisation de toutes les sources et publication de tout le catalogue lancées.';
         this.scheduleCatalogPoll();
       },
       error: (error: HttpErrorResponse) => {
         this.startingCatalogAction = false;
-        this.error = this.extractHttpErrorMessage('Impossible de lancer la mise a jour complete du catalogue.', error);
+        this.error = this.extractHttpErrorMessage('Impossible de lancer la mise à jour complète du catalogue.', error);
       }
     });
   }
 
   scrapeAndMap(): void {
+    if (this.selectedMapScope === HANGAR_SCOPE) {
+      this.syncHangar();
+      return;
+    }
+    const scopeToMap = this.selectedMapScope;
     const label = this.mapScopes.find((scope) => scope.value === this.selectedMapScope)?.label ?? this.selectedMapScope;
-    const confirmed = window.confirm(`Mettre a jour les sources puis publier cette categorie dans le catalogue : ${label} ?`);
+    const confirmed = window.confirm(`Mettre à jour les sources puis publier cette catégorie dans le catalogue : ${label} ?`);
     if (!confirmed) return;
 
     this.startingCatalogAction = true;
     this.clearMessages();
-    this.uexDatasetService.scrapeAndMapCatalogScope(this.selectedMapScope).subscribe({
+    this.uexDatasetService.scrapeAndMapCatalogScope(scopeToMap).subscribe({
       next: (response) => {
         this.catalogRun = response?.data ?? null;
         this.startingCatalogAction = false;
-        this.success = `Mise a jour et publication lancees pour : ${label}.`;
+        this.success = `Mise à jour et publication lancées pour : ${label}.`;
         this.scheduleCatalogPoll();
       },
       error: (error: HttpErrorResponse) => {
         this.startingCatalogAction = false;
-        this.error = this.extractHttpErrorMessage('Impossible de lancer la mise a jour de cette categorie.', error);
+        this.error = this.extractHttpErrorMessage('Impossible de lancer la mise à jour de cette catégorie.', error);
       }
     });
   }
 
   onMapScopeChange(value: string): void {
     if (this.mapScopes.some((scope) => scope.value === value)) {
-      this.selectedMapScope = value as CatalogMapScope;
+      this.selectedMapScope = value as SyncScope;
     }
   }
 
@@ -198,8 +230,46 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
     });
   }
 
+  get trackedSourceCount(): number {
+    return this.datasets.length + (this.hangarSource ? 1 : 0);
+  }
+
   get synchronizedDatasetCount(): number {
-    return this.datasets.filter((dataset) => !!dataset.fetchedAt).length;
+    return this.datasets.filter((dataset) => !!dataset.fetchedAt).length + (this.hangarSource?.syncedAt ? 1 : 0);
+  }
+
+  get hangarState(): HangarState {
+    if (!this.hangarSource?.syncedAt) return 'PENDING';
+    return this.hangarSource.applied ? 'SYNCED' : 'MANUAL';
+  }
+
+  get hangarStateLabel(): string {
+    return HANGAR_STATE_LABELS[this.hangarState];
+  }
+
+  get hangarSourceHost(): string {
+    try {
+      return new URL(this.hangarSource?.sourceUrl ?? '').host;
+    } catch {
+      return '';
+    }
+  }
+
+  get hangarSelected(): boolean {
+    return this.selectedDatasetKey === HANGAR_KEY && !!this.hangarSource;
+  }
+
+  /** La carte du hangar suit les mêmes filtres que les autres sources. */
+  get hangarCardVisible(): boolean {
+    if (!this.hangarSource) return false;
+    const query = this.datasetQuery.trim().toLocaleLowerCase('fr');
+    const categoryMatches = this.selectedDatasetCategory === 'ALL' || this.selectedDatasetCategory === 'UNIVERSE';
+    const queryMatches = !query || `${HANGAR_TITLE} ${this.hangarSourceHost} pyam minuteur ${HANGAR_KEY}`.toLocaleLowerCase('fr').includes(query);
+    return categoryMatches && queryMatches;
+  }
+
+  durationMinutes(durationMs: number | null | undefined): string {
+    return durationMs ? `${Math.round(durationMs / 60000)} min` : '—';
   }
 
   get totalDatasetItems(): number {
@@ -226,7 +296,7 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
     const presentation = DATASET_PRESENTATIONS[datasetKey] ?? {
       title: this.humanizeKey(datasetKey),
       category: 'UNIVERSE' as DatasetCategory,
-      description: 'Donnees externes disponibles pour inspection.'
+      description: 'Données externes disponibles pour inspection.'
     };
     return { ...presentation, imageUrl: CATEGORY_IMAGES[presentation.category] };
   }
@@ -246,16 +316,16 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
   catalogRunStatusLabel(): string {
     const labels: Record<CatalogSyncRun['status'], string> = {
       QUEUED: 'En attente', RUNNING: 'En cours', WAITING_FOR_REVIEW: 'Choix requis',
-      SUCCEEDED: 'Termine', FAILED: 'Echec'
+      SUCCEEDED: 'Terminé', FAILED: 'Échec'
     };
     return this.catalogRun ? labels[this.catalogRun.status] : '';
   }
 
   catalogRunOperationLabel(): string {
     if (!this.catalogRun) return '';
-    if (this.catalogRun.operation === 'SCRAPE_ALL') return 'Mise a jour et publication de tout le catalogue';
+    if (this.catalogRun.operation === 'SCRAPE_ALL') return 'Mise à jour et publication de tout le catalogue';
     const scope = this.mapScopes.find((item) => item.value === this.catalogRun?.scope)?.label ?? this.catalogRun.scope;
-    return `Mise a jour et publication · ${scope}`;
+    return `Mise à jour et publication · ${scope}`;
   }
 
   recordTitle(record: PreviewRecord, index: number): string {
@@ -323,7 +393,7 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
         this.conflictSelections.delete(conflict.id);
         this.resolvingConflictId = null;
         if (this.catalogConflicts.length === 0) {
-          this.success = 'Choix enregistres. La publication reprend automatiquement.';
+          this.success = 'Choix enregistrés. La publication reprend automatiquement.';
           this.scheduleCatalogPoll();
         }
       },
@@ -337,6 +407,7 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
   loadDatasets(clearMessages = true): void {
     this.loadingDatasets = true;
     if (clearMessages) this.clearMessages();
+    this.loadHangarSource();
     this.uexDatasetService.listDatasets().subscribe({
       next: (response) => {
         this.datasets = response?.data ?? [];
@@ -354,25 +425,37 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
 
   selectDataset(datasetKey: string): void {
     this.selectedDatasetKey = datasetKey;
-    this.loadingDetail = true;
     this.showRawJson = false;
     this.clearMessages();
+    if (datasetKey === HANGAR_KEY) {
+      this.selectedDetail = null;
+      this.previewJson = '';
+      this.loadingDetail = false;
+      return;
+    }
+    this.loadingDetail = true;
     this.uexDatasetService.getDataset(datasetKey).subscribe({
       next: (response) => {
+        if (this.selectedDatasetKey !== datasetKey) return;
         this.selectedDetail = response?.data ?? null;
         this.previewJson = this.formatPreviewJson(this.selectedDetail?.previewPayload);
         this.loadingDetail = false;
       },
       error: (error: HttpErrorResponse) => {
+        if (this.selectedDatasetKey !== datasetKey) return;
         this.selectedDetail = null;
         this.previewJson = '';
         this.loadingDetail = false;
-        this.error = this.extractHttpErrorMessage(`Aucune donnee en base pour "${datasetKey}". Utilise « Actualiser cette source » pour l'initialiser.`, error);
+        this.error = this.extractHttpErrorMessage(`Aucune donnée en base pour "${datasetKey}". Utilise « Actualiser cette source » pour l'initialiser.`, error);
       }
     });
   }
 
   refreshDataset(datasetKey: string): void {
+    if (datasetKey === HANGAR_KEY) {
+      this.syncHangar();
+      return;
+    }
     this.refreshingKey = datasetKey;
     this.clearMessages();
     this.uexDatasetService.refreshDataset(datasetKey).subscribe({
@@ -383,13 +466,43 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
           this.selectedDetail = refreshed;
           this.previewJson = this.formatPreviewJson(refreshed.previewPayload);
         }
-        this.success = `La source « ${this.datasetPresentation(datasetKey).title} » a ete actualisee.`;
+        this.success = `La source « ${this.datasetPresentation(datasetKey).title} » a été actualisée.`;
         this.refreshingKey = '';
         this.loadDatasets(false);
       },
       error: (error: HttpErrorResponse) => {
-        this.error = this.extractHttpErrorMessage(`Echec de l'actualisation de « ${this.datasetPresentation(datasetKey).title} ».`, error);
+        this.error = this.extractHttpErrorMessage(`Échec de l'actualisation de « ${this.datasetPresentation(datasetKey).title} ».`, error);
         this.refreshingKey = '';
+      }
+    });
+  }
+
+  /** Relit la source du Hangar exécutif et recale le minuteur, sans toucher au catalogue. */
+  syncHangar(): void {
+    if (this.syncingHangar) return;
+    this.syncingHangar = true;
+    this.clearMessages();
+    this.hangarApi.syncFromSource().subscribe({
+      next: (response) => {
+        this.syncingHangar = false;
+        const version = response?.data?.gameVersion;
+        this.success = version ? `${HANGAR_TITLE} synchronisé, version ${version}.` : `${HANGAR_TITLE} synchronisé.`;
+        this.loadHangarSource();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.syncingHangar = false;
+        this.error = this.extractHttpErrorMessage(`Synchronisation du ${HANGAR_TITLE} impossible.`, error);
+      }
+    });
+  }
+
+  loadHangarSource(): void {
+    this.hangarApi.getSourceStatus().subscribe({
+      next: (response) => {
+        this.hangarSource = response?.data ?? null;
+      },
+      error: () => {
+        this.hangarSource = null;
       }
     });
   }
@@ -415,20 +528,29 @@ export class UexCacheManagementComponent implements OnInit, OnDestroy {
       this.uexDatasetService.getCurrentCatalogSync().subscribe({
         next: (response) => {
           this.catalogRun = response?.data ?? null;
+          this.reloadHangarAfterItsStep();
           if (this.catalogRunPolling) {
             this.scheduleCatalogPoll();
           } else if (this.catalogRun?.status === 'WAITING_FOR_REVIEW') {
             this.loadCatalogConflicts();
           } else if (this.catalogRun?.status === 'SUCCEEDED') {
-            this.success = this.catalogRun.message || 'Traitement catalogue termine.';
+            this.success = this.catalogRun.message || 'Traitement catalogue terminé.';
             this.loadDatasets();
           } else if (this.catalogRun?.status === 'FAILED') {
-            this.error = this.catalogRun.errorMessage || 'Le traitement catalogue a echoue.';
+            this.error = this.catalogRun.errorMessage || 'Le traitement catalogue a échoué.';
           }
         },
         error: () => this.scheduleCatalogPoll()
       });
     }, 2500);
+  }
+
+  /** « Tout actualiser » commence par le hangar : sa carte se met à jour dès cette étape passée. */
+  private reloadHangarAfterItsStep(): void {
+    const run = this.catalogRun;
+    if (!run || run.operation !== 'SCRAPE_ALL' || run.currentStep < 1 || this.hangarReloadedForRunId === run.id) return;
+    this.hangarReloadedForRunId = run.id;
+    this.loadHangarSource();
   }
 
   loadCatalogConflicts(): void {

@@ -3,6 +3,7 @@ package com.icy.icy_backend.service.utils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icy.icy_backend.controller.dto.response.common.MessageResponse;
 import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarConfigDTO;
+import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarSourceStatusDTO;
 import com.icy.icy_backend.db.entity.utils.ExecutiveHangarConfig;
 import com.icy.icy_backend.db.entity.utils.UexDatasetCache;
 import com.icy.icy_backend.db.repository.user.UserRepository;
@@ -109,5 +110,38 @@ class ExecutiveHangarServiceTest {
         assertThat(dto.getSourceUrl()).isNull();
         assertThat(dto.getSyncedAt()).isNull();
         verify(messages).buildResponse(eq("exec.hangar.config.updated"), any(ExecutiveHangarConfigDTO.class));
+    }
+
+    @Test
+    void theSourceStatusOnlyNamesTheSourceBeforeAnySync() {
+        ExecutiveHangarSourceStatusDTO status = service.sourceStatus("https://exec.xyxyll.com/").getBody().getData();
+
+        assertThat(status.sourceUrl()).isEqualTo("https://exec.xyxyll.com/");
+        assertThat(status.syncedAt()).isNull();
+        assertThat(status.gameVersion()).isNull();
+        assertThat(status.openDurationMs()).isNull();
+        assertThat(status.applied()).isFalse();
+    }
+
+    @Test
+    void theSourceStatusKeepsTheLastReadingAndTellsWhenAManualSettingReplacedIt() {
+        service.applySourceTimer(SOURCE_TIMER, "https://exec.xyxyll.com/", null);
+
+        ExecutiveHangarSourceStatusDTO synced = service.sourceStatus("https://autre.example/").getBody().getData();
+        assertThat(synced.sourceUrl()).isEqualTo("https://exec.xyxyll.com/");
+        assertThat(synced.syncedAt()).isNotNull();
+        assertThat(synced.gameVersion()).isEqualTo("5.0.0-LIVE");
+        assertThat(synced.serverVersion()).isEqualTo("13459838");
+        assertThat(synced.sourceUpdatedOn()).isEqualTo("2026-12-23");
+        assertThat(OffsetDateTime.parse(synced.initialOpenTime()).toInstant())
+                .isEqualTo(OffsetDateTime.parse("2026-12-23T23:49:17.924Z").toInstant());
+        assertThat(synced.openDurationMs()).isEqualTo(3_900_098L);
+        assertThat(synced.closeDurationMs()).isEqualTo(7_200_181L);
+        assertThat(synced.applied()).isTrue();
+
+        service.setNextOnline(OffsetDateTime.now().plusHours(2), UUID.randomUUID());
+        ExecutiveHangarSourceStatusDTO overridden = service.sourceStatus("https://exec.xyxyll.com/").getBody().getData();
+        assertThat(overridden.gameVersion()).isEqualTo("5.0.0-LIVE");
+        assertThat(overridden.applied()).isFalse();
     }
 }
