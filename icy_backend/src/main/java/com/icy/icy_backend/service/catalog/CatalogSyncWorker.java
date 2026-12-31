@@ -27,6 +27,7 @@ import java.util.List;
 public class CatalogSyncWorker {
     private static final Logger logger = LoggerFactory.getLogger(CatalogSyncWorker.class);
     private static final String SCRAPE_ALL = "SCRAPE_ALL";
+    private static final String HANGAR_WARNING = "Hangar exécutif non synchronisé";
 
     private final CatalogSyncRunRepository runRepository;
     private final StarCitizenWikiScraper wikiScraper;
@@ -128,7 +129,10 @@ public class CatalogSyncWorker {
     private void waitForReview(CatalogSyncRun run, int conflictCount) {
         run.setStatus("WAITING_FOR_REVIEW");
         run.setMessage(conflictCount + " choix de variante requis avant publication");
-        run.setErrorMessage(null);
+        // L'avertissement du hangar exécutif doit survivre à la pause : la reprise ne relance pas sa synchronisation.
+        if (run.getErrorMessage() == null || !run.getErrorMessage().startsWith(HANGAR_WARNING)) {
+            run.setErrorMessage(null);
+        }
         save(run);
     }
 
@@ -176,7 +180,7 @@ public class CatalogSyncWorker {
             advance(run, "Hangar exécutif : minuteur synchronisé" + (gameVersion == null ? "" : " (" + gameVersion + ")"));
         } catch (RuntimeException exception) {
             logger.warn("Synchronisation du hangar executif impossible pendant le run catalogue {}", run.getId(), exception);
-            run.setErrorMessage("Hangar exécutif non synchronisé : " + exception.getMessage());
+            run.setErrorMessage(HANGAR_WARNING + " : " + exception.getMessage());
             advance(run, "Hangar exécutif : source indisponible");
         }
     }

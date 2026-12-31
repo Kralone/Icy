@@ -277,6 +277,41 @@ class CatalogSyncWorkerTest {
         verify(wikelo).publishScrapedShips(org.mockito.ArgumentMatchers.anyList());
         assertThat(run.getStatus()).isEqualTo("SUCCEEDED");
     }
+    @Test
+    void theHangarWarningSurvivesAVariantReview() {
+        CatalogSyncRunRepository runs = mock(CatalogSyncRunRepository.class);
+        StarCitizenWikiScraper wiki = mock(StarCitizenWikiScraper.class);
+        CatalogMapper mapper = mock(CatalogMapper.class);
+        UexDatasetService uex = mock(UexDatasetService.class);
+        WikeloService wikelo = mock(WikeloService.class);
+        CatalogRawStore raw = mock(CatalogRawStore.class);
+        ExecutiveHangarSyncService executiveHangarSync = mock(ExecutiveHangarSyncService.class);
+        when(executiveHangarSync.syncFromSource(null))
+                .thenThrow(new ExecutiveHangarSourceException("Source injoignable : https://exec.xyxyll.com/"));
+        CatalogSyncRun run = new CatalogSyncRun();
+        run.setId(6L);
+        when(runs.findById(6L)).thenReturn(Optional.of(run));
+        when(wiki.datasets()).thenReturn(List.of("vehicles"));
+        when(uex.supportedDatasetKeys()).thenReturn(List.of());
+        when(wikelo.scrapeShips()).thenReturn(List.of(offer("Test Ship")));
+        when(raw.upsert(org.mockito.ArgumentMatchers.eq("WIKELO"), org.mockito.ArgumentMatchers.eq("offers"),
+                org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.eq(6L))).thenReturn(1);
+        when(raw.loadActive("WIKELO", "offers")).thenReturn(List.of());
+        when(mapper.mapWikiDataset("vehicles", 6L)).thenThrow(new CatalogReviewRequiredException(2)).thenReturn(3);
+
+        CatalogSyncWorker worker = new CatalogSyncWorker(runs, wiki, mapper, mock(CatalogEconomyMapper.class), raw, uex,
+                wikelo, mock(WikeloEquipmentRecipeStore.class), executiveHangarSync, new CatalogSyncProperties(),
+                new ObjectMapper().findAndRegisterModules());
+
+        worker.run(6L, "SCRAPE_ALL", null);
+        assertThat(run.getStatus()).isEqualTo("WAITING_FOR_REVIEW");
+        assertThat(run.getErrorMessage()).startsWith("Hangar exécutif non synchronisé");
+
+        worker.resumeAfterReview(6L, "SCRAPE_ALL", null);
+        assertThat(run.getStatus()).isEqualTo("SUCCEEDED");
+        assertThat(run.getErrorMessage()).startsWith("Hangar exécutif non synchronisé");
+    }
+
     private static WikeloShip offer(String name) {
         var ship = new WikeloShip();
         ship.setShipName(name);
