@@ -111,6 +111,8 @@ export function baseItemName(name: string): string {
 }
 /** Nombre d'ingrédients montrés sur une ligne avant le « +N ». */
 const ROW_CHIPS = 8;
+/** Pastilles d'ingrédients sous la recherche : au plus huit, pour tenir sur une ou deux lignes. */
+const TOP_INGREDIENTS = 8;
 type EquipmentCharacteristic = { label: string; value: string; tone: 'general' | 'protection' | 'radiation' | 'temperature' | 'capacity' | 'weapon' };
 type EquipmentPresentation = { characteristics: EquipmentCharacteristic[]; paragraphs: string[] };
 
@@ -347,25 +349,40 @@ export class WikeloComponent implements OnInit {
     return series;
   }
 
-  private topCache: { ships: WikeloShip[]; equipment: WikeloEquipment[]; top: Array<{ name: string; count: number; imageUrl: string | null }> } | null = null;
-  /** Ingrédients les plus demandés, tous onglets confondus, avec leur visuel quand il existe. */
+  private topCache: { view: WikeloView; ships: WikeloShip[]; equipment: WikeloEquipment[]; top: Array<{ name: string; count: number; imageUrl: string | null }> } | null = null;
+  /**
+   * Ingrédients les plus demandés de l'onglet ouvert, avec leur visuel quand il existe. Le nombre est celui des cartes de
+   * l'onglet qui le demandent : c'est ce que le filtre affiche une fois la pastille choisie.
+   */
   get topIngredients(): Array<{ name: string; count: number; imageUrl: string | null }> {
+    const view = this.selectedView;
     const cached = this.topCache;
-    if (cached && cached.ships === this.ships && cached.equipment === this.equipment) return cached.top;
+    if (cached && cached.view === view && cached.ships === this.ships && cached.equipment === this.equipment) return cached.top;
+    const names = (recipes: WikeloEquipmentRecipe[]) => recipes.flatMap(recipe => recipe.ingredients.map(entry => ({ name: entry.name, imageUrl: entry.imageUrl ?? null })));
+    // Une entrée par carte affichée : un échange de vaisseau, une arme, un set d'armure.
+    const cards: Array<Array<{ name: string; imageUrl?: string | null }>> = view === 'ships' ? this.ships.map(ship => this.shipChips(ship))
+      : view === 'armor' ? groupArmorSets(this.equipmentIn('armor')).map(set => names(set.recipes))
+      : this.equipmentIn(view).map(item => names(item.recipes ?? []));
     const found = new Map<string, { name: string; count: number; imageUrl: string | null }>();
-    const add = (name: string, imageUrl: string | null | undefined) => {
-      const key = this.normalizeName(name);
-      const entry = found.get(key) ?? { name: name.trim(), count: 0, imageUrl: null };
-      entry.count++;
-      entry.imageUrl ??= imageUrl ?? null;
-      found.set(key, entry);
-    };
-    for (const ship of this.ships) this.shipChips(ship).forEach(chip => add(chip.name, chip.imageUrl));
-    const recipes = new Map<string, WikeloEquipmentRecipe>();
-    for (const item of this.equipment) for (const recipe of item.recipes ?? []) recipes.set(recipe.id, recipe);
-    for (const recipe of recipes.values()) recipe.ingredients.forEach(entry => add(entry.name, null));
-    const top = [...found.values()].sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, 'fr')).slice(0, 10);
-    this.topCache = { ships: this.ships, equipment: this.equipment, top };
+    for (const card of cards) {
+      const seen = new Set<string>();
+      for (const chip of card) {
+        const key = this.normalizeName(chip.name);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        const entry = found.get(key) ?? { name: chip.name.trim(), count: 0, imageUrl: null };
+        entry.count++;
+        entry.imageUrl ??= chip.imageUrl ?? null;
+        found.set(key, entry);
+      }
+    }
+    // Un ingrédient demandé par une seule carte n'est pas un raccourci utile.
+    const ranked = [...found.values()].filter(entry => entry.count > 1)
+      .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, 'fr'));
+    // Des ex æquo à cheval sur la limite sortent tous : en garder une partie serait un choix arbitraire.
+    const cut = ranked.length > TOP_INGREDIENTS ? ranked[TOP_INGREDIENTS].count : 0;
+    const top = ranked.slice(0, TOP_INGREDIENTS).filter(entry => entry.count > cut);
+    this.topCache = { view, ships: this.ships, equipment: this.equipment, top };
     return top;
   }
 

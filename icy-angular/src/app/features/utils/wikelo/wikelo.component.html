@@ -52,11 +52,12 @@
         @if (hasFilters) { <button type="button" class="secondary" (click)="clearFilters()">Effacer</button> }
       </div>
       @if (topIngredients.length) {
-        <div class="ingredient-pills" role="group" aria-label="Ingrédients les plus demandés">
+        <div class="ingredient-pills" role="group" aria-labelledby="wikelo-top-ingredients">
+          <span class="pills-label" id="wikelo-top-ingredients">Les plus demandés</span>
           @for (entry of topIngredients; track entry.name) {
             <button type="button" class="pill" [class.pill--favor]="isFavor(entry.name)" [class.pill--active]="sameIngredient(entry.name)" [attr.aria-pressed]="sameIngredient(entry.name)" (click)="setIngredient(sameIngredient(entry.name) ? '' : entry.name)">
               <span class="pill-thumb">@if (chipImage(entry); as url) { <img [src]="url" alt="" loading="lazy" (error)="imageFailed(url)"> } @else { <app-catalog-icon [key]="isFavor(entry.name) ? 'price' : 'item'" /> }</span>
-              {{ entry.name }} <small>{{ entry.count }}</small>
+              <span class="pill-name">{{ entry.name }}</span> <small>{{ entry.count }}</small>
             </button>
           }
         </div>
