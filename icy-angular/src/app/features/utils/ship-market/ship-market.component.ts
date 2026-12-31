@@ -1,6 +1,6 @@
 import { CommonModule, Location } from '@angular/common';
 import { A11yModule } from '@angular/cdk/a11y';
-import { Component, OnDestroy, ChangeDetectionStrategy, HostListener, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy, HostListener, ViewChild, ElementRef, Injector, afterNextRender, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, map, of, Subscription } from 'rxjs';
@@ -61,7 +61,7 @@ type MajorLocationCardView = {
   imports: [CommonModule, FormsModule, RouterLink, A11yModule, AsyncStateComponent],
   templateUrl: './ship-market.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrls: ['./ship-market.component.css', './ship-market-filters.css']
+  styleUrls: ['./ship-market.component.css', './ship-market-filters.css', './ship-market-details.css']
 })
 export class ShipMarketComponent implements OnDestroy {
   roleLabel(value?: string): string {
@@ -82,7 +82,9 @@ export class ShipMarketComponent implements OnDestroy {
 
   sizeLabel(value?: string): string {
     const sizes: Record<string, string> = { small: 'Petit', medium: 'Moyen', large: 'Grand', capital: 'Capital', snub: 'Auxiliaire', vehicle: 'Véhicule' };
-    return sizes[value?.trim().toLowerCase() || ''] || value?.trim() || 'Non renseignée';
+    const raw = value?.trim() ?? '';
+    // Le catalogue importe parfois le texte « undefined » : ce n'est pas une taille.
+    return sizes[raw.toLowerCase()] || (/^(undefined|null)$/i.test(raw) ? '' : raw) || 'Non renseignée';
   }
   readonly offerModes: Array<'ACHAT' | 'LOCATION'> = ['ACHAT', 'LOCATION'];
   isLoading = true;
@@ -99,6 +101,8 @@ export class ShipMarketComponent implements OnDestroy {
   private detailsTrigger: HTMLElement | null = null;
   selectedManufacturer = '';
   selectedGameplays: string[] = [];
+  /** Écran étroit : constructeur et gameplay se replient sous la recherche. */
+  filtersOpen = false;
   readonly gameplayFilters = [
     { id: 'combat', label: 'Combat', pattern: /combat|fighter|chasseur|bomber|bombard|gunship|canonni|interdict|intercept|frigate|fregate|corvette|destroyer|military/ },
     { id: 'cargo', label: 'Fret', pattern: /cargo|freight|fret|hauling/ },
@@ -193,6 +197,9 @@ export class ShipMarketComponent implements OnDestroy {
     'reliant kore': 'MISC Reliant Kore'
   };
 
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
+
   constructor(
     private shipService: ShipService,
     private uexDatasetService: UexDatasetService,
@@ -245,6 +252,35 @@ export class ShipMarketComponent implements OnDestroy {
       clearTimeout(this.offerModeSwitchTimer);
       this.offerModeSwitchTimer = undefined;
     }
+  }
+
+  /** Dans l'espace membre, l'en-tête des outils reste collé en haut : le panneau s'arrête dessous. */
+  get memberPresentation(): boolean {
+    return this.router.url.startsWith('/icy/outils');
+  }
+
+  get activeFilterCount(): number {
+    return (this.selectedManufacturer ? 1 : 0) + this.selectedGameplays.length;
+  }
+
+  get selectedLocationCard(): LocationCardView | undefined {
+    return this.subLocationCards.find(card => card.location === this.selectedLocation);
+  }
+
+  placeContext(card: LocationCardView): string {
+    return [card.bodyLine2, card.planetName, card.systemName].filter(Boolean).join(' · ');
+  }
+
+  /** Écran étroit : les lieux défilent en bande, le lieu choisi par l'adresse doit y rester visible. */
+  private revealActiveLocations(): void {
+    afterNextRender(() => {
+      this.host.nativeElement.querySelectorAll<HTMLElement>('.location-card-grid').forEach(strip => {
+        const active = strip.querySelector<HTMLElement>('.location-card--active');
+        if (!active || strip.scrollWidth <= strip.clientWidth) return;
+        const left = active.offsetLeft - strip.offsetLeft;
+        if (left < strip.scrollLeft || left + active.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = left;
+      });
+    }, {injector: this.injector});
   }
 
   get backToMenuLink(): string {
@@ -382,6 +418,7 @@ export class ShipMarketComponent implements OnDestroy {
       }
       this.refreshFilteredViews();
       this.updateBackgroundForSelection();
+      this.revealActiveLocations();
     }
     this.shareMessage = '';
     this.shareFailed = false;
@@ -510,6 +547,7 @@ export class ShipMarketComponent implements OnDestroy {
           if (this.queryParams) this.applyUrlFilters(this.queryParams);
           else this.refreshFilteredViews();
           this.updateBackgroundForSelection();
+          this.revealActiveLocations();
           this.listVisible = true;
         },
         error: () => {

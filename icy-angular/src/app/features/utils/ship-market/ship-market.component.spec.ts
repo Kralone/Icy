@@ -193,6 +193,47 @@ describe('ShipMarketComponent', () => {
     fixture.detectChanges();
   }
 
+  it('shows the ships beside the search panel, under the name of the selected place', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.market-side .ship-market-search')).not.toBeNull();
+    expect(root.querySelector('.market-results .ship-market-card')?.textContent).toContain('C1 Spirit');
+    const heading = root.querySelector('.results-head') as HTMLElement;
+    expect(heading.querySelector('h2')?.textContent).toBe('Orison');
+    expect(heading.textContent).toContain('Crusader · Stanton');
+    expect(heading.textContent).toContain('1 vaisseau');
+  });
+
+  it('lists places only when the selected planet has several', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.location-card-grid--sub')).toBeNull();
+    reload([
+      {vehicleName: ship.name, terminalName: 'Astro Armada', terminalId: '10', planetName: 'ArcCorp', locationName: 'Area 18', systemName: 'Stanton', buyPrice: 100},
+      {vehicleName: ship.name, terminalName: 'Vantage ARC-L1', terminalId: '11', planetName: 'ArcCorp', locationName: 'ARC-L1 Wide Forest Station', systemName: 'Stanton', buyPrice: 110}
+    ]);
+    const places = [...root.querySelectorAll('.location-card-grid--sub .location-card')] as HTMLElement[];
+    expect(places.map(place => place.querySelector('.location-card-title')?.textContent)).toEqual(['ARC-L1 Wide Forest Station', 'Area 18']);
+    expect(places.map(place => place.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+  });
+
+  it('counts the folded manufacturer and gameplay filters on their toggle', () => {
+    const toggle = fixture.nativeElement.querySelector('.filters-toggle') as HTMLButtonElement;
+    const panel = fixture.nativeElement.querySelector('#market-more') as HTMLElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.querySelector('span')).toBeNull();
+    component.selectedManufacturer = 'Crusader Industries';
+    component.toggleGameplay('transport');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(panel.classList).toContain('market-more--open');
+    expect(toggle.querySelector('span')?.textContent).toBe('2');
+  });
+
+  it('does not present an imported "undefined" size as a value', () => {
+    expect(component.sizeLabel('undefined')).toBe('Non renseignée');
+    expect(component.sizeLabel('capital')).toBe('Capital');
+  });
+
   it('builds planet then place navigation from structured location fields', () => {
     reload([
       {vehicleName: ship.name, terminalName: 'Astro Armada', terminalId: '10', planetName: 'ArcCorp', locationName: 'Area 18', systemName: 'Stanton', buyPrice: 100},

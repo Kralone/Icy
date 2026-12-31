@@ -1,32 +1,69 @@
-/* Shared filter surface, independent of the selected planet background. */
-.ship-market-catalog-panel { background: #0c1823e8; border-color: #304354; }
-.market-filters { padding: 20px; border: 1px solid #354d60; border-radius: 14px; background: linear-gradient(115deg, #152b3b, #0e1e2d 70%); }
-.ship-market-toolbar { display: grid; grid-template-columns: auto minmax(220px, 1fr) minmax(210px, .6fr) auto; align-items: end; gap: 16px; padding: 0; border: 0; border-radius: 0; background: transparent; }
-.ship-market-mode-wrap { padding: 4px; gap: 2px; border: 1px solid #385064; border-radius: 11px; background: #091723; }
-.ship-market-mode-btn { min-height: 40px; padding: 8px 17px; border: 0; border-radius: 7px; background: transparent; font-size: 14px; }
-.ship-market-mode-btn--active { background: #75dfd0; color: #082829; box-shadow: 0 2px 10px #0003; }
-.ship-market-search-label, .manufacturer-filter > span { font-size: 12px; font-weight: 600; color: #a8c0d1; }
-.ship-market-search-field, .manufacturer-filter select { min-height: 50px; box-sizing: border-box; background: #0a1926; border-color: #405d71; border-radius: 9px; }
-.manufacturer-filter select { padding: 10px 12px; }
-.share-search { margin: 0; gap: 6px; max-width: 180px; align-self: end; }
-.share-search button { min-height: 50px; border-color: #405d71; background: transparent; color: #b9d8e5; white-space: nowrap; }
-.share-search > span, .share-search label { overflow-wrap: anywhere; }
-.gameplay-filters { margin: 20px 0 0; padding: 0; border: 0; }
-.gameplay-filters legend { float: left; width: 100%; padding: 15px 0 10px; border-top: 1px solid #314959; font-size: 12px; font-weight: 600; color: #a8c0d1; }
-.gameplay-options { clear: both; gap: 8px; }
-.gameplay-option { position: relative; min-height: 40px; padding: 8px 12px; gap: 8px; box-sizing: border-box; border-radius: 9px; border-color: #354e61; background: #162c3e; color: #d0dfeb; font-size: 13px; font-weight: 500; transition: background 150ms ease, border-color 150ms ease; }
+/* Panneau latéral : mode, recherche, lieux, filtres. Il reste visible pendant le défilement des vaisseaux. */
+.market-side { position: sticky; top: calc(var(--sticky-top) / var(--zoom)); max-height: calc((100dvh - var(--sticky-top) - 1rem) / var(--zoom)); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #354d60 transparent; display: flex; flex-direction: column; gap: .7rem; padding: 1rem; border: 1px solid #304354; border-radius: 1rem; background: #0c1823ee; }
+.market-head { display: grid; gap: .3rem; }
+.market-back { display: inline-flex; align-items: center; gap: .4rem; width: fit-content; color: #94a9bb; font-size: .78rem; text-decoration: none; }
+.market-back:hover { color: #c6f2ed; }
+.market-head h1 { margin: 0; font-size: 1.2rem; font-weight: 650; line-height: 1.25; color: #cffafe; }
+.market-label { float: none; width: auto; margin: 0; padding: 0; color: #a8c0d1; font-size: .75rem; font-weight: 600; }
+.market-side :focus-visible { outline: 2px solid #a9eee2; outline-offset: 2px; }
+
+.ship-market-mode-wrap { display: flex; gap: 2px; padding: 4px; border: 1px solid #385064; border-radius: .7rem; background: #091723; }
+.ship-market-mode-btn { flex: 1; min-height: 2.5rem; padding: .45rem 1rem; border: 0; border-radius: .45rem; background: transparent; color: #bcd0df; font-size: .9rem; font-weight: 650; cursor: pointer; }
+.ship-market-mode-btn:hover { color: #d9fff6; background: #26524f; }
+.ship-market-mode-btn--active, .ship-market-mode-btn--active:hover { background: #75dfd0; color: #082829; box-shadow: 0 2px 10px #0003; }
+
+.market-search-row { display: flex; gap: .5rem; }
+.ship-market-search-field { flex: 1; display: flex; align-items: center; gap: .5rem; min-width: 0; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid #405d71; border-radius: .6rem; background: #0a1926; }
+.ship-market-search-field:focus-within { outline: 2px solid #9bdbea; outline-offset: 2px; }
+.ship-market-search-icon { color: #8cd3e3; font-size: 1.2rem; }
+.ship-market-search { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: #e5f2fa; font-size: .9rem; outline: none; }
+.filters-toggle { display: none; align-items: center; gap: .45rem; min-height: 2.75rem; padding: 0 .9rem; border: 1px solid #405d71; border-radius: .6rem; background: #0a1926; color: #d0dfeb; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.filters-toggle--on { border-color: #65cdb7; color: #d7fff3; }
+.filters-toggle span { min-width: 1.3rem; padding: 0 .3rem; border-radius: 1rem; background: #75dfd0; color: #082829; font-size: .75rem; text-align: center; }
+
+.market-locations { display: grid; gap: .5rem; }
+.location-card-grid { display: grid; gap: .45rem; }
+.location-card-grid--major { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.location-card-grid--sub { transition: opacity 170ms ease; }
+.location-card-grid--sub-transitioning { opacity: 0.42; pointer-events: none; }
+.location-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: .1rem; min-width: 0; min-height: 2.75rem; padding: .3rem .6rem; overflow: hidden; border: 1px solid rgba(148, 163, 184, 0.32); border-radius: .65rem; background-color: #10202e; background-size: cover; background-position: center; color: #f8fafc; text-align: left; cursor: pointer; }
+.location-card--major:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.location-card:hover { border-color: rgba(125, 211, 252, 0.7); }
+.location-card--active { border-color: rgba(103, 232, 249, 0.95); box-shadow: 0 0 0 2px rgba(103, 232, 249, 0.28); }
+.location-card-title { font-size: .86rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.location-card-tail { overflow: hidden; color: #bae6fd; font-size: .7rem; white-space: nowrap; text-overflow: ellipsis; }
+.location-card-system { color: #b5c9d8; font-size: .62rem; letter-spacing: 0.1em; text-transform: uppercase; }
+
+.market-more { display: flex; flex-direction: column; gap: .85rem; }
+.manufacturer-filter { width: 100%; min-height: 2.75rem; padding: 0 .7rem; border: 1px solid #405d71; border-radius: .6rem; background: #0a1926; color: #e5f2fa; font-size: .88rem; color-scheme: dark; }
+.gameplay-filters { display: grid; gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.gameplay-options { display: flex; flex-wrap: wrap; gap: .4rem; }
+.gameplay-option { position: relative; display: flex; align-items: center; min-height: 1.85rem; padding: 0 .7rem; border: 1px solid #354e61; border-radius: 1rem; background: #162c3e; color: #d0dfeb; font-size: .8rem; font-weight: 500; cursor: pointer; transition: background 150ms ease, border-color 150ms ease; }
 .gameplay-option:hover { border-color: #7babbf; background: #203e51; }
 .gameplay-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.gameplay-check { display: grid; place-items: center; flex-shrink: 0; width: 16px; height: 16px; border: 1px solid #7594a8; border-radius: 5px; background: #091c2a; }
-.gameplay-option.checked { border-color: #65cdb7; background: #19433f; color: #d7fff3; }
-.gameplay-option.checked .gameplay-check { background: #7de0c7; border-color: #7de0c7; }
-.gameplay-option.checked .gameplay-check::after { content: ''; width: 8px; height: 5px; border-left: 2px solid #10372e; border-bottom: 2px solid #10372e; transform: translateY(-1px) rotate(-45deg); }
-.gameplay-option:has(input:focus-visible) { outline: 2px solid #b9f3e9; outline-offset: 3px; }
-.gameplay-option input:focus-visible { outline: none; }
-.filters-reset { text-decoration: none; color: #c0d5e3; border-radius: 8px; }
-.filters-reset:hover { background: #253d4d; }
-@media (max-width: 1100px) { .ship-market-toolbar { grid-template-columns: auto minmax(0, 1fr); } .manufacturer-filter { width: auto; } .share-search { max-width: none; justify-self: end; } }
-@media (max-width: 640px) { .market-filters { padding: 14px; } .ship-market-toolbar { grid-template-columns: minmax(0, 1fr); gap: 12px; } .ship-market-mode-wrap { width: 100%; box-sizing: border-box; } .share-search { justify-self: stretch; } .share-search button { min-height: 40px; width: 100%; } .gameplay-filters { margin-top: 14px; } .gameplay-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .gameplay-option { padding: 9px; font-size: 12px; } }
-@media (prefers-reduced-motion: reduce) { .gameplay-option { transition: none; } }
+.gameplay-option.checked { border-color: #65cdb7; background: #1d4f49; color: #d7fff3; font-weight: 650; }
+.gameplay-option:has(input:focus-visible) { outline: 2px solid #b9f3e9; outline-offset: 2px; }
 
+.share-search { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; color: #ade4d9; font-size: .75rem; }
+.share-search button { flex: 1; min-height: 2.4rem; padding: 0 .8rem; border: 1px solid #405d71; border-radius: .55rem; background: transparent; color: #b9d8e5; font-size: .8rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.share-search button:hover { background: #253d4d; }
+.share-search > span, .share-search label { width: 100%; overflow-wrap: anywhere; }
+.share-search label { display: grid; gap: .35rem; color: #bcd0df; }
+.share-search input { width: 100%; padding: .55rem; border: 1px solid #426175; border-radius: .5rem; background: #0c1b29; color: #d7e8f3; }
+.share-error { color: #f5c2a4; }
 
+/* Écran étroit : le panneau passe au-dessus, lieux en bandes défilantes, filtres repliés. */
+@container (max-width: 880px) {
+  .market-side { position: static; max-height: none; overflow: visible; gap: .7rem; padding: .9rem; }
+  .filters-toggle { display: inline-flex; }
+  .market-more { order: 1; }
+  .market-more:not(.market-more--open) { display: none; }
+  .market-locations { order: 2; }
+  .market-locations .market-label { display: none; }
+  .location-card-grid { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .location-card { flex: 0 0 auto; min-width: 8.5rem; max-width: 15rem; min-height: 3rem; }
+  .gameplay-option { min-height: 2.25rem; }
+  .market-head h1 { font-size: 1.3rem; }
+  .location-card--major { flex: 1 0 8.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .gameplay-option, .location-card-grid--sub { transition: none; } }

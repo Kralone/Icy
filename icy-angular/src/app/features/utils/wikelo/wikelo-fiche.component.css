@@ -1,5 +1,7 @@
 /* Fiche d'un échange, ouverte par-dessus la page : bandeau à l'image de l'objet, puis le détail. */
-.fiche-backdrop { position: fixed; inset: 0; z-index: 90; overflow-y: auto; overscroll-behavior: contain; padding: calc(var(--public-topbar-offset, 0px) + clamp(12px, 3vh, 36px)) 16px clamp(12px, 3vh, 36px); background: rgb(2 6 12 / 0.82); backdrop-filter: blur(6px); }
+.fiche-backdrop { position: fixed; inset: 0; z-index: 90; overflow-y: auto; overscroll-behavior: contain; padding: calc(var(--public-topbar-offset, 0px) + clamp(12px, 3vh, 36px)) 16px clamp(12px, 3vh, 36px); background: rgb(2 6 12 / 0.82); }
+/* Le flou est porté par un calque à part : sur le fond lui-même, il décalerait les infobulles en position fixe de la fiche. */
+.fiche-backdrop::before { content: ''; position: fixed; inset: 0; z-index: -1; backdrop-filter: blur(6px); pointer-events: none; }
 .fiche { width: min(1320px, 100%); margin: 0 auto; border-radius: 20px; overflow: hidden; border: 1px solid rgb(var(--tone) / 0.35); background: linear-gradient(180deg, #0b1324, #0a111c); box-shadow: 0 40px 120px rgb(0 0 0 / 0.6); }
 .fiche-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 14px; min-height: 24rem; padding: 1.75rem; border-bottom: 1px solid var(--line); }
 .fiche-image { position: absolute; inset: 0; z-index: -2; }
