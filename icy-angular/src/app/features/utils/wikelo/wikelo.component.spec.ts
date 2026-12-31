@@ -267,6 +267,37 @@ describe('Wikelo catalogue', () => {
     expect(component.tabCount('weapons')).toBeNull();
   });
 
+  it('lists the most requested ingredients of the open tab, counted in cards of that tab', () => {
+    const recipe = (id: string, ...names: string[]) => ({ id, name: 'Trade', reputation: null, sourceUrl: '', sourceVersion: '5.0',
+      ingredients: names.map(name => ({ name, quantity: '2', imageUrl: '/' + name + '.webp' })), rewards: [] });
+    const ship = (id: number, ...names: string[]) => ({ ...offer, id, shipName: 'Ship ' + id, costText: null,
+      ingredients: names.map(name => ({ name, quantity: '1' })) }) as unknown as WikeloShip;
+    component.ships = [ship(1, 'Wikelo Favor', 'Ace Helmet'), ship(2, 'Wikelo Favor', 'Ace Helmet'), ship(3, 'Wikelo Favor', 'Polaris Bit')];
+    component.equipment = [
+      { id: 1, name: 'Zeta Weapon', family: 'FPS_WEAPON', recipes: [recipe('a', 'Jaclium', 'Wikelo Favor'), recipe('a2', 'Jaclium')] },
+      { id: 2, name: 'Alpha Weapon', family: 'FPS_WEAPON', recipes: [recipe('b', 'Jaclium')] },
+      { id: 3, name: 'Ana Helmet Endro', family: 'ARMOR', recipes: [recipe('c', 'Vanduul Metal')] },
+      { id: 4, name: 'Ana Core Endro', family: 'ARMOR', recipes: [recipe('c', 'Vanduul Metal')] },
+      { id: 5, name: 'Testudo Helmet Clanguard', family: 'ARMOR', recipes: [recipe('d', 'Vanduul Metal', 'Carinite')] }
+    ] as unknown as WikeloEquipment[];
+    // Un ingrédient demandé par une seule carte n'est pas proposé ; ceux des autres onglets non plus.
+    expect(component.topIngredients.map(entry => [entry.name, entry.count])).toEqual([['Wikelo Favor', 3], ['Ace Helmet', 2]]);
+    component.selectedView = 'weapons';
+    // Deux échanges de la même arme comptent pour une carte.
+    expect(component.topIngredients).toEqual([{ name: 'Jaclium', count: 2, imageUrl: '/Jaclium.webp' }]);
+    component.selectedView = 'armor';
+    // Deux pièces du même set comptent pour une carte.
+    expect(component.topIngredients.map(entry => [entry.name, entry.count])).toEqual([['Vanduul Metal', 2]]);
+    component.ingredientFilter = 'Vanduul Metal';
+    component.equipmentLoaded = true;
+    expect(component.tabCount('armor')).toBe(2);
+    // Dix ex æquo pour huit places : aucun n'est retenu plutôt qu'un autre.
+    const tied = Array.from({ length: 10 }, (_, index) => 'Item ' + index);
+    component.ships = [ship(1, 'Wikelo Favor', ...tied), ship(2, 'Wikelo Favor', ...tied), ship(3, 'Wikelo Favor')];
+    component.selectedView = 'ships';
+    expect(component.topIngredients.map(entry => entry.name)).toEqual(['Wikelo Favor']);
+  });
+
   it('shows the cost of an exchange on its card, structured or not, and folds a long list', () => {
     expect(component.shipChips(offer)).toEqual([{ name: 'Ore', quantity: '2,500 ×', imageUrl: null }, { name: 'Token', quantity: '4 ×', imageUrl: null }]);
     const detailed = { ...offer, ingredients: [{ name: 'Quantainium', quantity: '36 SCU' }, { name: 'Wikelo Favor', quantity: '0.5' }] } as unknown as WikeloShip;
