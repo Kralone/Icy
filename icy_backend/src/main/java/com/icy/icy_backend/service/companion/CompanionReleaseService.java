@@ -74,13 +74,16 @@ public class CompanionReleaseService {
         return Files.isRegularFile(manifest) ? Optional.of(json.readValue(manifest.toFile(), Manifest.class)) : Optional.empty();
     }
 
-    public synchronized Manifest publish(String version, String encodedSignature, InputStream installer) throws IOException {
+    public synchronized Manifest publish(String requested, String encodedSignature, InputStream installer) throws IOException {
         if (publicKey.isBlank()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        if (!VERSION.matcher(version).matches()) {
+        if (!VERSION.matcher(requested).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Version invalide.");
         }
+        // Réécrite à partir de ses trois nombres : c'est elle, et non le texte reçu, qui nomme les fichiers.
+        int[] parts = numbers(requested);
+        String version = parts[0] + "." + parts[1] + "." + parts[2];
         // Tout ce qui suit est réservé à une signature valable : rien n'est lu ni écrit avant.
         MinisignSignature signature = MinisignSignature.parse(publicKey, encodedSignature)
                 .filter(s -> s.version().filter(version::equals).isPresent())
