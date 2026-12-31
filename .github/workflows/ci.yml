@@ -115,7 +115,8 @@ jobs:
 
   integration:
     name: Isolated Compose smoke test
-    needs: [backend, frontend, bot, compose]
+    # Starts with the other jobs: its images do not depend on their results,
+    # and the workflow still fails when any job fails.
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -134,12 +135,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build and start isolated stack
+      - name: Build backend and frontend images
+        # The layer cache credentials only exist inside an action: the build is
+        # launched from here so they are not exported to the other steps.
+        # The backend tests are not repeated in the image: the "Backend" job
+        # of this workflow runs them on the same commit.
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: await exec.exec('bash', ['ops/ci/build-images.sh', 'backend', 'frontend'])
+      - name: Start isolated stack
         run: >-
           docker compose -p iceforge-ci
           -f docker-compose.yml
           -f docker-compose.validation.yml
-          up -d --build --wait --wait-timeout 300
+          up -d --no-build --wait --wait-timeout 300
           db rabbitmq backend frontend
       - name: Verify API through Nginx
         run: >-

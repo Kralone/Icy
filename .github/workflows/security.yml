@@ -56,18 +56,26 @@ jobs:
           exit-code: "1"
           format: table
 
-  image-scan:
-    name: Runtime image vulnerabilities
+  # Runtime images are built and scanned in three parallel jobs. Pull requests
+  # and pushes reuse cached image layers and skip the backend tests inside the
+  # image, because the CI workflow runs them on the same commit. The weekly
+  # and manual runs rebuild every layer from scratch, tests included, and
+  # refresh the cache, so cached system packages are renewed every week.
+  image-scan-backend:
+    name: Runtime image vulnerabilities — backend
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build application images
-        run: |
-          docker compose build backend bot frontend
-          docker build --file icy-angular/Dockerfile.ssr --tag iceforge/frontend-ssr:ci icy-angular
-          docker build --file icy-angular/Dockerfile.proxy --tag iceforge/frontend-proxy:ci icy-angular
+      - name: Build backend image
+        # The layer cache credentials only exist inside an action: the build is
+        # launched from here so they are not exported to the other steps.
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ICEFORGE_CI_FRESH_BUILD: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        with:
+          script: await exec.exec('bash', ['ops/ci/build-images.sh', 'backend'])
       - name: Scan backend runtime image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -77,15 +85,22 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: "1"
           format: table
-      - name: Scan bot runtime image
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+
+  image-scan-frontend:
+    name: Runtime image vulnerabilities — frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build frontend images
+        # The layer cache credentials only exist inside an action: the build is
+        # launched from here so they are not exported to the other steps.
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ICEFORGE_CI_FRESH_BUILD: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
         with:
-          version: v0.74.0
-          image-ref: iceforge/bot:local
-          scanners: vuln
-          severity: HIGH,CRITICAL
-          exit-code: "1"
-          format: table
+          script: await exec.exec('bash', ['ops/ci/build-images.sh', 'frontend', 'frontend-ssr', 'frontend-proxy'])
       - name: Scan frontend runtime image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -109,6 +124,31 @@ jobs:
         with:
           version: v0.74.0
           image-ref: iceforge/frontend-proxy:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          format: table
+
+  image-scan-bot-services:
+    name: Runtime image vulnerabilities — bot, PostgreSQL, RabbitMQ
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build bot image
+        # The layer cache credentials only exist inside an action: the build is
+        # launched from here so they are not exported to the other steps.
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          ICEFORGE_CI_FRESH_BUILD: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        with:
+          script: await exec.exec('bash', ['ops/ci/build-images.sh', 'bot'])
+      - name: Scan bot runtime image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.74.0
+          image-ref: iceforge/bot:local
           scanners: vuln
           severity: HIGH,CRITICAL
           exit-code: "1"
