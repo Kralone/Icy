@@ -1,6 +1,9 @@
 package com.icy.icy_backend.service.utils;
 
+import com.icy.icy_backend.controller.dto.response.common.MessageResponse;
 import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarConfigDTO;
+import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarSourceStatusDTO;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -23,5 +26,10 @@ public class ExecutiveHangarSyncService {
     public ExecutiveHangarConfigDTO syncFromSource(UUID actorId) {
         ExecutiveHangarSourceTimer timer = sourceClient.fetch();
         return executiveHangarService.applySourceTimer(timer, sourceClient.sourceUrl(), actorId);
+    }
+
+    /** Dernière lecture de la source, pour l'écran de synchronisation. */
+    public ResponseEntity<MessageResponse<ExecutiveHangarSourceStatusDTO>> sourceStatus() {
+        return executiveHangarService.sourceStatus(sourceClient.sourceUrl());
     }
 }

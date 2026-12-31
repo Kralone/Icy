@@ -4,6 +4,7 @@ import com.icy.icy_backend.controller.dto.response.common.MessageResponse;
 import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarConfigDTO;
 import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarPlayerStatusDTO;
 import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarSetNextOnlineRequest;
+import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarSourceStatusDTO;
 import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarUpdatePlayerStatusRequest;
 import com.icy.icy_backend.security.AuthUtils;
 import com.icy.icy_backend.service.utils.ExecutiveHangarService;
@@ -49,6 +50,12 @@ public class ExecutiveHangarController {
     @PreAuthorize("hasAnyRole('ADMIN', 'OFFICIER')")
     public ResponseEntity<MessageResponse<ExecutiveHangarConfigDTO>> setNextOnline(@RequestBody ExecutiveHangarSetNextOnlineRequest request) {
         return executiveHangarService.setNextOnline(request.getNextOnlineAt(), AuthUtils.getCurrentUserId());
+    }
+
+    @GetMapping("/source")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OFFICIER')")
+    public ResponseEntity<MessageResponse<ExecutiveHangarSourceStatusDTO>> getSourceStatus() {
+        return executiveHangarSyncService.sourceStatus();
     }
 
     @PostMapping("/sync")

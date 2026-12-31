@@ -3,6 +3,7 @@ package com.icy.icy_backend.service.utils;
 import com.icy.icy_backend.controller.dto.response.common.MessageResponse;
 import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarConfigDTO;
 import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarPlayerStatusDTO;
+import com.icy.icy_backend.controller.dto.utils.ExecutiveHangarSourceStatusDTO;
 import com.icy.icy_backend.db.entity.utils.ExecutiveHangarConfig;
 import com.icy.icy_backend.db.entity.utils.ExecutiveHangarPlayerStatus;
 import com.icy.icy_backend.db.entity.utils.UexDatasetCache;
@@ -34,8 +35,8 @@ public class ExecutiveHangarService {
     static final long DEFAULT_CLOSE_DURATION_MS = 7_200_623L;
     /**
      * Dernier réglage lu sur le site source. Il est rangé dans le cache des sources (une ligne par jeu de
-     * données, contenu JSON, date de collecte) : la clé n'est pas un jeu de données UEX et n'apparaît donc
-     * pas dans la bibliothèque des sources.
+     * données, contenu JSON, date de collecte) : la clé n'est pas un jeu de données UEX, la bibliothèque des
+     * sources la lit donc par {@link #sourceStatus(String)}.
      */
     static final String SOURCE_CACHE_KEY = "exec_hangar_timer";
 
@@ -100,6 +101,36 @@ public class ExecutiveHangarService {
 
     public ResponseEntity<MessageResponse<ExecutiveHangarConfigDTO>> syncFailedResponse(String reason) {
         return messageService.buildResponse("exec.hangar.sync.failed", null, reason);
+    }
+
+    /**
+     * État de la source pour l'écran de synchronisation : ce qui a été lu la dernière fois, et si le minuteur
+     * en place est encore ce réglage.
+     *
+     * @param configuredSourceUrl adresse de la source, montrée tant qu'aucune synchronisation n'a eu lieu
+     */
+    @Transactional(readOnly = true)
+    public ResponseEntity<MessageResponse<ExecutiveHangarSourceStatusDTO>> sourceStatus(String configuredSourceUrl) {
+        UexDatasetCache cache = sourceCacheRepository.findById(SOURCE_CACHE_KEY).orElse(null);
+        JsonNode payload = cache == null ? null : cache.getPayload();
+        if (payload == null || cache.getFetchedAt() == null) {
+            return messageService.buildResponse(
+                    "exec.hangar.source.get", ExecutiveHangarSourceStatusDTO.neverSynced(configuredSourceUrl));
+        }
+        String sourceAnchor = payload.path("initialOpenTime").asText(null);
+        long openDurationMs = payload.path("openDurationMs").asLong(0);
+        long closeDurationMs = payload.path("closeDurationMs").asLong(0);
+        return messageService.buildResponse("exec.hangar.source.get", new ExecutiveHangarSourceStatusDTO(
+                cache.getSourceUrl() == null ? configuredSourceUrl : cache.getSourceUrl(),
+                cache.getFetchedAt().format(java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME),
+                cache.getGameVersion(),
+                payload.path("serverVersion").asText(null),
+                payload.path("sourceUpdatedOn").asText(null),
+                sourceAnchor,
+                openDurationMs > 0 ? openDurationMs : null,
+                closeDurationMs > 0 ? closeDurationMs : null,
+                sameInstant(getOrCreateConfig().getInitialOpenTime(), sourceAnchor)
+        ));
     }
 
     private ExecutiveHangarConfigDTO toDto(ExecutiveHangarConfig config) {

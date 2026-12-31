@@ -7,12 +7,12 @@
 
     <header class="hero">
       <div>
-        <h1>Bibliotheque des sources</h1>
+        <h1>Bibliothèque des sources</h1>
       </div>
-      <div class="hero-stats" aria-label="Resume des sources">
-        <div><strong>{{ datasets.length }}</strong><span>sources suivies</span></div>
-        <div><strong>{{ synchronizedDatasetCount }}</strong><span>synchronisees</span></div>
-        <div><strong>{{ totalDatasetItems | number:'1.0-0' }}</strong><span>entrees stockees</span></div>
+      <div class="hero-stats" aria-label="Résumé des sources">
+        <div><strong>{{ trackedSourceCount }}</strong><span>sources suivies</span></div>
+        <div><strong>{{ synchronizedDatasetCount }}</strong><span>synchronisées</span></div>
+        <div><strong>{{ totalDatasetItems | number:'1.0-0' }}</strong><span>entrées stockées</span></div>
       </div>
     </header>
 
@@ -27,7 +27,7 @@
           <div class="action-content">
             <h3>Catalogue complet</h3>
             <button type="button" class="primary-action source-button" (click)="scrapeAll()" [disabled]="startingCatalogAction || catalogRunActive">
-              <span aria-hidden="true">↻</span> {{ startingCatalogAction ? 'Demarrage...' : 'Tout actualiser' }}
+              <span aria-hidden="true">↻</span> {{ startingCatalogAction ? 'Démarrage...' : 'Tout actualiser' }}
             </button>
           </div>
         </article>
@@ -35,15 +35,15 @@
         <article class="action-card publish-action">
           <div class="action-icon" aria-hidden="true">✓</div>
           <div class="action-content">
-            <h3>Une categorie</h3>
+            <h3>Une catégorie</h3>
             <div class="publish-controls">
-              <label><span>Categorie</span>
+              <label><span>Catégorie</span>
                 <select [value]="selectedMapScope" (change)="onMapScopeChange($any($event.target).value)" [disabled]="startingCatalogAction || catalogRunActive">
                   @for (scope of mapScopes; track scope.value) { <option [value]="scope.value">{{ scope.label }}</option> }
                 </select>
               </label>
-              <button type="button" class="primary-action publish-button" (click)="scrapeAndMap()" [disabled]="startingCatalogAction || catalogRunActive">
-                <span aria-hidden="true">↻</span> Actualiser la categorie
+              <button type="button" class="primary-action publish-button" (click)="scrapeAndMap()" [disabled]="startingCatalogAction || catalogRunActive || syncingHangar">
+                <span aria-hidden="true">↻</span> Actualiser la catégorie
               </button>
             </div>
           </div>
@@ -57,7 +57,7 @@
             <span class="run-status" [attr.data-status]="catalogRun.status">{{ catalogRunStatusLabel() }}</span>
           </div>
           <div class="progress-track" role="progressbar" [attr.aria-valuenow]="catalogProgressPercent" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="catalogProgressPercent"></span></div>
-          <div class="run-meta"><span>{{ catalogRun.message || 'En attente de demarrage' }}</span><span>{{ catalogRun.currentStep }} / {{ catalogRun.totalSteps }} etapes · {{ catalogProgressPercent }}%</span></div>
+          <div class="run-meta"><span>{{ catalogRun.message || 'En attente de démarrage' }}</span><span>{{ catalogRun.currentStep }} / {{ catalogRun.totalSteps }} étapes · {{ catalogProgressPercent }}%</span></div>
           @if (catalogRun.errorMessage) { <p class="run-error">{{ catalogRun.errorMessage }}</p> }
         </div>
       }
@@ -67,7 +67,7 @@
           <div class="conflict-review__heading">
             <div>
               <span>Validation requise</span>
-              <h3 id="conflict-review-title">Choisir les fiches a conserver</h3>
+              <h3 id="conflict-review-title">Choisir les fiches à conserver</h3>
             </div>
             <strong>{{ catalogConflicts.length }} conflit{{ catalogConflicts.length > 1 ? 's' : '' }}</strong>
           </div>
@@ -94,7 +94,7 @@
                   <div class="conflict-card" [class.selected]="isConflictCandidateSelected(conflict.id, candidate.externalId)">
                     <div class="conflict-card__visual">
                       <img [src]="candidate.imageUrl" [alt]="candidate.name" (error)="onImageError($event)" />
-                      @if (candidate.fallbackImage) { <span>Visuel generique</span> }
+                      @if (candidate.fallbackImage) { <span>Visuel générique</span> }
                     </div>
                     <div class="conflict-card__body">
                       <h5>{{ candidate.name }}</h5>
@@ -114,12 +114,12 @@
                 }
               </div>
               <footer class="conflict-group__footer">
-                <span>{{ selectedConflictCount(conflict.id) }} / {{ conflict.candidates.length }} selectionnee{{ selectedConflictCount(conflict.id) > 1 ? 's' : '' }}</span>
+                <span>{{ selectedConflictCount(conflict.id) }} / {{ conflict.candidates.length }} sélectionnée{{ selectedConflictCount(conflict.id) > 1 ? 's' : '' }}</span>
                 <button
                   type="button"
                   (click)="resolveConflict(conflict)"
                   [disabled]="selectedConflictCount(conflict.id) === 0 || resolvingConflictId === conflict.id"
-                >{{ resolvingConflictId === conflict.id ? 'Enregistrement...' : 'Valider la selection' }}</button>
+                >{{ resolvingConflictId === conflict.id ? 'Enregistrement...' : 'Valider la sélection' }}</button>
               </footer>
             </article>
           } @empty {
@@ -152,28 +152,49 @@
       </div>
 
       @if (loadingDatasets && datasets.length === 0) {
-        <div class="empty-state">Chargement de la bibliotheque...</div>
-      } @else if (filteredDatasets.length === 0) {
-        <div class="empty-state">Aucune source ne correspond a ces filtres.</div>
+        <div class="empty-state">Chargement de la bibliothèque...</div>
+      } @else if (filteredDatasets.length === 0 && !hangarCardVisible) {
+        <div class="empty-state">Aucune source ne correspond à ces filtres.</div>
       } @else {
         <div class="dataset-grid">
+          @if (hangarCardVisible && hangarSource; as source) {
+            <article class="dataset-card hangar-source" [class.selected]="hangarSelected">
+              <button type="button" class="dataset-cover" (click)="selectDataset(hangarKey)" [attr.aria-label]="'Ouvrir ' + hangarTitle">
+                <img [src]="hangarImageUrl" alt="" (error)="onImageError($event)" />
+                <span class="cover-shade"></span><span class="category-chip">{{ categoryLabel('UNIVERSE') }}</span>
+                <span class="sync-chip" [class.ready]="hangarState === 'SYNCED'"><span class="status-dot"></span>{{ hangarStateLabel }}</span>
+              </button>
+              <div class="dataset-body">
+                <button type="button" class="dataset-title" (click)="selectDataset(hangarKey)">{{ hangarTitle }}</button>
+                <p>Minuteur du cycle · {{ hangarSourceHost }}</p>
+                <div class="dataset-stats">
+                  <span><strong>{{ source.gameVersion || '—' }}</strong> version du jeu</span>
+                  <span><strong>{{ source.syncedAt ? (source.syncedAt | date:'dd MMM yyyy') : 'Jamais' }}</strong> dernière collecte</span>
+                </div>
+                <div class="dataset-actions">
+                  <button type="button" class="inspect-button" (click)="selectDataset(hangarKey)">Voir l'aperçu <span aria-hidden="true">→</span></button>
+                  <button type="button" class="single-refresh" (click)="syncHangar()" [disabled]="syncingHangar" [attr.aria-label]="'Actualiser ' + hangarTitle" title="Actualiser uniquement cette source">{{ syncingHangar ? '…' : '↻' }}</button>
+                </div>
+              </div>
+            </article>
+          }
           @for (dataset of filteredDatasets; track trackDataset($index, dataset)) {
             @let presentation = datasetPresentation(dataset.datasetKey);
             <article class="dataset-card" [class.selected]="dataset.datasetKey === selectedDatasetKey">
               <button type="button" class="dataset-cover" (click)="selectDataset(dataset.datasetKey)" [attr.aria-label]="'Ouvrir ' + presentation.title">
                 <img [src]="presentation.imageUrl" alt="" (error)="onImageError($event)" />
                 <span class="cover-shade"></span><span class="category-chip">{{ categoryLabel(presentation.category) }}</span>
-                <span class="sync-chip" [class.ready]="!!dataset.fetchedAt"><span class="status-dot"></span>{{ dataset.fetchedAt ? 'Synchronisee' : 'A initialiser' }}</span>
+                <span class="sync-chip" [class.ready]="!!dataset.fetchedAt"><span class="status-dot"></span>{{ dataset.fetchedAt ? 'Synchronisée' : 'À initialiser' }}</span>
               </button>
               <div class="dataset-body">
                 <button type="button" class="dataset-title" (click)="selectDataset(dataset.datasetKey)">{{ presentation.title }}</button>
                 <p>{{ presentation.description }}</p>
                 <div class="dataset-stats">
-                  <span><strong>{{ (dataset.itemCount || 0) | number:'1.0-0' }}</strong> entrees</span>
-                  <span><strong>{{ dataset.fetchedAt ? (dataset.fetchedAt | date:'dd MMM yyyy') : 'Jamais' }}</strong> derniere collecte</span>
+                  <span><strong>{{ (dataset.itemCount || 0) | number:'1.0-0' }}</strong> entrées</span>
+                  <span><strong>{{ dataset.fetchedAt ? (dataset.fetchedAt | date:'dd MMM yyyy') : 'Jamais' }}</strong> dernière collecte</span>
                 </div>
                 <div class="dataset-actions">
-                  <button type="button" class="inspect-button" (click)="selectDataset(dataset.datasetKey)">Voir l'apercu <span aria-hidden="true">→</span></button>
+                  <button type="button" class="inspect-button" (click)="selectDataset(dataset.datasetKey)">Voir l'aperçu <span aria-hidden="true">→</span></button>
                   <button type="button" class="single-refresh" (click)="refreshDataset(dataset.datasetKey)" [disabled]="refreshingKey === dataset.datasetKey" [attr.aria-label]="'Actualiser ' + presentation.title" title="Actualiser uniquement cette source">{{ refreshingKey === dataset.datasetKey ? '…' : '↻' }}</button>
                 </div>
               </div>
@@ -183,10 +204,36 @@
       }
     </section>
 
+    @if (hangarSelected && hangarSource; as source) {
+      <section class="preview-section" aria-labelledby="hangar-preview-title">
+        <div class="preview-header">
+          <div>
+            <p class="eyebrow">Aperçu en base</p>
+            <h2 id="hangar-preview-title">{{ hangarTitle }}</h2>
+            <p><a class="source-link" [href]="source.sourceUrl" target="_blank" rel="noopener noreferrer">{{ hangarSourceHost }}</a></p>
+          </div>
+          <div class="preview-actions">
+            <a routerLink="/icy/outils/executive-hangar">Ouvrir le {{ hangarTitle }} <span aria-hidden="true">↗</span></a>
+            <button type="button" class="refresh-selected" (click)="syncHangar()" [disabled]="syncingHangar">↻ {{ syncingHangar ? 'Actualisation...' : 'Actualiser cette source' }}</button>
+          </div>
+        </div>
+        <dl class="source-facts">
+          <div><dt>État</dt><dd [attr.data-state]="hangarState">{{ hangarStateLabel }}</dd></div>
+          <div><dt>Version du jeu</dt><dd>{{ source.gameVersion || '—' }}</dd></div>
+          <div><dt>Build serveur</dt><dd>{{ source.serverVersion || '—' }}</dd></div>
+          <div><dt>Mise à jour de la source</dt><dd>{{ source.sourceUpdatedOn ? (source.sourceUpdatedOn | date:'dd MMM yyyy') : '—' }}</dd></div>
+          <div><dt>Dernière collecte</dt><dd>{{ source.syncedAt ? (source.syncedAt | date:'dd MMM yyyy, HH:mm') : 'Jamais' }}</dd></div>
+          <div><dt>Ouverture de référence</dt><dd>{{ source.initialOpenTime ? (source.initialOpenTime | date:'dd MMM yyyy, HH:mm') : '—' }}</dd></div>
+          <div><dt>En ligne</dt><dd>{{ durationMinutes(source.openDurationMs) }}</dd></div>
+          <div><dt>Hors ligne</dt><dd>{{ durationMinutes(source.closeDurationMs) }}</dd></div>
+        </dl>
+      </section>
+    }
+
     @if (selectedDetail && selectedPresentation) {
       <section class="preview-section" aria-labelledby="preview-title">
         <div class="preview-header">
-          <div><p class="eyebrow">Apercu en base</p><h2 id="preview-title">{{ selectedPresentation.title }}</h2><p>{{ selectedDetail.previewItemCount }} entrees affichees@if (selectedDetail.truncated) { <span> sur un apercu limite</span> }</p></div>
+          <div><p class="eyebrow">Aperçu en base</p><h2 id="preview-title">{{ selectedPresentation.title }}</h2><p>{{ selectedDetail.previewItemCount }} entrées affichées@if (selectedDetail.truncated) { <span> sur un aperçu limité</span> }</p></div>
           <div class="preview-actions">
             <button type="button" (click)="showRawJson = !showRawJson">{{ showRawJson ? 'Voir les fiches' : 'Voir le JSON brut' }}</button>
             <button type="button" class="refresh-selected" (click)="refreshDataset(selectedDetail.datasetKey)" [disabled]="refreshingKey === selectedDetail.datasetKey">↻ {{ refreshingKey === selectedDetail.datasetKey ? 'Actualisation...' : 'Actualiser cette source' }}</button>
@@ -210,7 +257,7 @@
             }
           </div>
         } @else {
-          <div class="empty-state">Cette source ne contient encore aucune donnee. Actualise-la pour l'initialiser.</div>
+          <div class="empty-state">Cette source ne contient encore aucune donnée. Actualise-la pour l'initialiser.</div>
         }
       </section>
     }
