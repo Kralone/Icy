@@ -33,7 +33,7 @@ class ExecutiveHangarSourceClientTest {
                 .andRespond(withSuccess(ExecutiveHangarSourceParserTest.resource("source-app.js"),
                         MediaType.parseMediaType("application/javascript")));
 
-        ExecutiveHangarSourceTimer timer = new ExecutiveHangarSourceClient(SOURCE, new CatalogSyncProperties(), rest).fetch();
+        ExecutiveHangarSourceTimer timer = new ExecutiveHangarSourceClient(SOURCE, "app.js", new CatalogSyncProperties(), rest).fetch();
 
         server.verify();
         assertThat(timer.gameVersion()).isEqualTo("5.0.0-LIVE");
@@ -41,24 +41,60 @@ class ExecutiveHangarSourceClientTest {
     }
 
     @Test
-    void ignoresScriptsHostedElsewhere() {
+    void neverCallsAnAddressNamedByThePage() {
         RestTemplate rest = new RestTemplate();
         MockRestServiceServer server = MockRestServiceServer.bindTo(rest).build();
         String html = """
                 <script src="https://cdn.example.org/bootstrap.js"></script>
-                <script src="/js/timer.js"></script>
+                <script src="/js/elsewhere.js"></script>
                 """;
         server.expect(once(), requestTo(SOURCE)).andRespond(withSuccess(html, MediaType.TEXT_HTML));
-        server.expect(once(), requestTo(SOURCE + "js/timer.js")).andRespond(withSuccess("""
+        server.expect(once(), requestTo(SOURCE + "timer.js")).andRespond(withSuccess("""
                 const OPEN_DURATION = 3900338;
                 const CLOSE_DURATION = 7200623;
                 const INITIAL_OPEN_TIME = new Date('2026-12-23T19:49:17.924-04:00');
                 """, MediaType.TEXT_PLAIN));
 
-        ExecutiveHangarSourceTimer timer = new ExecutiveHangarSourceClient(SOURCE, new CatalogSyncProperties(), rest).fetch();
+        ExecutiveHangarSourceTimer timer =
+                new ExecutiveHangarSourceClient(SOURCE, "timer.js", new CatalogSyncProperties(), rest).fetch();
 
         server.verify();
         assertThat(timer.closeDurationMs()).isEqualTo(7_200_623L);
+    }
+
+    @Test
+    void readsATimerWrittenInThePageItself() {
+        RestTemplate rest = new RestTemplate();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(rest).build();
+        String html = """
+                <div class="version-info">Updated January 4, 2027 for Star Citizen Patch 5.0.1-LIVE</div>
+                <script>
+                const OPEN_DURATION = 3900338;
+                const CLOSE_DURATION = 7200623;
+                const INITIAL_OPEN_TIME = new Date('2026-12-23T19:49:17.924-04:00');
+                </script>
+                """;
+        server.expect(once(), requestTo(SOURCE)).andRespond(withSuccess(html, MediaType.TEXT_HTML));
+
+        ExecutiveHangarSourceTimer timer =
+                new ExecutiveHangarSourceClient(SOURCE, "app.js", new CatalogSyncProperties(), rest).fetch();
+
+        server.verify();
+        assertThat(timer.gameVersion()).isEqualTo("5.0.1-LIVE");
+        assertThat(timer.openDurationMs()).isEqualTo(3_900_338L);
+    }
+
+    @Test
+    void doesNotFollowARedirect() {
+        RestTemplate rest = new RestTemplate();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(rest).build();
+        server.expect(once(), requestTo(SOURCE)).andRespond(withStatus(HttpStatus.FOUND)
+                .header("Location", "https://elsewhere.example.org/"));
+
+        assertThatThrownBy(() -> new ExecutiveHangarSourceClient(SOURCE, "app.js", new CatalogSyncProperties(), rest).fetch())
+                .isInstanceOf(ExecutiveHangarSourceException.class)
+                .hasMessageContaining("Réponse inattendue (302)");
+        server.verify();
     }
 
     @Test
@@ -67,7 +103,7 @@ class ExecutiveHangarSourceClientTest {
         MockRestServiceServer server = MockRestServiceServer.bindTo(rest).build();
         server.expect(once(), requestTo(SOURCE)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
 
-        assertThatThrownBy(() -> new ExecutiveHangarSourceClient(SOURCE, new CatalogSyncProperties(), rest).fetch())
+        assertThatThrownBy(() -> new ExecutiveHangarSourceClient(SOURCE, "app.js", new CatalogSyncProperties(), rest).fetch())
                 .isInstanceOf(ExecutiveHangarSourceException.class)
                 .hasMessageContaining("Source injoignable");
     }
@@ -79,7 +115,7 @@ class ExecutiveHangarSourceClientTest {
         server.expect(once(), requestTo(SOURCE)).andRespond(withSuccess("<script src=\"app.js\"></script>", MediaType.TEXT_HTML));
         server.expect(once(), requestTo(SOURCE + "app.js")).andRespond(withSuccess("console.log('moved');", MediaType.TEXT_PLAIN));
 
-        assertThatThrownBy(() -> new ExecutiveHangarSourceClient(SOURCE, new CatalogSyncProperties(), rest).fetch())
+        assertThatThrownBy(() -> new ExecutiveHangarSourceClient(SOURCE, "app.js", new CatalogSyncProperties(), rest).fetch())
                 .isInstanceOf(ExecutiveHangarSourceException.class)
                 .hasMessageContaining("Script du minuteur introuvable");
     }

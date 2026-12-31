@@ -86,6 +86,7 @@ icy:
   exec-hangar:
     # Site dont le minuteur du hangar exécutif est repris à chaque synchronisation.
     source-url: ${EXEC_HANGAR_SOURCE_URL:https://exec.xyxyll.com/}
+    script-path: ${EXEC_HANGAR_SCRIPT_PATH:app.js}
 
 
 server:
