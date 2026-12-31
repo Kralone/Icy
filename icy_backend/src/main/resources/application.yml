@@ -70,6 +70,10 @@ icy:
   image:
     path: /app/uploads/images
     base-url: ${IMAGE_BASE_URL:http://localhost:8088/images/}
+  companion:
+    # Clé publique qui vérifie les versions d'Icy Companion (la même que dans tauri.release.conf.json).
+    # Vide : l'envoi d'une version est fermé.
+    update-public-key: ${ICY_COMPANION_UPDATE_PUBLIC_KEY:}
   uex:
     base-url: ${UEX_API_BASE_URL:https://api.uexcorp.uk/2.0}
     api-key: ${UEX_API_KEY:}
