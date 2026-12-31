@@ -6,7 +6,7 @@ RabbitMQ. Ce README se concentre uniquement sur le backend.
 
 ## Stack
 
-- Java 25.0.4 LTS
+- Java 25 LTS
 - Spring Boot 4.1.1
 - Spring Web / WebSocket / Security
 - Spring Data JPA + Flyway
